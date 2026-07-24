@@ -72,10 +72,12 @@ export async function GET(request) {
         if (!entry.photo && fish.photo) {
           entry.photo = fish.photo;
         }
-        if (price > 0 && !isNaN(price)) {
+        if (price > 0 && Number.isFinite(price)) {
           entry.prices.push(price);
         }
-        entry.totalWeight += weight;
+        if (Number.isFinite(weight)) {
+          entry.totalWeight += weight;
+        }
         entry.totalCount += count;
         entry.recordCount += 1;
       });
@@ -87,7 +89,7 @@ export async function GET(request) {
       if (entry.prices.length === 0) return;
 
       const avgPrice = entry.prices.reduce((a, b) => a + b, 0) / entry.prices.length;
-      const avgPriceVal = isNaN(avgPrice) ? 0 : Math.round(avgPrice * 100) / 100;
+      const avgPriceVal = isNaN(avgPrice) ? 0 : Math.round(avgPrice / 10) * 10;
       const minPriceVal = isNaN(Math.min(...entry.prices)) ? 0 : Math.min(...entry.prices);
       const maxPriceVal = isNaN(Math.max(...entry.prices)) ? 0 : Math.max(...entry.prices);
       results.push({
