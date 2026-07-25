@@ -64,7 +64,7 @@ export default function EnsoForecastReportContent() {
 
     // historical points (actual + fitted)
     const histPoints = history.map(r => {
-      const yHat = predictMLR(model, [r.oniLag, r.waterAnom, r.monthSin, r.monthCos]);
+      const yHat = predictMLR(model, [r.oniLag, r.waterAnom, r.rainAnom, r.monthSin, r.monthCos]);
       return {
         period: thaiFormatYearMonth(r.ym),
         actual: round(r[indexKey]),
@@ -79,7 +79,7 @@ export default function EnsoForecastReportContent() {
       curYm = ymAddMonths(curYm, 1);
       const m = Number(curYm.split('-')[1]);
       const { sin, cos } = seasonalEncode(m);
-      const x = [scenarioOni, 0, sin, cos];
+      const x = [scenarioOni, 0, 0, sin, cos];
       const yHat = predictMLR(model, x);
       const [lo, hi] = predictCI(model, x);
       forecastPoints.push({
@@ -116,7 +116,7 @@ export default function EnsoForecastReportContent() {
         curYm = ymAddMonths(curYm, 1);
         const mo = Number(curYm.split('-')[1]);
         const { sin, cos } = seasonalEncode(mo);
-        vals.push(predictMLR(m, [0, 0, sin, cos]));
+        vals.push(predictMLR(m, [0, 0, 0, sin, cos]));
       }
       acc[k] = avg(vals);
       return acc;
