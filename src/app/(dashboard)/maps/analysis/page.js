@@ -37,6 +37,7 @@ import DashboardLayout from '@/components/Layout/DashboardLayout';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, orderBy, query, limit } from 'firebase/firestore';
 import { isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
+import { getCachedFishingRecordsDocs } from '@/lib/fishing-records-cache';
 
 const CRITICAL_LEVEL = 16.0;
 const WARNING_LEVEL = 14.0;
@@ -78,8 +79,8 @@ export default function SpatialAnalysisPage() {
         const [wlSnap, wisdomSnap, spotsSnap, recordsSnap, mrcRes] = await Promise.all([
           getDocs(query(collection(db, 'waterLevels'), orderBy('date', 'desc'), limit(30))),
           getDocs(query(collection(db, 'fishingWisdom'), limit(100))),
-          getDocs(query(collection(db, 'fishingSpots'), orderBy('createdAt', 'desc'))),
-          getDocs(query(collection(db, 'fishingRecords'), limit(2000))),
+          getDocs(query(collection(db, 'fishingSpots'), orderBy('createdAt', 'desc'), limit(500))),
+          getCachedFishingRecordsDocs(),
           fetch('/api/mekong-water-level')
         ]);
 
@@ -155,11 +156,11 @@ export default function SpatialAnalysisPage() {
 
   // Derived summary values
   const latestWL = waterLevels[0];
-  const latestLevel = latestWL?.currentLevel ?? latestWL?.waterLevel ?? null;
-  const latestRainfall = latestWL?.rainfall ?? 0;
+  const latestLevel = latestWL ? (Number(latestWL.currentLevel ?? latestWL.waterLevel) || null) : null;
+  const latestRainfall = Number(latestWL?.rainfall) || 0;
   const levelStatus = latestLevel !== null ? getLevelStatus(latestLevel) : null;
   const alertCount = waterLevels.filter(r => {
-    const lv = r.currentLevel ?? r.waterLevel ?? 0;
+    const lv = Number(r.currentLevel ?? r.waterLevel) || 0;
     return lv >= WARNING_LEVEL;
   }).length;
 
