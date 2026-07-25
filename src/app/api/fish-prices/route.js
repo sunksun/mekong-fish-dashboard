@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { withCors, corsPreflightResponse } from '@/lib/cors';
 import { getCachedFishingRecordsDocs } from '@/lib/fishing-records-cache';
+import { getCachedFeaturedFishPhotos } from '@/lib/featured-fish-photos-cache';
 
 export async function OPTIONS() {
   return corsPreflightResponse();
@@ -16,7 +17,10 @@ export async function GET(request) {
     const date = searchParams.get('date');   // format: YYYY-MM-DD (กรองเฉพาะวัน)
 
     // ดึงทุก records แล้ว filter ใน JS (รองรับทั้ง catchDate และ date field) — ใช้ cache 5 นาที
-    const allDocs = await getCachedFishingRecordsDocs();
+    const [allDocs, featuredPhotos] = await Promise.all([
+      getCachedFishingRecordsDocs(),
+      getCachedFeaturedFishPhotos(),
+    ]);
 
     let snapshot = { forEach: (fn) => allDocs.forEach(fn) };
 
@@ -92,10 +96,12 @@ export async function GET(request) {
       const avgPriceVal = isNaN(avgPrice) ? 0 : Math.round(avgPrice / 10) * 10;
       const minPriceVal = isNaN(Math.min(...entry.prices)) ? 0 : Math.min(...entry.prices);
       const maxPriceVal = isNaN(Math.max(...entry.prices)) ? 0 : Math.max(...entry.prices);
+      // รูปเด่นที่ admin เลือกไว้ (exact match ตามชื่อปลา) มาก่อน ไม่มีค่อย fallback เป็นรูปแรกที่เจอ
+      const featuredPhoto = featuredPhotos[entry.name];
       results.push({
         name: entry.name,
         localName: entry.localName || '',
-        photo: entry.photo || null,
+        photo: featuredPhoto || entry.photo || null,
         avgPrice: avgPriceVal,
         minPrice: minPriceVal,
         maxPrice: maxPriceVal,
