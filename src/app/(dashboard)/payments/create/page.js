@@ -48,9 +48,7 @@ import {
 import DashboardLayout from '@/components/Layout/DashboardLayout';
 import { USER_ROLES } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
-import { db } from '@/lib/firebase';
 import { authFetch } from '@/lib/api-client';
-import { collection, addDoc, doc, updateDoc, writeBatch, Timestamp } from 'firebase/firestore';
 
 // Helper function to format date safely with Bangkok timezone
 const formatDateThai = (dateString) => {
@@ -325,46 +323,20 @@ const CreatePaymentPage = () => {
         paidByName: user?.displayName || user?.email || ''
       };
 
-      console.log('📤 Creating payment directly via Firebase SDK...');
+      console.log('📤 Creating payment via /api/payments...');
 
-      // สร้าง payment document ใน Firestore ตรงๆ
-      const paymentData = {
-        userId: requestBody.userId,
-        fisherName: requestBody.fisherName,
-        period: requestBody.period,
-        periodStart: Timestamp.fromDate(new Date(requestBody.periodStart)),
-        periodEnd: Timestamp.fromDate(new Date(requestBody.periodEnd)),
-        recordIds: requestBody.recordIds,
-        totalRecords: requestBody.recordIds.length,
-        selectedRecords: requestBody.recordIds.length,
-        paymentRate: requestBody.paymentRate,
-        amount: requestBody.paymentRate,
-        status: 'paid',
-        notes: requestBody.notes || '',
-        paidBy: requestBody.paidBy,
-        paidByName: requestBody.paidByName,
-        paidDate: Timestamp.fromDate(new Date(requestBody.paidDate)),
-        createdAt: Timestamp.now(),
-        updatedAt: Timestamp.now()
-      };
-
-      const paymentRef = await addDoc(collection(db, 'payments'), paymentData);
-      const paymentId = paymentRef.id;
-      console.log('✅ Payment created:', paymentId);
-
-      // อัปเดต fishingRecords ที่เกี่ยวข้อง
-      const batch = writeBatch(db);
-      requestBody.recordIds.forEach(recordId => {
-        const recordRef = doc(db, 'fishingRecords', recordId);
-        batch.update(recordRef, {
-          isPaid: true,
-          paymentId: paymentId,
-          paymentDate: Timestamp.fromDate(new Date(requestBody.paidDate)),
-          paymentAmount: requestBody.paymentRate
-        });
+      const response = await authFetch('/api/payments', {
+        method: 'POST',
+        body: JSON.stringify(requestBody)
       });
-      await batch.commit();
-      console.log('✅ Fishing records updated');
+      const result = await response.json();
+
+      if (!result.success) {
+        setError(result.error || 'เกิดข้อผิดพลาดในการสร้างรายการจ่ายเงิน');
+        return;
+      }
+
+      console.log('✅ Payment created:', result.paymentId);
 
       alert('สร้างรายการจ่ายเงินสำเร็จ');
       router.push('/payments');
