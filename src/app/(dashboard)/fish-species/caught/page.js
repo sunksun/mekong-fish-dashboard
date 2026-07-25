@@ -70,7 +70,7 @@ export default function CaughtFishDatabasePage() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [data, setData] = useState({ totalSpecies: 0, totalCount: 0, totalWeight: 0, species: [] });
+  const [data, setData] = useState({ totalSpecies: 0, totalCatalogSpecies: 0, totalCount: 0, totalWeight: 0, species: [] });
   const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
@@ -166,6 +166,11 @@ export default function CaughtFishDatabasePage() {
                       {loading ? '—' : data.totalSpecies.toLocaleString()}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">ชนิดปลาที่พบ</Typography>
+                    {!loading && data.totalCatalogSpecies > 0 && (
+                      <Typography variant="caption" color="text.secondary">
+                        จากทั้งหมด {data.totalCatalogSpecies.toLocaleString()} ชนิดในแคตตาล็อก
+                      </Typography>
+                    )}
                   </Box>
                 </Box>
               </CardContent>

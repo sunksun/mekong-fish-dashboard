@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, where, Timestamp } from 'firebase/firestore';
-import { isExcludedSpecies } from '@/lib/firestore-helpers';
+import { isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { withCors, corsPreflightResponse } from '@/lib/cors';
 
@@ -27,13 +27,21 @@ export async function GET(request) {
     fishSpeciesSnapshot.forEach(speciesDoc => {
       const speciesData = speciesDoc.data();
       const thaiName = speciesData.thai_name || speciesData.common_name_thai;
+      const entry = {
+        localName: speciesData.local_name || '',
+        scientificName: speciesData.scientific_name || '',
+        group: speciesData.group || ''
+      };
       if (thaiName && !fishSpeciesMap.has(thaiName)) {
-        fishSpeciesMap.set(thaiName, {
-          localName: speciesData.local_name || '',
-          scientificName: speciesData.scientific_name || '',
-          group: speciesData.group || ''
-        });
+        fishSpeciesMap.set(thaiName, entry);
       }
+      // local_name can hold comma-separated synonyms also used as fishList entries
+      (speciesData.local_name || '').split(',').forEach(alias => {
+        const trimmedAlias = alias.trim();
+        if (trimmedAlias && !fishSpeciesMap.has(trimmedAlias)) {
+          fishSpeciesMap.set(trimmedAlias, entry);
+        }
+      });
     });
 
     const q = query(collection(db, 'fishingRecords'), ...constraints);
@@ -52,7 +60,8 @@ export async function GET(request) {
       data.fishList.forEach((fish) => {
         if (!fish || !fish.name) return;
         const name = String(fish.name).trim();
-        if (!name || isExcludedSpecies(name)) return;
+        if (isExcludedOrPlaceholder(name)) return;
+        if (!fishSpeciesMap.has(name)) return;
 
         if (!speciesMap[name]) {
           const speciesInfo = fishSpeciesMap.get(name);
@@ -108,6 +117,7 @@ export async function GET(request) {
     return withCors(NextResponse.json({
       success: true,
       totalSpecies: species.length,
+      totalCatalogSpecies: fishSpeciesSnapshot.size,
       totalCount,
       totalWeight,
       species,
