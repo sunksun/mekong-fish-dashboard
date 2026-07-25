@@ -76,6 +76,15 @@ function solveLinearSystem(M, v) {
 
 export function predictMLR(model, x) {
   if (!model) return null;
+  // Guard: x must supply exactly one value per non-intercept coefficient.
+  // Without this, a short x silently drops the trailing coef(s) and misaligns
+  // the rest, producing wrong predictions with no error (see feature-mismatch bug).
+  const expected = model.coef.length - 1;
+  if (x.length !== expected) {
+    throw new Error(
+      `predictMLR: feature length mismatch — expected ${expected}, received ${x.length}`
+    );
+  }
   const row = [1, ...x];
   return row.reduce((s, v, k) => s + v * model.coef[k], 0);
 }
