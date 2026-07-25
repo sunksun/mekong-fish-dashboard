@@ -61,8 +61,8 @@ export default function FishingMapViewPage() {
     if (points.length === 0) {
       return { lat: 17.9, lng: 101.65 }; // อ.เชียงคาน จ.เลย (default)
     }
-    const sumLat = points.reduce((s, p) => s + p.lat, 0);
-    const sumLng = points.reduce((s, p) => s + p.lng, 0);
+    const sumLat = points.reduce((s, p) => s + Number(p.lat), 0);
+    const sumLng = points.reduce((s, p) => s + Number(p.lng), 0);
     return { lat: sumLat / points.length, lng: sumLng / points.length };
   }, [spots, fishDistribution]);
 
