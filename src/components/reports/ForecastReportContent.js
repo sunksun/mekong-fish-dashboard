@@ -14,7 +14,7 @@ import {
 import { QueryStats, InfoOutlined, WarningAmber } from '@mui/icons-material';
 import { db } from '@/lib/firebase';
 import { collection, getDocs } from 'firebase/firestore';
-import { getRecordDate, getFishCount, getFishName, isExcludedSpecies } from '@/lib/firestore-helpers';
+import { getRecordDate, getFishCount, getFishName, isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
 import { thaiFormatYearMonth } from '@/lib/date-format';
 
 // ---- Math helpers ----
@@ -104,7 +104,7 @@ export default function ForecastReportContent() {
           if (!byMonth[key]) byMonth[key] = {};
           (d.fishList || []).forEach(f => {
             const name = getFishName(f);
-            if (isExcludedSpecies(name)) return; // ตัดกุ้งออกจากรายงาน
+            if (isExcludedOrPlaceholder(name)) return; // ตัดกุ้งและปลาไม่ทราบชื่อ/placeholder ออกจากรายงาน
             byMonth[key][name] = (byMonth[key][name] || 0) + getFishCount(f);
           });
         });

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
 import { collection, getDocs } from 'firebase/firestore';
-import { getRecordDate, getFishCount, getFishName, isExcludedSpecies } from '@/lib/firestore-helpers';
+import { getRecordDate, getFishCount, getFishName, isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
 import { shannonWiener, simpsonD } from '@/lib/biodiversity-helpers';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { withCors, corsPreflightResponse } from '@/lib/cors';
@@ -43,7 +43,7 @@ export async function GET(request) {
       if (!buckets[key]) buckets[key] = {};
       (d.fishList || []).forEach(fish => {
         const name = getFishName(fish);
-        if (isExcludedSpecies(name)) return; // ตัดกุ้งออกจากรายงาน
+        if (isExcludedOrPlaceholder(name)) return; // ตัดกุ้งและปลาไม่ทราบชื่อ/placeholder ออกจากรายงาน
         buckets[key][name] = (buckets[key][name] || 0) + getFishCount(fish);
       });
     });

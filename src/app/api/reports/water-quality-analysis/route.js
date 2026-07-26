@@ -11,7 +11,7 @@ import {
   computeWQI, classifyWQI, checkStandard, MRC_STANDARDS,
   mean, pearson, detectAnomalies, monthlySummary, groupByMonth,
 } from '@/lib/water-quality-helpers';
-import { getRecordDate, getFishCount, getFishName, isExcludedSpecies } from '@/lib/firestore-helpers';
+import { getRecordDate, getFishCount, getFishName, isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { withCors, corsPreflightResponse } from '@/lib/cors';
 import { requireAuth } from '@/lib/api-auth';
@@ -137,7 +137,7 @@ export async function GET(request) {
       fishingByMonth[key].records++;
       (d.fishList || []).forEach(fish => {
         const name = getFishName(fish);
-        if (isExcludedSpecies(name)) return;
+        if (isExcludedOrPlaceholder(name)) return;
         fishingByMonth[key].totalCount += getFishCount(fish);
         fishingByMonth[key].species.add(name);
       });

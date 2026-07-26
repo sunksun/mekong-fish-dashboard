@@ -13,7 +13,7 @@ import {
 import { TrendingUp } from '@mui/icons-material';
 import { db } from '@/lib/firebase';
 import { collection, getDocs } from 'firebase/firestore';
-import { getRecordDate, getFishCount, getFishName, isExcludedSpecies } from '@/lib/firestore-helpers';
+import { getRecordDate, getFishCount, getFishName, isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
 import { toThaiYear } from '@/lib/date-format';
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -54,7 +54,7 @@ export default function TrendsReportContent() {
 
           (d.fishList || []).forEach(f => {
             const name = getFishName(f);
-            if (isExcludedSpecies(name)) return; // ตัดกุ้งออกจากรายงาน
+            if (isExcludedOrPlaceholder(name)) return; // ตัดกุ้งและปลาไม่ทราบชื่อ/placeholder ออกจากรายงาน
             const count = getFishCount(f);
             byMonth[monthKey][name] = (byMonth[monthKey][name] || 0) + count;
             byYear[yearKey][name] = (byYear[yearKey][name] || 0) + count;
