@@ -55,7 +55,7 @@ export default function CorrelationReportContent() {
 
     Promise.all([
       getDocs(collection(db, 'fishingRecords')),
-      fetch('/api/water-levels').then(r => r.json()),
+      fetch(`/api/water-levels?year=${year}`).then(r => r.json()),
     ])
       .then(([fishSnap, waterRes]) => {
         // Aggregate fishing by month
@@ -80,8 +80,8 @@ export default function CorrelationReportContent() {
           const wMap = {};
           waterRes.data.forEach(r => {
             if (!r.date) return;
+            // Server already filters to the requested year (?year=)
             const [y, m] = r.date.split('-');
-            if (y !== year) return;
             const key = `${y}-${m}`;
             if (!wMap[key]) wMap[key] = { sum: 0, count: 0 };
             wMap[key].sum += parseFloat(r.waterLevel) || 0;
