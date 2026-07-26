@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, orderBy, limit as fbLimit } from 'firebase/firestore';
-import { getRecordDate, getFishCount, getFishName, isExcludedSpecies } from '@/lib/firestore-helpers';
+import { getRecordDate, getFishCount, getFishName, isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
 import { shannonWiener, simpsonD } from '@/lib/biodiversity-helpers';
 import {
   multipleLinearRegression,
@@ -111,7 +111,7 @@ async function loadBiodiversityMonthly() {
     if (!buckets[key]) buckets[key] = {};
     (d.fishList || []).forEach(fish => {
       const name = getFishName(fish);
-      if (isExcludedSpecies(name)) return;
+      if (isExcludedOrPlaceholder(name)) return;
       buckets[key][name] = (buckets[key][name] || 0) + getFishCount(fish);
     });
   });
