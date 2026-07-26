@@ -124,7 +124,7 @@ export default function ForecastReportContent() {
       });
     });
     return Object.entries(totals)
-      .sort(([, a], [, b]) => b - a)
+      .sort(([nameA, a], [nameB, b]) => b - a || nameA.localeCompare(nameB, 'th'))
       .slice(0, 8)
       .map(([name]) => name);
   }, [rawMonthly]);
