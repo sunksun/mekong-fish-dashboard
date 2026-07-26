@@ -12,9 +12,8 @@ import {
   Tooltip as ReTooltip, Legend, ResponsiveContainer
 } from 'recharts';
 import { LocationOn, ExpandMore, ExpandLess, Phishing } from '@mui/icons-material';
-import { db } from '@/lib/firebase';
-import { collection, getDocs } from 'firebase/firestore';
-import { getRecordDate, getFishName, getFishCount, isExcludedSpecies } from '@/lib/firestore-helpers';
+import { getCachedFishingRecordsDocs } from '@/lib/fishing-records-cache';
+import { getRecordDate, getFishName, getFishCount, isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
 import { toThaiYear } from '@/lib/date-format';
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -109,10 +108,10 @@ export default function SpotsReportContent() {
 
   useEffect(() => {
     setLoading(true);
-    getDocs(collection(db, 'fishingRecords'))
-      .then(snap => {
+    getCachedFishingRecordsDocs()
+      .then(docs => {
         const records = [];
-        snap.forEach(doc => {
+        docs.forEach(doc => {
           const d = doc.data();
           const ts = getRecordDate(d);
           if (!ts) return;
@@ -150,7 +149,7 @@ export default function SpotsReportContent() {
       entry.recordCount += 1;
       r.fishList.forEach(f => {
         const name = getFishName(f);
-        if (isExcludedSpecies(name)) return; // ตัดกุ้งออกจากรายงาน
+        if (isExcludedOrPlaceholder(name)) return; // ตัดกุ้งและปลาไม่ทราบชื่อ/placeholder ออกจากรายงาน
         const count = getFishCount(f);
         const weight = parseFloat(f.weight) || 0;
         if (!entry.speciesMap[name]) entry.speciesMap[name] = { count: 0, weight: 0 };
