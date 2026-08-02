@@ -11,8 +11,7 @@ import {
   Tooltip as ReTooltip, Legend, ResponsiveContainer, AreaChart, Area
 } from 'recharts';
 import { TrendingUp } from '@mui/icons-material';
-import { db } from '@/lib/firebase';
-import { collection, getDocs } from 'firebase/firestore';
+import { authFetch } from '@/lib/api-client';
 import { getRecordDate, getFishCount, getFishName, isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
 import { toThaiYear } from '@/lib/date-format';
 
@@ -33,15 +32,20 @@ export default function TrendsReportContent() {
   useEffect(() => {
     setLoading(true);
     setError(null);
-    getDocs(collection(db, 'fishingRecords'))
-      .then(snap => {
+    // ดึงจาก summary endpoint (Admin SDK ฝั่ง server) แทน query fishingRecords
+    // ตรงด้วย client SDK — endpoint ส่งเฉพาะ { date, fishList:[{name,count,weight}] }
+    // ไม่มี PII (userId, recordedBy, พิกัด GPS) หลุดลง browser
+    // date เป็น ISO string → getRecordDate/getFullYear ยัง bucket ตามเวลาไทยใน browser เหมือนเดิม
+    authFetch('/api/fishing-records/summary')
+      .then(r => r.json())
+      .then(res => {
+        if (!res.success) throw new Error(res.error || 'โหลดข้อมูลไม่สำเร็จ');
         // Build: { year-month: { speciesName: count } }
         const byMonth = {};
         const byYear = {};
         const speciesMonthly = {}; // species -> { month -> count } for seasonal
 
-        snap.forEach(doc => {
-          const d = doc.data();
+        (res.data || []).forEach(d => {
           const ts = getRecordDate(d);
           if (!ts) return;
           const y = ts.getFullYear();
