@@ -11,8 +11,7 @@ import {
   ComposedChart, Bar
 } from 'recharts';
 import { Waves, InfoOutlined } from '@mui/icons-material';
-import { db } from '@/lib/firebase';
-import { collection, getDocs } from 'firebase/firestore';
+import { authFetch } from '@/lib/api-client';
 import { getRecordDate, getFishName, getFishCount, isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
 import { toThaiYear } from '@/lib/date-format';
 
@@ -54,16 +53,19 @@ export default function CorrelationReportContent() {
     setError(null);
 
     Promise.all([
-      getDocs(collection(db, 'fishingRecords')),
+      // ดึงจาก summary endpoint (Admin SDK ฝั่ง server, filter ปีให้แล้วด้วย ?year=)
+      // แทน query fishingRecords ตรงด้วย client SDK — endpoint ส่งเฉพาะ
+      // { date, fishList:[{name,count,weight}] } ไม่มี PII หลุดลง browser
+      authFetch(`/api/fishing-records/summary?year=${encodeURIComponent(year)}`).then(r => r.json()),
       fetch(`/api/water-levels?year=${year}`).then(r => r.json()),
     ])
-      .then(([fishSnap, waterRes]) => {
-        // Aggregate fishing by month
+      .then(([fishRes, waterRes]) => {
+        if (!fishRes.success) throw new Error(fishRes.error || 'โหลดข้อมูลการจับปลาไม่สำเร็จ');
+        // Aggregate fishing by month (server already filtered to ?year=)
         const monthMap = {};
-        fishSnap.forEach(doc => {
-          const d = doc.data();
+        (fishRes.data || []).forEach(d => {
           const ts = getRecordDate(d);
-          if (!ts || String(ts.getFullYear()) !== year) return;
+          if (!ts) return;
           const key = `${ts.getFullYear()}-${String(ts.getMonth() + 1).padStart(2, '0')}`;
           if (!monthMap[key]) monthMap[key] = { totalCount: 0, totalWeight: 0, records: 0 };
           (d.fishList || []).forEach(f => {
