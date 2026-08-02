@@ -12,8 +12,7 @@ import {
   Tooltip as ReTooltip, Legend, ResponsiveContainer, ReferenceLine
 } from 'recharts';
 import { QueryStats, InfoOutlined, WarningAmber } from '@mui/icons-material';
-import { db } from '@/lib/firebase';
-import { collection, getDocs } from 'firebase/firestore';
+import { authFetch } from '@/lib/api-client';
 import { getRecordDate, getFishCount, getFishName, isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
 import { thaiFormatYearMonth } from '@/lib/date-format';
 
@@ -93,11 +92,17 @@ export default function ForecastReportContent() {
 
   useEffect(() => {
     setLoading(true);
-    getDocs(collection(db, 'fishingRecords'))
-      .then(snap => {
+    setError(null);
+    // ดึงจาก summary endpoint (Admin SDK ฝั่ง server) แทน query fishingRecords
+    // ตรงด้วย client SDK — endpoint ส่งเฉพาะ { date, fishList:[{name,count,weight}] }
+    // ไม่มี PII (userId, recordedBy, พิกัด GPS) หลุดลง browser
+    // date เป็น ISO string → getRecordDate ยัง bucket ตามเวลาไทยใน browser เหมือนเดิม
+    authFetch('/api/fishing-records/summary')
+      .then(r => r.json())
+      .then(res => {
+        if (!res.success) throw new Error(res.error || 'โหลดข้อมูลไม่สำเร็จ');
         const byMonth = {};
-        snap.forEach(doc => {
-          const d = doc.data();
+        (res.data || []).forEach(d => {
           const ts = getRecordDate(d);
           if (!ts) return;
           const key = `${ts.getFullYear()}-${String(ts.getMonth() + 1).padStart(2, '0')}`;
