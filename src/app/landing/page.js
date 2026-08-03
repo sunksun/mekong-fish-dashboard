@@ -51,7 +51,6 @@ import {
   Timeline,
   TrendingUp,
   BarChart,
-  Cloud,
   Assessment,
   KeyboardArrowDown,
   ExitToApp,
@@ -77,7 +76,6 @@ const REPORT_MENU_ITEMS = [
   { label: 'ความสัมพันธ์สิ่งแวดล้อม', icon: Timeline, path: '/public-reports/correlation' },
   { label: 'แนวโน้มประชากรปลา', icon: TrendingUp, path: '/public-reports/trends' },
   { label: 'พยากรณ์ประชากรปลา', icon: BarChart, path: '/public-reports/forecast' },
-  { label: 'พยากรณ์ ENSO × ความหลากหลาย', icon: Cloud, path: '/public-reports/enso-forecast' },
   { label: 'วิเคราะห์คุณภาพน้ำเชิงลึก', icon: Science, path: '/public-reports/water-quality-analysis' },
   { label: 'วิเคราะห์ระดับน้ำและฝน', icon: WaterDrop, path: '/public-reports/water-level-analysis' },
 ];

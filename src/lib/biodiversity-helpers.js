@@ -1,6 +1,6 @@
 /**
  * ตัวคำนวณดัชนีความหลากหลายทางชีวภาพ
- * ใช้ร่วมระหว่าง /api/reports/biodiversity และ /api/reports/enso-forecast
+ * /api/reports/biodiversity
  */
 
 export function shannonWiener(counts) {

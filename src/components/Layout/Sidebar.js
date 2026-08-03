@@ -294,12 +294,6 @@ const menuItems = [
         roles: [USER_ROLES.ADMIN, USER_ROLES.RESEARCHER, USER_ROLES.GOVERNMENT]
       },
       {
-        title: 'พยากรณ์ ENSO × ความหลากหลาย',
-        icon: Cloud,
-        path: '/reports/enso-forecast',
-        roles: [USER_ROLES.ADMIN, USER_ROLES.RESEARCHER, USER_ROLES.GOVERNMENT]
-      },
-      {
         title: 'วิเคราะห์คุณภาพน้ำเชิงลึก',
         icon: Science,
         path: '/reports/water-quality-analysis',
