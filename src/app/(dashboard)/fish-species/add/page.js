@@ -14,6 +14,7 @@ import {
   InputLabel,
   Select,
   MenuItem,
+  FormHelperText,
   Alert,
   CircularProgress,
   Breadcrumbs,
@@ -31,6 +32,20 @@ import { collection, addDoc, Timestamp } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
 import { USER_ROLES } from '@/types';
 
+// แหล่งที่มาตัวอย่างปลา (ตามระเบียบวิธีวิจัยข้อ 6.1.1–6.1.2)
+const SAMPLE_SOURCE_OPTIONS = [
+  { value: 'unknown', label: 'ไม่ระบุ' },
+  { value: 'caught', label: 'จับได้เอง (ภาคสนาม)' },
+  { value: 'market', label: 'ซื้อจากตลาดปลาในชุมชน' },
+  { value: 'restaurant', label: 'รวบรวมจากร้านอาหารในท้องถิ่น' },
+  { value: 'facebook', label: 'เพจ Facebook' }
+];
+
+const SAMPLE_SOURCE_LABELS = SAMPLE_SOURCE_OPTIONS.reduce((acc, o) => {
+  acc[o.value] = o.label;
+  return acc;
+}, {});
+
 export default function AddFishSpeciesPage() {
   const router = useRouter();
   const { hasAnyRole } = useAuth();
@@ -47,6 +62,7 @@ export default function AddFishSpeciesPage() {
     local_name: '',
     scientific_name: '',
     group: '',
+    sample_source: 'unknown',
     iucn_status: '-',
     description: '',
     habitat: '',
@@ -214,6 +230,27 @@ export default function AddFishSpeciesPage() {
                     placeholder="เช่น ปลากระดูกอ่อน, ปลากินพืช"
                     helperText="หมวดหมู่หรือกลุ่มของปลา"
                   />
+                </Grid>
+
+                <Grid item xs={12} md={6}>
+                  <FormControl fullWidth>
+                    <InputLabel>แหล่งที่มาตัวอย่าง</InputLabel>
+                    <Select
+                      value={formData.sample_source}
+                      label="แหล่งที่มาตัวอย่าง"
+                      onChange={handleChange('sample_source')}
+                    >
+                      {SAMPLE_SOURCE_OPTIONS.map((option) => (
+                        <MenuItem key={option.value} value={option.value}>
+                          {option.label}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                    <FormHelperText>
+                      ระบุว่าตัวอย่าง/ภาพอ้างอิงของปลาชนิดนี้มาจากการจับภาคสนามโดยตรง
+                      หรือรวบรวมจากตลาด/ร้านอาหาร (ตามระเบียบวิธีวิจัยข้อ 6.1.1–6.1.2)
+                    </FormHelperText>
+                  </FormControl>
                 </Grid>
 
                 {/* สถานะและการอนุรักษ์ */}

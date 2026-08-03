@@ -27,6 +27,7 @@ import {
   InputLabel,
   Select,
   MenuItem,
+  FormHelperText,
   Alert,
   CircularProgress,
   Avatar
@@ -49,6 +50,20 @@ import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { USER_ROLES } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
 
+// แหล่งที่มาตัวอย่างปลา (ตามระเบียบวิธีวิจัยข้อ 6.1.1–6.1.2)
+const SAMPLE_SOURCE_OPTIONS = [
+  { value: 'unknown', label: 'ไม่ระบุ' },
+  { value: 'caught', label: 'จับได้เอง (ภาคสนาม)' },
+  { value: 'market', label: 'ซื้อจากตลาดปลาในชุมชน' },
+  { value: 'restaurant', label: 'รวบรวมจากร้านอาหารในท้องถิ่น' },
+  { value: 'facebook', label: 'เพจ Facebook' }
+];
+
+const SAMPLE_SOURCE_LABELS = SAMPLE_SOURCE_OPTIONS.reduce((acc, o) => {
+  acc[o.value] = o.label;
+  return acc;
+}, {});
+
 export default function FishSpeciesPage() {
   const router = useRouter();
   const { hasAnyRole } = useAuth();
@@ -66,6 +81,7 @@ export default function FishSpeciesPage() {
     local_name: '',
     scientific_name: '',
     group: '',
+    sample_source: 'unknown',
     iucn_status: '',
     description: '',
     habitat: '',
@@ -233,6 +249,7 @@ export default function FishSpeciesPage() {
       local_name: fish.local_name || '',
       scientific_name: fish.scientific_name || '',
       group: fish.group || '',
+      sample_source: fish.sample_source || 'unknown',
       iucn_status: fish.iucn_status || '',
       description: fish.description || '',
       habitat: fish.habitat || '',
@@ -251,6 +268,7 @@ export default function FishSpeciesPage() {
       local_name: '',
       scientific_name: '',
       group: '',
+      sample_source: 'unknown',
       iucn_status: '',
       description: '',
       habitat: '',
@@ -521,6 +539,7 @@ export default function FishSpeciesPage() {
                 <TableCell><strong>ชื่อท้องถิ่น</strong></TableCell>
                 <TableCell align="center"><strong>รูปภาพ</strong></TableCell>
                 <TableCell><strong>IUCN</strong></TableCell>
+                <TableCell><strong>แหล่งที่มา</strong></TableCell>
                 <TableCell align="right"><strong>จัดการ</strong></TableCell>
               </TableRow>
             </TableHead>
@@ -577,6 +596,13 @@ export default function FishSpeciesPage() {
                       label={fish.iucn_status}
                       size="small"
                       color={getIUCNColor(fish.iucn_status)}
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <Chip
+                      label={SAMPLE_SOURCE_LABELS[fish.sample_source] || SAMPLE_SOURCE_LABELS.unknown}
+                      size="small"
+                      variant="outlined"
                     />
                   </TableCell>
                   <TableCell align="right">
@@ -743,6 +769,17 @@ export default function FishSpeciesPage() {
                   />
                 </Grid>
 
+                <Grid item xs={12} md={6}>
+                  <Typography variant="body2" color="text.secondary" gutterBottom>
+                    แหล่งที่มาตัวอย่าง
+                  </Typography>
+                  <Chip
+                    label={SAMPLE_SOURCE_LABELS[selectedSpecies.sample_source] || SAMPLE_SOURCE_LABELS.unknown}
+                    size="small"
+                    variant="outlined"
+                  />
+                </Grid>
+
                 {/* คำอธิบาย */}
                 {selectedSpecies.description && (
                   <Grid item xs={12}>
@@ -890,6 +927,27 @@ export default function FishSpeciesPage() {
                   value={editFormData.group}
                   onChange={(e) => handleEditFormChange('group', e.target.value)}
                 />
+              </Grid>
+
+              <Grid item xs={12} md={6}>
+                <FormControl fullWidth>
+                  <InputLabel>แหล่งที่มาตัวอย่าง</InputLabel>
+                  <Select
+                    value={editFormData.sample_source}
+                    label="แหล่งที่มาตัวอย่าง"
+                    onChange={(e) => handleEditFormChange('sample_source', e.target.value)}
+                  >
+                    {SAMPLE_SOURCE_OPTIONS.map((option) => (
+                      <MenuItem key={option.value} value={option.value}>
+                        {option.label}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                  <FormHelperText>
+                    ระบุว่าตัวอย่าง/ภาพอ้างอิงของปลาชนิดนี้มาจากการจับภาคสนามโดยตรง
+                    หรือรวบรวมจากตลาด/ร้านอาหาร (ตามระเบียบวิธีวิจัยข้อ 6.1.1–6.1.2)
+                  </FormHelperText>
+                </FormControl>
               </Grid>
 
               <Grid item xs={12} md={8}>
