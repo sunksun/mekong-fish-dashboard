@@ -58,6 +58,7 @@ import {
   Notifications,
 } from '@mui/icons-material';
 import { useAuth } from '@/contexts/AuthContext';
+import { USER_ROLES } from '@/types';
 import {
   LineChart,
   Line,
@@ -84,6 +85,10 @@ const REPORT_MENU_ITEMS = [
 export default function LandingPage() {
   const router = useRouter();
   const { isAuthenticated, userProfile, logout } = useAuth();
+  // เมนูรายงานแสดงเฉพาะผู้เยี่ยมชมที่ยังไม่ล็อกอิน (ชวนสมัคร) และสมาชิก MEMBER
+  // staff role (admin/researcher/government/community_manager/fisher) ใช้เมนูฝั่ง dashboard แทน
+  // เช็ค role ตรงๆ ไม่ผ่าน hasAnyRole เพราะ hasAnyRole มี admin bypass (admin ต้องไม่เห็นเมนูนี้)
+  const showReports = !isAuthenticated || userProfile?.role === USER_ROLES.MEMBER;
   const [searchQuery, setSearchQuery] = useState('');
   const [chatDialogOpen, setChatDialogOpen] = useState(false);
   const [anchorEl, setAnchorEl] = useState(null);
@@ -435,30 +440,34 @@ export default function LandingPage() {
 
             {/* Navigation Links - Desktop */}
             <Box sx={{ display: { xs: 'none', md: 'flex' }, gap: 1, alignItems: 'center' }}>
-              <Button
-                startIcon={<Assessment />}
-                endIcon={<KeyboardArrowDown />}
-                color="inherit"
-                sx={{ color: 'text.secondary' }}
-                onClick={handleReportsMenuOpen}
-              >
-                รายงาน
-              </Button>
-              <Menu
-                anchorEl={reportsAnchorEl}
-                open={Boolean(reportsAnchorEl)}
-                onClose={handleReportsMenuClose}
-                PaperProps={{ sx: { width: 320, mt: 1 } }}
-              >
-                {REPORT_MENU_ITEMS.map(item => (
-                  <MenuItem
-                    key={item.path}
-                    onClick={() => { handleReportsMenuClose(); router.push(item.path); }}
+              {showReports && (
+                <>
+                  <Button
+                    startIcon={<Assessment />}
+                    endIcon={<KeyboardArrowDown />}
+                    color="inherit"
+                    sx={{ color: 'text.secondary' }}
+                    onClick={handleReportsMenuOpen}
                   >
-                    <item.icon sx={{ mr: 2 }} fontSize="small" /> {item.label}
-                  </MenuItem>
-                ))}
-              </Menu>
+                    รายงาน
+                  </Button>
+                  <Menu
+                    anchorEl={reportsAnchorEl}
+                    open={Boolean(reportsAnchorEl)}
+                    onClose={handleReportsMenuClose}
+                    PaperProps={{ sx: { width: 320, mt: 1 } }}
+                  >
+                    {REPORT_MENU_ITEMS.map(item => (
+                      <MenuItem
+                        key={item.path}
+                        onClick={() => { handleReportsMenuClose(); router.push(item.path); }}
+                      >
+                        <item.icon sx={{ mr: 2 }} fontSize="small" /> {item.label}
+                      </MenuItem>
+                    ))}
+                  </Menu>
+                </>
+              )}
               <Button
                 startIcon={<ContactMail />}
                 color="inherit"
@@ -613,15 +622,17 @@ export default function LandingPage() {
           sx: { width: 250, mt: 1 }
         }}
       >
-        {REPORT_MENU_ITEMS.map(item => (
-          <MenuItem
-            key={item.path}
-            onClick={() => { handleMenuClose(); router.push(item.path); }}
-          >
-            <item.icon sx={{ mr: 2 }} fontSize="small" /> {item.label}
-          </MenuItem>
-        ))}
-        <Divider />
+        {showReports && [
+          ...REPORT_MENU_ITEMS.map(item => (
+            <MenuItem
+              key={item.path}
+              onClick={() => { handleMenuClose(); router.push(item.path); }}
+            >
+              <item.icon sx={{ mr: 2 }} fontSize="small" /> {item.label}
+            </MenuItem>
+          )),
+          <Divider key="reports-divider" />,
+        ]}
         <MenuItem onClick={() => { handleMenuClose(); }}>
           <ContactMail sx={{ mr: 2 }} /> Contact
         </MenuItem>
