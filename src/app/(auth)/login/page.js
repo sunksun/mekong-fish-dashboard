@@ -22,6 +22,7 @@ import {
 } from '@mui/icons-material';
 import Image from 'next/image';
 import { useAuth } from '@/contexts/AuthContext';
+import { USER_ROLES } from '@/types';
 import Link from 'next/link';
 
 export default function LoginPage() {
@@ -49,8 +50,10 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      await login(formData.email, formData.password);
-      router.push('/dashboard');
+      const { profile } = await login(formData.email, formData.password);
+      // MEMBER ยังไม่ได้รับสิทธิ์เข้าระบบ (dashboard guard ไม่รวม MEMBER) → ส่งไป /landing
+      // staff role ทั้งหมด (และเคส role ผิดปกติ/null) → /dashboard ให้ guard กรองต่อ
+      router.push(profile?.role === USER_ROLES.MEMBER ? '/landing' : '/dashboard');
     } catch (err) {
       setError('อีเมลหรือรหัสผ่านไม่ถูกต้อง');
     } finally {

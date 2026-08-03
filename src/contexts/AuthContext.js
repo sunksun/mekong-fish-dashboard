@@ -151,12 +151,16 @@ export const AuthProvider = ({ children }) => {
       // เหตุผลเดียวกับ createUser(): ถ้าหน้าที่เรียก login() redirect ไปหน้าที่
       // gate ด้วย role ทันทีหลัง resolve (เช่น login page) userProfile อาจยัง
       // เป็นค่าเก่า (null) อยู่ ทำให้ ProtectedRoute เข้าใจผิดว่ายังไม่มีสิทธิ์
+      // นอกจากนี้ยัง return profile กลับไปให้ caller ใช้ derive ปลายทาง redirect
+      // ตาม role ได้ทันที (เช่น MEMBER → /landing, staff → /dashboard) โดยไม่ต้อง
+      // พึ่ง userProfile จาก context ที่ React ยังไม่ re-render ให้ใน tick เดียวกัน
+      let profile = null;
       if (result.user) {
         const userDoc = await getDoc(doc(db, 'users', result.user.uid));
         if (userDoc.exists()) {
           const userData = userDoc.data();
           if (userData.role) {
-            const profile = {
+            profile = {
               ...userData,
               createdAt: userData.createdAt?.toDate?.() || new Date(),
               lastLogin: userData.lastLogin?.toDate?.() || new Date(),
@@ -168,7 +172,7 @@ export const AuthProvider = ({ children }) => {
         }
       }
 
-      return result;
+      return { result, profile };
     } catch (err) {
       setError(err.message);
       throw err;

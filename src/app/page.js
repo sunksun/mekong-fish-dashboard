@@ -3,25 +3,30 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
-import { 
-  Box, 
-  CircularProgress, 
-  Typography 
+import { USER_ROLES } from '@/types';
+import {
+  Box,
+  CircularProgress,
+  Typography
 } from '@mui/material';
 
 export default function HomePage() {
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, userProfile, loading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
     if (!loading) {
       if (isAuthenticated) {
-        router.push('/dashboard');
+        // MEMBER เข้า dashboard ไม่ได้ (guard ไม่รวม MEMBER) → ส่งไป /landing
+        // staff role (และเคส role ผิดปกติ/null) → /dashboard ให้ guard กรองต่อ
+        // ปลอดภัยจาก race: useEffect นี้รันหลัง !loading = onAuthStateChanged
+        // resolve แล้ว userProfile ถูก set ครบ
+        router.push(userProfile?.role === USER_ROLES.MEMBER ? '/landing' : '/dashboard');
       } else {
         router.push('/landing');
       }
     }
-  }, [isAuthenticated, loading, router]);
+  }, [isAuthenticated, userProfile, loading, router]);
 
   return (
     <Box
