@@ -16,6 +16,13 @@ const AuthContext = createContext({});
 // รอ delay (ms) แล้ว resolve — ใช้สำหรับ retry backoff
 const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
+// ระหว่าง createUser() กำลังสร้าง Auth + เขียน/retry/rollback doc อยู่
+// onAuthStateChanged จะ fire (auto sign-in) แล้วเข้า branch no-doc พยายาม
+// สร้าง default profile ให้เอง — ซึ่งจะแข่ง (race) กับ setDoc/rollback ของ
+// createUser() flag นี้ให้ listener "หลบ" ไม่ self-provision ระหว่าง signup
+// (self-healing ยังทำงานปกติสำหรับเคสอื่น เช่น login เก่าที่ไม่มี doc)
+let signupInFlight = false;
+
 // ดึง user doc จาก Firestore server โดยตรง (ไม่ใช้ local cache) พร้อม retry
 // เผื่อกรณี doc เพิ่งถูกเขียนจาก createUser()/login() แต่ยังไม่ propagate ทัน
 // (race condition ระหว่าง setDoc ของ createUser() กับ getDoc ของ onAuthStateChanged)
@@ -80,6 +87,10 @@ export const AuthProvider = ({ children }) => {
               };
               setUserProfile(profile);
             }
+          } else if (signupInFlight) {
+            // createUser() กำลังจัดการ setDoc/retry/rollback ของ user นี้อยู่
+            // อย่า self-provision แทรกกลางคัน — ปล่อยให้ createUser() ตัดสินใจ
+            console.warn(`[auth-diag] no-doc but signupInFlight=true → skip self-provision uid=${user.uid}`);
           } else {
             console.log('No user profile found, creating default profile');
             // ถ้าไม่มีข้อมูล profile ให้สร้างใหม่
@@ -177,9 +188,12 @@ export const AuthProvider = ({ children }) => {
   };
 
   const createUser = async (email, password, profileData) => {
+    setError(null);
+    setLoading(true);
+    signupInFlight = true; // กัน onAuthStateChanged self-provision แข่งกับ flow นี้
     try {
-      setError(null);
-      setLoading(true);
+      // ── ชั้นนอก: สร้าง Auth account ──────────────────────────────
+      // ถ้าขั้นนี้ล้ม ยังไม่มี Auth account ให้ rollback — throw ปกติ
       const result = await createUserWithEmailAndPassword(auth, email, password);
 
       // สร้าง profile ใน Firestore
@@ -192,7 +206,44 @@ export const AuthProvider = ({ children }) => {
         lastLogin: now
       };
 
-      await setDoc(doc(db, 'users', result.user.uid), userProfile);
+      // ── ชั้นใน: เขียน profile doc พร้อม retry แล้วค่อย rollback ──
+      // setDoc อาจล้มด้วยเหตุ non-permission (network/offline ชั่วคราว) —
+      // retry ก่อน (delay ชุดเดียวกับ getUserDocWithRetry) ถ้ายังล้มทุกครั้ง
+      // ให้ลบ Auth account ที่เพิ่งสร้าง (rollback) กันเกิด orphan account
+      // ที่ login ได้แต่ไม่มี profile doc
+      try {
+        let lastErr = null;
+        // ยิงครั้งแรก + retry ตาม delays → รวมสูงสุด 3 ครั้ง
+        for (const delay of [0, 300, 600]) {
+          if (delay) await wait(delay);
+          try {
+            await setDoc(doc(db, 'users', result.user.uid), userProfile);
+            lastErr = null;
+            break;
+          } catch (setDocErr) {
+            lastErr = setDocErr;
+          }
+        }
+        if (lastErr) throw lastErr;
+      } catch (setDocErr) {
+        // เขียน doc ไม่สำเร็จหลัง retry — rollback Auth account
+        console.error(
+          `[auth-rollback] ${new Date().toISOString()} setDoc ล้มหลัง createUser ` +
+          `uid=${result.user.uid} email=${result.user.email} → กำลังลบ Auth account`,
+          setDocErr
+        );
+        try {
+          await result.user.delete();
+        } catch (delErr) {
+          // ลบไม่สำเร็จด้วย → ยังเหลือ orphan account, log ให้รู้เพื่อ cleanup ภายหลัง
+          console.error(
+            `[auth-rollback-failed] ${new Date().toISOString()} ลบ Auth account ไม่สำเร็จ ` +
+            `uid=${result.user.uid} email=${result.user.email} — เหลือ orphan account`,
+            delErr
+          );
+        }
+        throw new Error('สมัครสมาชิกไม่สำเร็จ (บันทึกข้อมูลผู้ใช้ไม่สำเร็จ) กรุณาลองใหม่');
+      }
 
       // Set user/userProfile state ตรงนี้เลย — ไม่รอ onAuthStateChanged
       // เพราะ listener นั้นทำงานแบบ async แยกต่างหาก ถ้าหน้าที่เรียก
@@ -206,6 +257,7 @@ export const AuthProvider = ({ children }) => {
       setError(err.message);
       throw err;
     } finally {
+      signupInFlight = false;
       setLoading(false);
     }
   };
