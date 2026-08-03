@@ -27,6 +27,7 @@ import {
   ExpandLess,
   ExpandMore,
   Person,
+  ManageAccounts,
   TableChart,
   TrendingUp,
   BarChart,
@@ -78,6 +79,12 @@ const menuItems = [
         title: 'สถิติผู้ใช้',
         icon: TrendingUp,
         path: '/users/statistics',
+        roles: [USER_ROLES.ADMIN]
+      },
+      {
+        title: 'จัดการสมาชิก',
+        icon: ManageAccounts,
+        path: '/members',
         roles: [USER_ROLES.ADMIN]
       }
     ]
