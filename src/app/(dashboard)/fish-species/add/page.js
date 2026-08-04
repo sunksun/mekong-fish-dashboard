@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Typography,
@@ -28,7 +28,7 @@ import {
 import Link from 'next/link';
 import DashboardLayout from '@/components/Layout/DashboardLayout';
 import { db } from '@/lib/firebase';
-import { collection, addDoc, Timestamp } from 'firebase/firestore';
+import { collection, addDoc, getDocs, Timestamp } from 'firebase/firestore';
 import { useAuth } from '@/contexts/AuthContext';
 import { USER_ROLES } from '@/types';
 
@@ -52,6 +52,7 @@ export default function AddFishSpeciesPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+  const [fishingSpots, setFishingSpots] = useState([]);
 
   // Check permissions
   const canEdit = hasAnyRole([USER_ROLES.ADMIN, USER_ROLES.RESEARCHER]);
@@ -61,19 +62,46 @@ export default function AddFishSpeciesPage() {
     thai_name: '',
     local_name: '',
     scientific_name: '',
-    group: '',
     sample_source: 'unknown',
-    iucn_status: '-',
-    description: '',
-    habitat: '',
-    distribution: '',
-    conservation_notes: ''
+    iucn_status: '',
+    fishingSpotId: '',
+    fishingSpotName: ''
   });
+
+  // โหลดจุดจับปลาสำหรับ dropdown "พื้นที่ที่พบปลาชนิดนี้"
+  // ใช้ pattern เดียวกับ /api/fishing-spots — getDocs ทั้ง collection แล้ว filter status
+  // + เรียงชื่อใน memory (เลี่ยง composite index; localeCompare 'th' เรียงภาษาไทยถูกต้อง)
+  useEffect(() => {
+    const loadFishingSpots = async () => {
+      try {
+        const snapshot = await getDocs(collection(db, 'fishingSpots'));
+        const spots = snapshot.docs
+          .map(doc => ({ id: doc.id, ...doc.data() }))
+          .filter(spot => spot.status === 'active')
+          .sort((a, b) => (a.spotName || '').localeCompare(b.spotName || '', 'th'));
+        setFishingSpots(spots);
+      } catch (err) {
+        console.error('Error loading fishing spots:', err);
+      }
+    };
+    loadFishingSpots();
+  }, []);
 
   const handleChange = (field) => (event) => {
     setFormData({
       ...formData,
       [field]: event.target.value
+    });
+  };
+
+  // เลือกจุดจับปลา — เก็บทั้ง Document ID และชื่อ (denormalized) ให้สอดคล้องกับระบบที่ใช้ spotName
+  const handleFishingSpotChange = (event) => {
+    const spotId = event.target.value;
+    const spot = fishingSpots.find(s => s.id === spotId);
+    setFormData({
+      ...formData,
+      fishingSpotId: spotId,
+      fishingSpotName: spot?.spotName || ''
     });
   };
 
@@ -83,6 +111,14 @@ export default function AddFishSpeciesPage() {
     // Validation
     if (!formData.thai_name || !formData.scientific_name) {
       setError('กรุณากรอกชื่อไทยและชื่อวิทยาศาสตร์');
+      return;
+    }
+    if (!formData.iucn_status) {
+      setError('กรุณาเลือกสถานภาพบัญชีแดง IUCN');
+      return;
+    }
+    if (!formData.fishingSpotId) {
+      setError('กรุณาเลือกพื้นที่ที่พบปลาชนิดนี้');
       return;
     }
 
@@ -222,17 +258,6 @@ export default function AddFishSpeciesPage() {
                 </Grid>
 
                 <Grid item xs={12} md={6}>
-                  <TextField
-                    fullWidth
-                    label="กลุ่มปลา"
-                    value={formData.group}
-                    onChange={handleChange('group')}
-                    placeholder="เช่น ปลากระดูกอ่อน, ปลากินพืช"
-                    helperText="หมวดหมู่หรือกลุ่มของปลา"
-                  />
-                </Grid>
-
-                <Grid item xs={12} md={6}>
                   <FormControl fullWidth>
                     <InputLabel>แหล่งที่มาตัวอย่าง</InputLabel>
                     <Select
@@ -261,82 +286,40 @@ export default function AddFishSpeciesPage() {
                 </Grid>
 
                 <Grid item xs={12} md={6}>
-                  <FormControl fullWidth>
-                    <InputLabel>สถานะ IUCN</InputLabel>
+                  <FormControl fullWidth required>
+                    <InputLabel>สถานภาพบัญชีแดง IUCN (IUCN Red List)</InputLabel>
                     <Select
                       value={formData.iucn_status}
-                      label="สถานะ IUCN"
+                      label="สถานภาพบัญชีแดง IUCN (IUCN Red List)"
                       onChange={handleChange('iucn_status')}
+                      displayEmpty
                     >
-                      <MenuItem value="-">-</MenuItem>
-                      <MenuItem value="LC">LC (Least Concern - น่าเป็นห่วงน้อยที่สุด)</MenuItem>
-                      <MenuItem value="NT">NT (Near Threatened - ใกล้ถึงขั้นเสี่ยง)</MenuItem>
-                      <MenuItem value="VU">VU (Vulnerable - เสี่ยง)</MenuItem>
-                      <MenuItem value="EN">EN (Endangered - ใกล้สูญพันธุ์)</MenuItem>
+                      <MenuItem value="" disabled>กรุณาเลือกสถานะ IUCN</MenuItem>
                       <MenuItem value="CR">CR (Critically Endangered - ใกล้สูญพันธุ์อย่างยิ่ง)</MenuItem>
-                      <MenuItem value="EW">EW (Extinct in the Wild - สูญพันธุ์ในธรรมชาติ)</MenuItem>
-                      <MenuItem value="EX">EX (Extinct - สูญพันธุ์)</MenuItem>
-                      <MenuItem value="DD">DD (Data Deficient - ข้อมูลไม่เพียงพอ)</MenuItem>
-                      <MenuItem value="NE">NE (Not Evaluated - ยังไม่ได้ประเมิน)</MenuItem>
+                      <MenuItem value="EN">EN (Endangered - ใกล้สูญพันธุ์)</MenuItem>
+                      <MenuItem value="VU">VU (Vulnerable - มีแนวโน้มใกล้สูญพันธุ์)</MenuItem>
                     </Select>
                   </FormControl>
                 </Grid>
 
                 <Grid item xs={12} md={6}>
-                  <TextField
-                    fullWidth
-                    label="หมายเหตุการอนุรักษ์"
-                    value={formData.conservation_notes}
-                    onChange={handleChange('conservation_notes')}
-                    placeholder="เช่น ห้ามจับตามกฎหมาย"
-                    helperText="ข้อมูลเพิ่มเติมเกี่ยวกับการอนุรักษ์"
-                  />
-                </Grid>
-
-                {/* ข้อมูลทางวิชาการ */}
-                <Grid item xs={12}>
-                  <Typography variant="h6" fontWeight="bold" gutterBottom sx={{ mt: 2 }}>
-                    ข้อมูลทางวิชาการ
-                  </Typography>
-                </Grid>
-
-                <Grid item xs={12}>
-                  <TextField
-                    fullWidth
-                    multiline
-                    rows={4}
-                    label="คำอธิบาย"
-                    value={formData.description}
-                    onChange={handleChange('description')}
-                    placeholder="อธิบายลักษณะทั่วไปของปลา เช่น ขนาด สี ลักษณะเด่น"
-                    helperText="ลักษณะทั่วไปและข้อมูลสำคัญของปลาชนิดนี้"
-                  />
-                </Grid>
-
-                <Grid item xs={12}>
-                  <TextField
-                    fullWidth
-                    multiline
-                    rows={3}
-                    label="ถิ่นที่อยู่"
-                    value={formData.habitat}
-                    onChange={handleChange('habitat')}
-                    placeholder="เช่น แม่น้ำโขงตอนบน, น้ำลึก"
-                    helperText="บริเวณที่อาศัยและสภาพแวดล้อม"
-                  />
-                </Grid>
-
-                <Grid item xs={12}>
-                  <TextField
-                    fullWidth
-                    multiline
-                    rows={3}
-                    label="การกระจายพันธุ์"
-                    value={formData.distribution}
-                    onChange={handleChange('distribution')}
-                    placeholder="เช่น แม่น้ำโขงในไทย ลาว กัมพูชา"
-                    helperText="พื้นที่ที่พบปลาชนิดนี้"
-                  />
+                  <FormControl fullWidth required>
+                    <InputLabel>พื้นที่ที่พบปลาชนิดนี้</InputLabel>
+                    <Select
+                      value={formData.fishingSpotId}
+                      label="พื้นที่ที่พบปลาชนิดนี้"
+                      onChange={handleFishingSpotChange}
+                      displayEmpty
+                    >
+                      <MenuItem value="" disabled>กรุณาเลือกพื้นที่</MenuItem>
+                      {fishingSpots.map((spot) => (
+                        <MenuItem key={spot.id} value={spot.id}>
+                          {spot.spotName}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                    <FormHelperText>จุดจับปลาที่พบปลาชนิดนี้ (ข้อมูลจากระบบจุดจับปลา)</FormHelperText>
+                  </FormControl>
                 </Grid>
 
                 {/* Buttons */}
