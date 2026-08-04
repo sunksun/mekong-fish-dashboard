@@ -261,7 +261,16 @@ export async function GET(request) {
       }
     }
 
-    const fishGallery = Array.from(fishDataMap.values())
+    // ── Economic-fish threshold (top 20% by quantity) ────────
+    const allSpecies = Array.from(fishDataMap.values());
+    // Reserved for future percentage-based economic-fish metrics.
+    const totalQuantityAllSpecies = allSpecies.reduce((sum, f) => sum + (f.quantity || 0), 0);
+    // Quantities sorted high → low; threshold is the quantity at the top-20% boundary.
+    const sorted = allSpecies.map(f => f.quantity || 0).sort((a, b) => b - a);
+    const top20Index = Math.max(0, Math.ceil(sorted.length * 0.2) - 1);
+    const quantityThreshold = sorted[top20Index] || 0;
+
+    const fishGallery = allSpecies
       .filter(f => f.photosWithDates.length > 0)
       .sort((a, b) => {
         const dA = a.latestCatchDate ? new Date(a.latestCatchDate) : new Date(0);
@@ -285,6 +294,10 @@ export async function GET(request) {
           totalQuantity: fish.quantity,
           totalWeight: fish.weight.toFixed(1),
           totalValue: fish.estimatedValue,
+          // Economic fish:
+          // top 20% by quantity
+          // and estimatedValue > 0
+          isEconomicFish: fish.quantity >= quantityThreshold && fish.estimatedValue > 0,
           photoCount: fish.photosWithDates.length,
           photos: fish.photosWithDates.map(p => p.url),
           photosWithDates: fish.photosWithDates,

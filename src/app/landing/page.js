@@ -1043,17 +1043,24 @@ export default function LandingPage() {
                         )}
                       </Box>
 
-                      <Typography
-                        variant="h6"
-                        fontWeight="bold"
-                        gutterBottom
-                        sx={{
-                          mb: 1,
-                          fontSize: { xs: '0.95rem', sm: '1.25rem' }
-                        }}
-                      >
-                        {fish.thai_name}
-                      </Typography>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap', mb: 1 }}>
+                        <Typography
+                          variant="h6"
+                          fontWeight="bold"
+                          sx={{
+                            fontSize: { xs: '0.95rem', sm: '1.25rem' }
+                          }}
+                        >
+                          {fish.thai_name}
+                        </Typography>
+                        {fish.isEconomicFish && (
+                          <Chip
+                            label="ปลาเศรษฐกิจ"
+                            size="small"
+                            sx={{ bgcolor: '#2e7d32', color: 'white', fontWeight: 600, fontSize: '0.65rem', height: 20 }}
+                          />
+                        )}
+                      </Box>
 
                       {fish.local_name && fish.local_name !== fish.thai_name && (
                         <Typography
@@ -1273,9 +1280,18 @@ export default function LandingPage() {
                   ) : null;
                 })()}
               </Box>
-              <Typography variant="h6" fontWeight="bold" color="white">
-                {lightbox.fish.thai_name}
-              </Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
+                <Typography variant="h6" fontWeight="bold" color="white">
+                  {lightbox.fish.thai_name}
+                </Typography>
+                {lightbox.fish.isEconomicFish && (
+                  <Chip
+                    label="ปลาเศรษฐกิจ"
+                    size="small"
+                    sx={{ bgcolor: '#2e7d32', color: 'white', fontWeight: 600, fontSize: '0.65rem', height: 20 }}
+                  />
+                )}
+              </Box>
               <Box sx={{ display: 'flex', gap: 3, mt: 1 }}>
                 <Typography variant="body2" color="grey.400">
                   จำนวน: <strong style={{ color: 'white' }}>{lightbox.fish.totalQuantity} ตัว</strong>
