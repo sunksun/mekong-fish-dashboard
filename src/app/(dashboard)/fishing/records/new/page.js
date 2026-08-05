@@ -206,12 +206,18 @@ export default function NewFishingRecordPage() {
       return;
     }
 
-    // <input type="date"> ในระบบนี้คืนค่าปีเป็น พ.ศ. (buddhist) เช่น "2569-08-01"
-    // → ต้องลบ 543 ให้เป็น ค.ศ. ก่อนสร้าง Date (เหมือน water-level page ที่ทำ buddhistYear-543)
-    const [by, bm, bd] = form.date.split('-').map(Number);
-    const gregorianYear = by - 543;
-    // ใช้ 12:00 น. local เพื่อกันปัญหา timezone เลื่อนวันข้ามเขต
-    const catchDate = new Date(gregorianYear, bm - 1, bd, 12, 0, 0);
+    // <input type="date"> .value เป็น ISO "YYYY-MM-DD" ปี ค.ศ. เสมอตาม HTML spec
+    // (แม้ browser จะ "แสดง" เป็น พ.ศ. ตาม locale ไทยก็ตาม) → ใช้ค่าตรงๆ ไม่ต้องแปลงปี
+    // สร้างเป็น 12:00 น. local เพื่อกัน timezone เลื่อนวันข้ามเขต (ไม่ใช้ new Date("YYYY-MM-DD") ที่ตีความ UTC)
+    const [yy, mm, dd] = form.date.split('-').map(Number);
+    // guard: ปฏิเสธปีที่ผิดช่วงชัดเจน (เช่น input คืนค่าแปลกในบาง environment)
+    // แทนที่จะเก็บวันที่เพี้ยนเงียบๆ — ถ้าเป็น พ.ศ. หลุดมา (>2400) หรือค่าเพี้ยน จะ error ทันที
+    const currentYear = new Date().getFullYear();
+    if (!yy || yy < 2000 || yy > currentYear + 1) {
+      setError(`ปีของวันที่จับไม่ถูกต้อง (${yy}) — กรุณาเลือกวันที่ใหม่`);
+      return;
+    }
+    const catchDate = new Date(yy, mm - 1, dd, 12, 0, 0);
 
     // strip photoFile ออกจาก payload (ไม่ serialize / ไม่ส่งให้ server) — เก็บ File แยกไว้ upload ทีหลัง
     const photoFiles = result.cleaned.map(f => f.photoFile); // index ตรงกับ fishList
