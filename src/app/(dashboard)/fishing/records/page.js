@@ -40,6 +40,7 @@ import {
 } from '@mui/material';
 import {
   Agriculture,
+  Add,
   Visibility,
   Edit,
   Delete,
@@ -53,6 +54,7 @@ import {
   Description,
   HourglassEmpty
 } from '@mui/icons-material';
+import Link from 'next/link';
 import DashboardLayout from '@/components/Layout/DashboardLayout';
 import { FISH_CATEGORIES, WATER_SOURCES, FISHING_METHODS, USER_ROLES } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
@@ -967,12 +969,34 @@ const FishingRecordsPage = () => {
       <Box>
         {/* Header */}
         <Box mb={3}>
-          <Typography variant="h4" gutterBottom>
-            รายการการจับปลา
-          </Typography>
-          <Typography variant="body1" color="text.secondary">
-            ข้อมูลการจับปลาจากแอพพลิเคชั่นมือถือของชาวประมง
-          </Typography>
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: { xs: 'column', sm: 'row' },
+              justifyContent: 'space-between',
+              alignItems: { xs: 'flex-start', sm: 'center' },
+              gap: 2
+            }}
+          >
+            <Box>
+              <Typography variant="h4" gutterBottom>
+                รายการการจับปลา
+              </Typography>
+              <Typography variant="body1" color="text.secondary">
+                ข้อมูลการจับปลาจากแอพพลิเคชั่นมือถือของชาวประมง
+              </Typography>
+            </Box>
+            {canManageRecords && (
+              <Button
+                component={Link}
+                href="/fishing/records/new"
+                variant="contained"
+                startIcon={<Add />}
+              >
+                บันทึกการจับปลา
+              </Button>
+            )}
+          </Box>
           {error && (
             <Alert severity="warning" sx={{ mt: 2 }}>
               {error}
