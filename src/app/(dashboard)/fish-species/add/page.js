@@ -152,7 +152,7 @@ export default function AddFishSpeciesPage() {
       <DashboardLayout>
         <Box sx={{ p: 3 }}>
           <Alert severity="error">
-            คุณไม่มีสิทธิ์ในการเพิ่มข้อมูลปลา
+            คุณไม่มีสิทธิ์ในการเพิ่มชนิดปลาเข้าฐานข้อมูล
           </Alert>
         </Box>
       </DashboardLayout>
@@ -181,19 +181,29 @@ export default function AddFishSpeciesPage() {
             underline="hover"
             color="inherit"
           >
-            ฐานข้อมูลปลา
+            ฐานข้อมูลชนิดปลา
           </MuiLink>
-          <Typography color="text.primary">เพิ่มปลาใหม่</Typography>
+          <Typography color="text.primary">เพิ่มชนิดปลาใหม่</Typography>
         </Breadcrumbs>
 
         {/* Header */}
         <Box sx={{ mb: 3 }}>
           <Typography variant="h4" fontWeight="bold" gutterBottom>
-            เพิ่มข้อมูลปลาใหม่
+            เพิ่มชนิดปลาใหม่ (แค็ตตาล็อก)
           </Typography>
           <Typography variant="body1" color="text.secondary">
-            กรอกข้อมูลชนิดปลาในแม่น้ำโขงเพื่อเพิ่มเข้าระบบ
+            เพิ่มชนิดปลาใหม่เข้าฐานข้อมูลอ้างอิง (แค็ตตาล็อกชนิดปลา) —
+            ไม่ใช่การบันทึกการจับปลา หากต้องการบันทึกข้อมูลการจับปลา
+            ให้ไปที่หน้า “บันทึกการจับปลา”
           </Typography>
+          <MuiLink
+            component={Link}
+            href="/fishing/records/new"
+            underline="hover"
+            sx={{ display: 'inline-block', mt: 1 }}
+          >
+            ไปที่หน้าบันทึกการจับปลา →
+          </MuiLink>
         </Box>
 
         {/* Success Message */}
@@ -216,13 +226,13 @@ export default function AddFishSpeciesPage() {
             <Box component="form" onSubmit={handleSubmit}>
               <Grid container spacing={3}>
                 {/* ข้อมูลพื้นฐาน */}
-                <Grid item xs={12}>
+                <Grid size={{ xs: 12 }}>
                   <Typography variant="h6" fontWeight="bold" gutterBottom>
                     ข้อมูลพื้นฐาน
                   </Typography>
                 </Grid>
 
-                <Grid item xs={12} md={6}>
+                <Grid size={{ xs: 12, md: 6 }}>
                   <TextField
                     fullWidth
                     required
@@ -234,7 +244,7 @@ export default function AddFishSpeciesPage() {
                   />
                 </Grid>
 
-                <Grid item xs={12} md={6}>
+                <Grid size={{ xs: 12, md: 6 }}>
                   <TextField
                     fullWidth
                     label="ชื่อท้องถิ่น"
@@ -245,7 +255,7 @@ export default function AddFishSpeciesPage() {
                   />
                 </Grid>
 
-                <Grid item xs={12} md={6}>
+                <Grid size={{ xs: 12, md: 6 }}>
                   <TextField
                     fullWidth
                     required
@@ -257,7 +267,7 @@ export default function AddFishSpeciesPage() {
                   />
                 </Grid>
 
-                <Grid item xs={12} md={6}>
+                <Grid size={{ xs: 12, md: 6 }}>
                   <FormControl fullWidth>
                     <InputLabel>แหล่งที่มาตัวอย่าง</InputLabel>
                     <Select
@@ -279,22 +289,20 @@ export default function AddFishSpeciesPage() {
                 </Grid>
 
                 {/* สถานะและการอนุรักษ์ */}
-                <Grid item xs={12}>
+                <Grid size={{ xs: 12 }}>
                   <Typography variant="h6" fontWeight="bold" gutterBottom sx={{ mt: 2 }}>
                     สถานะและการอนุรักษ์
                   </Typography>
                 </Grid>
 
-                <Grid item xs={12} md={6}>
+                <Grid size={{ xs: 12, md: 6 }}>
                   <FormControl fullWidth required>
                     <InputLabel>สถานภาพบัญชีแดง IUCN (IUCN Red List)</InputLabel>
                     <Select
                       value={formData.iucn_status}
                       label="สถานภาพบัญชีแดง IUCN (IUCN Red List)"
                       onChange={handleChange('iucn_status')}
-                      displayEmpty
                     >
-                      <MenuItem value="" disabled>กรุณาเลือกสถานะ IUCN</MenuItem>
                       <MenuItem value="CR">CR (Critically Endangered - ใกล้สูญพันธุ์อย่างยิ่ง)</MenuItem>
                       <MenuItem value="EN">EN (Endangered - ใกล้สูญพันธุ์)</MenuItem>
                       <MenuItem value="VU">VU (Vulnerable - มีแนวโน้มใกล้สูญพันธุ์)</MenuItem>
@@ -302,16 +310,14 @@ export default function AddFishSpeciesPage() {
                   </FormControl>
                 </Grid>
 
-                <Grid item xs={12} md={6}>
+                <Grid size={{ xs: 12, md: 6 }}>
                   <FormControl fullWidth required>
                     <InputLabel>พื้นที่ที่พบปลาชนิดนี้</InputLabel>
                     <Select
                       value={formData.fishingSpotId}
                       label="พื้นที่ที่พบปลาชนิดนี้"
                       onChange={handleFishingSpotChange}
-                      displayEmpty
                     >
-                      <MenuItem value="" disabled>กรุณาเลือกพื้นที่</MenuItem>
                       {fishingSpots.map((spot) => (
                         <MenuItem key={spot.id} value={spot.id}>
                           {spot.spotName}
@@ -323,7 +329,7 @@ export default function AddFishSpeciesPage() {
                 </Grid>
 
                 {/* Buttons */}
-                <Grid item xs={12}>
+                <Grid size={{ xs: 12 }}>
                   <Box sx={{ display: 'flex', gap: 2, justifyContent: 'flex-end', mt: 2 }}>
                     <Button
                       variant="outlined"
