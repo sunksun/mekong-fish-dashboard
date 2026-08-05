@@ -18,6 +18,8 @@ import {
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { withCors, corsPreflightResponse } from '@/lib/cors';
 import { getCachedFishingRecordsDocs } from '@/lib/fishing-records-cache';
+import { buildWaterAlerts } from '@/lib/water-alerts';
+import { formatThaiShort } from '@/lib/date-format';
 
 // Cache 15 นาที
 export const revalidate = 900;
@@ -316,6 +318,7 @@ export async function GET(request) {
         time: d.time,
         currentLevel: d.currentLevel || 0,
         rainfall: parseFloat(d.rainfall) || 0,
+        station: d.station || d.location || null,
       });
     });
     waterRecords.reverse(); // เก่า -> ใหม่
@@ -355,19 +358,28 @@ export async function GET(request) {
       };
     });
 
-    // ── Water-level critical alert (landing-page notification bell) ──
-    const CRITICAL_WATER_LEVEL = 16.0;
-    const waterAlerts = [];
-    if (waterLevel && waterLevel.current >= CRITICAL_WATER_LEVEL) {
-      waterAlerts.push({
-        id: 'water-critical-latest',
-        type: 'water-level',
-        severity: 'critical',
-        title: `ระดับน้ำวิกฤต ${waterLevel.current.toFixed(2)} ม. (เกินตลิ่ง)`,
-        detail: `สถานีเชียงคาน · ${new Date(waterLevel.date).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })}`,
-        timestamp: new Date(waterLevel.date).getTime(),
+    // ── Water-level alerts (landing-page notification bell) ──
+    // ใช้ helper กลาง buildWaterAlerts() ตัวเดียวกับกระดิ่ง Dashboard (topbar-alerts.js)
+    // เพื่อให้ทั้งสองหน้าได้ water critical/warning/rapid-rise/rainfall ด้วยเกณฑ์เดียวกัน
+    // (ก่อนหน้านี้ Landing มีแค่ water-critical ทำให้จำนวนแจ้งเตือนไม่ตรงกับ Dashboard)
+    //
+    // Dashboard ดึง waterLevels 14 records ล่าสุด (date desc) — cap ให้ตรงกันก่อนส่งเข้า helper
+    const waterAlertRecords = waterRecords
+      .slice()
+      .reverse() // waterRecords ถูก reverse เป็น เก่า->ใหม่ ด้านบน; reverse กลับเป็น ใหม่->เก่า
+      .slice(0, 14)
+      .map(r => {
+        const dt = new Date(r.date);
+        return {
+          id: r.id,
+          date: dt,
+          dateLabel: formatThaiShort(dt),
+          level: parseFloat(r.currentLevel),
+          rain: parseFloat(r.rainfall),
+          station: r.station || 'เชียงคาน', // เผื่อรองรับหลายสถานีในอนาคต (schema: waterLevels.station)
+        };
       });
-    }
+    const waterAlerts = buildWaterAlerts(waterAlertRecords);
 
     const alerts = [...waterAlerts, ...rareFishAlerts].sort((a, b) => b.timestamp - a.timestamp);
 
