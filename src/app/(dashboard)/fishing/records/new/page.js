@@ -22,11 +22,12 @@ import {
   Link as MuiLink,
   Divider
 } from '@mui/material';
-import { Save, Cancel, NavigateNext, Add, Delete } from '@mui/icons-material';
+import { Save, Cancel, NavigateNext, Add, Delete, PhotoCamera } from '@mui/icons-material';
 import Link from 'next/link';
 import DashboardLayout from '@/components/Layout/DashboardLayout';
-import { db } from '@/lib/firebase';
+import { db, storage } from '@/lib/firebase';
 import { collection, getDocs } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { authFetch } from '@/lib/api-client';
 import { useAuth } from '@/contexts/AuthContext';
 import { USER_ROLES, WATER_SOURCES } from '@/types';
@@ -47,7 +48,8 @@ const WATER_SOURCE_OPTIONS = [
   { value: WATER_SOURCES.LAKE, label: 'ทะเลสาบ' }
 ];
 
-const emptyFishRow = () => ({ name: '', count: '', weight: '', price: '' });
+// photoFile = File object ที่รอ upload หลัง POST · photoPreview = object URL สำหรับ preview
+const emptyFishRow = () => ({ name: '', count: '', weight: '', price: '', photoFile: null, photoPreview: '' });
 
 export default function NewFishingRecordPage() {
   const router = useRouter();
@@ -126,10 +128,39 @@ export default function NewFishingRecordPage() {
     setFishList(next);
   };
 
+  // เลือกรูปต่อแถว — validate ฝั่ง client เหมือน pattern เดิม (image only + <=5MB)
+  // ยังไม่ upload ตอนนี้ เก็บ File ไว้ preview แล้ว upload หลัง POST (flow A)
+  const handlePhotoSelect = (index) => (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = ''; // reset ให้เลือกไฟล์เดิมซ้ำได้
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setError('กรุณาเลือกไฟล์รูปภาพเท่านั้น');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError('ขนาดไฟล์ต้องไม่เกิน 5MB');
+      return;
+    }
+    const next = [...fishList];
+    if (next[index].photoPreview) URL.revokeObjectURL(next[index].photoPreview);
+    next[index] = { ...next[index], photoFile: file, photoPreview: URL.createObjectURL(file) };
+    setFishList(next);
+  };
+
+  const removePhoto = (index) => {
+    const next = [...fishList];
+    if (next[index].photoPreview) URL.revokeObjectURL(next[index].photoPreview);
+    next[index] = { ...next[index], photoFile: null, photoPreview: '' };
+    setFishList(next);
+  };
+
   const addFishRow = () => setFishList([...fishList, emptyFishRow()]);
 
   const removeFishRow = (index) => {
     if (fishList.length === 1) return; // เก็บอย่างน้อย 1 แถวไว้เสมอ
+    const row = fishList[index];
+    if (row.photoPreview) URL.revokeObjectURL(row.photoPreview);
     setFishList(fishList.filter((_, i) => i !== index));
   };
 
@@ -157,7 +188,8 @@ export default function NewFishingRecordPage() {
       if (count <= 0 && weight <= 0) {
         return `รายการ "${name}" ต้องระบุจำนวนหรือน้ำหนัก`;
       }
-      cleaned.push({ name, count, weight, price });
+      // แนบ photoFile ไว้ชั่วคราวเพื่อ map upload หลัง POST (จะ strip ก่อนส่ง)
+      cleaned.push({ name, count, weight, price, photoFile: fish.photoFile || null });
     }
 
     if (cleaned.length === 0) return 'ต้องมีรายการปลาอย่างน้อย 1 รายการ';
@@ -181,10 +213,12 @@ export default function NewFishingRecordPage() {
     // ใช้ 12:00 น. local เพื่อกันปัญหา timezone เลื่อนวันข้ามเขต
     const catchDate = new Date(gregorianYear, bm - 1, bd, 12, 0, 0);
 
+    // strip photoFile ออกจาก payload (ไม่ serialize / ไม่ส่งให้ server) — เก็บ File แยกไว้ upload ทีหลัง
+    const photoFiles = result.cleaned.map(f => f.photoFile); // index ตรงกับ fishList
     const payload = {
       date: catchDate.toISOString(),
       sampleSource: form.sampleSource,
-      fishList: result.cleaned
+      fishList: result.cleaned.map(({ name, count, weight, price }) => ({ name, count, weight, price }))
     };
     if (form.waterSource) payload.waterSource = form.waterSource;
     if (form.gearName.trim()) payload.fishingGear = { name: form.gearName.trim() };
@@ -197,6 +231,7 @@ export default function NewFishingRecordPage() {
 
     setLoading(true);
     try {
+      // 1) POST สร้าง record ก่อน — ได้ id + fishList ที่ server normalize แล้ว
       const res = await authFetch('/api/fishing-records', {
         method: 'POST',
         body: JSON.stringify(payload)
@@ -205,6 +240,45 @@ export default function NewFishingRecordPage() {
       if (!res.ok || !data.success) {
         throw new Error(data.error || data.message || 'บันทึกไม่สำเร็จ');
       }
+
+      // 2) ถ้ามีรูปแนบ — upload ทุกไฟล์แบบขนานเข้า path fishing-records/{id}/ แล้ว PATCH ครั้งเดียว
+      const recordId = data.id;
+      const hasPhotos = photoFiles.some(Boolean);
+      if (hasPhotos) {
+        try {
+          const uploads = photoFiles.map(async (file, i) => {
+            if (!file) return null;
+            const ext = file.name.split('.').pop();
+            const path = `fishing-records/${recordId}/fish_${i}_${Date.now()}.${ext}`;
+            await uploadBytes(ref(storage, path), file);
+            return { i, url: await getDownloadURL(ref(storage, path)) };
+          });
+          const results = await Promise.all(uploads);
+
+          // ใช้ fishList จาก POST response เป็นฐาน (source of truth) แล้วเติม photo URL
+          const patchedFishList = (data.fishList || []).map(item => ({ ...item }));
+          results.forEach(r => {
+            if (r && patchedFishList[r.i]) patchedFishList[r.i].photo = r.url;
+          });
+
+          // ส่งแค่ fishList (ไม่ส่ง fishData) เลี่ยง length-match check ใน PATCH
+          const patchRes = await authFetch(`/api/fishing-records/${recordId}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ fishList: patchedFishList })
+          });
+          const patchData = await patchRes.json();
+          if (!patchRes.ok || !patchData.success) {
+            throw new Error(patchData.error || 'แนบรูปไม่สำเร็จ');
+          }
+        } catch (photoErr) {
+          // record ถูกสร้างแล้ว (photo optional) — แจ้งเตือนแต่ยัง redirect ไม่ให้ข้อมูลหาย
+          console.error('Error attaching photos:', photoErr);
+          setError('บันทึกข้อมูลสำเร็จ แต่แนบรูปไม่สำเร็จ: ' + photoErr.message);
+          setTimeout(() => router.push('/fishing/records'), 2500);
+          return;
+        }
+      }
+
       setSuccess(true);
       setTimeout(() => router.push('/fishing/records'), 1500);
     } catch (err) {
@@ -430,7 +504,41 @@ export default function NewFishingRecordPage() {
                           <Delete />
                         </IconButton>
                       </Grid>
+
+                      {/* แนบรูป (optional) — preview ก่อน upload หลัง submit */}
+                      <Grid size={{ xs: 12 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+                          <Button
+                            component="label"
+                            size="small"
+                            variant="outlined"
+                            startIcon={<PhotoCamera />}
+                          >
+                            {fish.photoPreview ? 'เปลี่ยนรูป' : 'แนบรูป'}
+                            <input
+                              type="file"
+                              accept="image/*"
+                              hidden
+                              onChange={handlePhotoSelect(index)}
+                            />
+                          </Button>
+                          {fish.photoPreview && (
+                            <>
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={fish.photoPreview}
+                                alt="ตัวอย่างรูปปลา"
+                                style={{ height: 48, width: 48, objectFit: 'cover', borderRadius: 4, border: '1px solid #ddd' }}
+                              />
+                              <Button size="small" color="error" onClick={() => removePhoto(index)}>
+                                ลบรูป
+                              </Button>
+                            </>
+                          )}
+                        </Box>
+                      </Grid>
                     </Grid>
+                    <Divider sx={{ mt: 2 }} />
                   </Grid>
                 ))}
 

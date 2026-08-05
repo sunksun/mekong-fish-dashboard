@@ -161,7 +161,9 @@ export async function POST(request) {
     const docRef = await addDoc(collection(db, 'fishingRecords'), record);
 
     return NextResponse.json(
-      { success: true, message: 'บันทึกการจับปลาสำเร็จ', id: docRef.id },
+      // คืน fishList ที่ normalize แล้วให้ client ใช้เป็นฐานสำหรับ PATCH แนบรูป
+      // (source of truth — กัน drift ถ้า server เพิ่ม normalize ในอนาคต)
+      { success: true, message: 'บันทึกการจับปลาสำเร็จ', id: docRef.id, fishList },
       { status: 201 }
     );
   } catch (error) {
