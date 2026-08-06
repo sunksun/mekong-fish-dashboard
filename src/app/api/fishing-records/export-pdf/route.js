@@ -111,8 +111,14 @@ export async function GET(request) {
     doc.registerFont('Sarabun', regularBuf);
     doc.registerFont('Sarabun-Bold', boldBuf);
 
-    // Helper: always sets a font before drawing text, so we can never emit a
-    // text run without a registered font (there is no default with font:false).
+    // Helper: always sets a font before drawing text (there is no default with
+    // font:false). CRITICAL: we pass an explicit `height` on every call. pdfkit's
+    // .text() advances its internal doc.y and auto-inserts a new page whenever
+    // doc.y + lineHeight exceeds the page's maxY — even for absolutely-positioned
+    // text. With rows placed near the bottom that auto-page collided with our own
+    // addPage(), producing an empty page after every full page. Bounding each run
+    // with `height` makes pdfkit clip within the box and never flow to a new page,
+    // leaving pagination entirely under our manual control.
     const drawText = (text, x, y, opts = {}) => {
       doc
         .font(opts.bold ? 'Sarabun-Bold' : 'Sarabun')
@@ -120,6 +126,7 @@ export async function GET(request) {
         .fillColor(opts.color || '#000')
         .text(text == null ? '' : String(text), x, y, {
           width: opts.width,
+          height: opts.height || 14,
           align: opts.align || 'left',
           lineBreak: opts.lineBreak !== undefined ? opts.lineBreak : false,
           ellipsis: opts.ellipsis || false,
@@ -132,6 +139,7 @@ export async function GET(request) {
     drawText('รายงานการจับปลา', MARGIN, MARGIN, {
       bold: true,
       size: 18,
+      height: 24,
       width: contentWidth,
       align: 'center',
     });
