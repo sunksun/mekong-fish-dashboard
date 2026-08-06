@@ -51,6 +51,7 @@ import {
   PhotoCamera,
   Print,
   TableChart,
+  PictureAsPdf,
   Description,
   HourglassEmpty
 } from '@mui/icons-material';
@@ -196,6 +197,7 @@ const FishingRecordsPage = () => {
   const [fishSpeciesList, setFishSpeciesList] = useState([]);
   const [loadingSpecies, setLoadingSpecies] = useState(false);
   const [exportMenuAnchor, setExportMenuAnchor] = useState(null);
+  const [exportingPDF, setExportingPDF] = useState(false);
   const [openPrintDialog, setOpenPrintDialog] = useState(false);
   const [uploadingImages, setUploadingImages] = useState({});
   const [printDate, setPrintDate] = useState('');
@@ -848,6 +850,42 @@ const FishingRecordsPage = () => {
     document.body.removeChild(link);
 
     handleExportMenuClose();
+  };
+
+  // Export the FULL filtered set as a server-generated PDF. Uses the same
+  // filters as the table/fetch, and authFetch because the endpoint is
+  // role-gated (admin/researcher/government).
+  const handleExportPDF = async () => {
+    handleExportMenuClose();
+    try {
+      setExportingPDF(true);
+      const params = new URLSearchParams({
+        ...(debouncedSearchTerm && { search: debouncedSearchTerm }),
+        ...(dateFilter !== 'all' && { dateFilter }),
+        ...(verifiedFilter !== 'all' && { verifiedStatus: verifiedFilter }),
+      });
+
+      const response = await authFetch(`/api/fishing-records/export-pdf?${params}`);
+      if (!response.ok) {
+        throw new Error(`Export failed (${response.status})`);
+      }
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `รายงานการจับปลา_${new Date().toLocaleDateString('th-TH')}.pdf`;
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Error exporting PDF:', err);
+      alert('ไม่สามารถส่งออก PDF ได้ กรุณาลองใหม่อีกครั้ง');
+    } finally {
+      setExportingPDF(false);
+    }
   };
 
   const handleOpenPrintView = () => {
@@ -2355,6 +2393,10 @@ const FishingRecordsPage = () => {
           <MenuItem onClick={handleExportCSV}>
             <TableChart sx={{ mr: 1 }} />
             ส่งออกเป็น CSV
+          </MenuItem>
+          <MenuItem onClick={handleExportPDF} disabled={exportingPDF}>
+            <PictureAsPdf sx={{ mr: 1 }} />
+            {exportingPDF ? 'กำลังสร้าง PDF...' : 'ส่งออกเป็น PDF'}
           </MenuItem>
           <MenuItem onClick={handleOpenPrintView}>
             <Print sx={{ mr: 1 }} />
