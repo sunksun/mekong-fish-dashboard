@@ -61,7 +61,12 @@ export async function GET(request) {
     const regularBuf = fs.readFileSync(found.regular);
     const boldBuf = fs.readFileSync(found.bold);
 
-    const doc = new PDFDocument({ size: 'A4', margin: 50 });
+    // font: false skips pdfkit's automatic Helvetica init, which reads a
+    // built-in .afm metrics file that is NOT traced into the standalone build
+    // (dynamic fs.readFileSync -> ENOENT at runtime). We register Sarabun
+    // ourselves, so we never need any built-in font. Every doc.text() below
+    // MUST be preceded by doc.font(...) since there is no default font now.
+    const doc = new PDFDocument({ size: 'A4', margin: 50, font: false });
     const chunks = [];
     doc.on('data', (c) => chunks.push(c));
 
