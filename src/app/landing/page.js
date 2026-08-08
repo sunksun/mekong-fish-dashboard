@@ -161,7 +161,7 @@ export default function LandingPage() {
         if (data.success && data.data.length > 0) {
           // สุ่ม 5 ชนิดจากรายการที่มีราคา
           const shuffled = [...data.data].sort(() => Math.random() - 0.5);
-          setHeroPrices(shuffled.slice(0, 5).map(f => ({
+          setHeroPrices(shuffled.slice(0, 3).map(f => ({
             name: f.name,
             localName: f.localName || null,
             price: Math.round(f.avgPrice)
@@ -842,13 +842,13 @@ export default function LandingPage() {
               )}
             </Box>
 
-            {/* การ์ด 3: พยากรณ์ฝน 7 วัน */}
+            {/* การ์ด 3: พยากรณ์ฝน 3 วัน */}
             <WeatherForecastWidget
               lat={CHIANG_KHAN.latitude}
               lng={CHIANG_KHAN.longitude}
-              days={7}
+              days={3}
               variant="rain"
-              title="พยากรณ์ฝน 7 วัน"
+              title="พยากรณ์ฝน 3 วัน"
             />
           </Box>
 

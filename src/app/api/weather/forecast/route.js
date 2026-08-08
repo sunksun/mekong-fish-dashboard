@@ -44,7 +44,11 @@ function parseParams(searchParams) {
 }
 
 // Round coords so nearby points share a cache entry (~1km at 2 decimals).
-const cacheKey = (lat, lng, days) => `${lat.toFixed(2)}_${lng.toFixed(2)}_${days}`;
+// CACHE_VERSION prefixes the key so a payload-shape/fetch fix (e.g. the pageSize
+// bug that cached only 5 days) invalidates old docs without manual deletion.
+const CACHE_VERSION = 'v2';
+const cacheKey = (lat, lng, days) =>
+  `${CACHE_VERSION}_${lat.toFixed(2)}_${lng.toFixed(2)}_${days}`;
 
 async function readCache(key) {
   if (!adminDb) return null;
@@ -114,10 +118,13 @@ async function fetchFromProvider(lat, lng, days) {
   const key = process.env.WEATHER_API_KEY;
   if (!key) throw new Error('WEATHER_API_KEY not configured');
 
+  // pageSize defaults to 5 upstream — without it, days>5 silently returns only
+  // the first 5 days. days is clamped to MAX_DAYS (7) <= the API max (10), so a
+  // single page returns everything; no pagination needed.
   const url =
     `${PROVIDER_URL}?key=${encodeURIComponent(key)}` +
     `&location.latitude=${lat}&location.longitude=${lng}` +
-    `&days=${days}&unitsSystem=METRIC`;
+    `&days=${days}&pageSize=${days}&unitsSystem=METRIC`;
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), PROVIDER_TIMEOUT_MS);
