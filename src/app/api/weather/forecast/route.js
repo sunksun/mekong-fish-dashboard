@@ -9,13 +9,8 @@
 //   - Fail gracefully: on any upstream/quota error return { success:false,
 //     source:'unavailable' } with HTTP 200, so cards degrade instead of the
 //     page erroring.
-//
-// NOTE: the actual upstream fetch + field mapping is a TODO below — it needs the
-// real WEATHER_API_KEY (being set in Secret Manager) and the confirmed Google
-// Weather API response schema. Everything around it (validation, rate-limit,
-// cache read/write, error shape) is in place.
 import { NextResponse } from 'next/server';
-import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
+import { rateLimit, tooManyRequests } from '@/lib/rate-limit';
 import { adminDb } from '@/lib/firebase-admin';
 
 export const runtime = 'nodejs';
@@ -77,15 +72,69 @@ async function writeCache(key, payload) {
   }
 }
 
-// TODO(weather-api): implement once WEATHER_API_KEY + response schema confirmed.
-// Must return the normalized shape:
-//   { location:{lat,lng}, daily:[{ date, tempMax, tempMin,
-//       precipitationProbability, precipitationMm, windSpeed, condition, icon }] }
-// or throw on any upstream/quota error (caller maps that to `unavailable`).
+const PROVIDER_URL = 'https://weather.googleapis.com/v1/forecast/days:lookup';
+const PROVIDER_TIMEOUT_MS = 5000;
+
+// Map one forecastDay (real schema — see the raw sample we captured) to our
+// normalized daily entry. Guardrail: values are passed through as-is, no derived
+// modeling. Daytime part is used for the headline precip/wind/condition (the
+// user-facing "today's weather"); temps are day-level max/min.
+function mapForecastDay(fd) {
+  const day = fd.daytimeForecast || {};
+  const displayDate = fd.displayDate || {};
+  // displayDate is {year,month,day} (not a string) — build an ISO date.
+  const iso =
+    displayDate.year && displayDate.month && displayDate.day
+      ? `${displayDate.year}-${String(displayDate.month).padStart(2, '0')}-${String(
+          displayDate.day
+        ).padStart(2, '0')}`
+      : null;
+
+  return {
+    date: iso,
+    tempMax: fd.maxTemperature?.degrees ?? null,
+    tempMin: fd.minTemperature?.degrees ?? null,
+    tempUnit: fd.maxTemperature?.unit || 'CELSIUS',
+    precipitationProbability: day.precipitation?.probability?.percent ?? null,
+    precipitationMm: day.precipitation?.qpf?.quantity ?? null,
+    windSpeed: day.wind?.speed?.value ?? null,
+    windUnit: day.wind?.speed?.unit || 'KILOMETERS_PER_HOUR',
+    humidity: day.relativeHumidity ?? null,
+    condition: day.weatherCondition?.description?.text || null,
+    conditionType: day.weatherCondition?.type || null,
+    // Base URI — the client appends theme + extension, e.g. `${iconBaseUri}.svg`
+    // or `${iconBaseUri}_dark.svg` per Google's icon docs.
+    iconBaseUri: day.weatherCondition?.iconBaseUri || null,
+  };
+}
+
+// Fetch daily forecast from the Google Weather API and normalize. Throws on any
+// upstream/quota/timeout error so the caller returns `unavailable` (HTTP 200).
 async function fetchFromProvider(lat, lng, days) {
   const key = process.env.WEATHER_API_KEY;
   if (!key) throw new Error('WEATHER_API_KEY not configured');
-  throw new Error('fetchFromProvider not implemented yet');
+
+  const url =
+    `${PROVIDER_URL}?key=${encodeURIComponent(key)}` +
+    `&location.latitude=${lat}&location.longitude=${lng}` +
+    `&days=${days}&unitsSystem=METRIC`;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), PROVIDER_TIMEOUT_MS);
+  let res;
+  try {
+    res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+  } finally {
+    clearTimeout(timer);
+  }
+  if (!res.ok) {
+    // 429 = quota; anything non-2xx → treat as unavailable upstream.
+    throw new Error(`weather provider HTTP ${res.status}`);
+  }
+  const json = await res.json();
+  const daily = (json.forecastDays || []).map(mapForecastDay);
+  if (daily.length === 0) throw new Error('weather provider returned no days');
+  return { daily, timeZone: json.timeZone?.id || null };
 }
 
 export async function GET(request) {
