@@ -711,7 +711,9 @@ export default function LandingPage() {
       <Box
         sx={{
           position: 'relative',
-          minHeight: { xs: '50vh', md: '60vh' },
+          // md bumped 60->72vh so the 4-card hero stack (absolute, top:32) fits
+          // inside overflow:hidden instead of clipping the last (rain) card.
+          minHeight: { xs: '50vh', md: '72vh' },
           color: 'white',
           overflow: 'hidden',
           display: 'flex',
