@@ -754,7 +754,10 @@ export default function LandingPage() {
           <Box sx={{
             width: { xs: '100%', md: 340 },
             position: { xs: 'static', md: 'absolute' },
-            top: { md: 8 },
+            // vertically center the stack to match the vertically-centered hero
+            // text on the left (both sides balanced)
+            top: { md: '50%' },
+            transform: { md: 'translateY(-50%)' },
             right: { md: 0 },
             mb: { xs: 3, md: 0 },
             display: 'flex',
