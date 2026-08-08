@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { scoreFaithfulness } from '@/lib/rag/faithfulness';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
+import { requireAdminOrResearcher } from '@/lib/api-auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +16,11 @@ export const dynamic = 'force-dynamic';
 export async function POST(request) {
   const rl = rateLimit(request, { ...RATE_LIMITS.EXPENSIVE, key: 'faithfulness' });
   if (rl.limited) return tooManyRequests(rl);
+
+  // Staff-only: this is a research/evaluation tool (Gemini judge), not a public
+  // feature — tighter than chat's requireAuth.
+  const auth = await requireAdminOrResearcher(request);
+  if (auth instanceof NextResponse) return auth;
 
   try {
     const { answer, chunks } = await request.json();

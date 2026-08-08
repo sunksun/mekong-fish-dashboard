@@ -14,6 +14,7 @@ import {
 } from '@mui/icons-material';
 import DashboardLayout from '@/components/Layout/DashboardLayout';
 import { useAuth } from '@/contexts/AuthContext';
+import { authFetch } from '@/lib/api-client';
 import { db } from '@/lib/firebase';
 import { collection, addDoc, getDocs, query, where } from 'firebase/firestore';
 import { QUESTION_SET, CATEGORY_LABELS, SCORE_LABELS } from '@/lib/evaluationQuestions';
@@ -101,8 +102,8 @@ export default function EvaluationPage() {
     }));
     try {
       const [resA, resB] = await Promise.all([
-        fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: q.question, mode: 'no-rag' }) }),
-        fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: q.question, mode: 'rag' }) })
+        authFetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: q.question, mode: 'no-rag' }) }),
+        authFetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: q.question, mode: 'rag' }) })
       ]);
       const [dataA, dataB] = await Promise.all([resA.json(), resB.json()]);
       const retrievedB = dataB.context?.retrieved || [];
@@ -132,7 +133,7 @@ export default function EvaluationPage() {
   const scoreFaithfulnessFor = async (questionId, answer, chunks, cond) => {
     if (!answer) return;
     try {
-      const res = await fetch('/api/research/faithfulness', {
+      const res = await authFetch('/api/research/faithfulness', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ answer, chunks: chunks.map(c => ({ text: c.preview || c.text || '' })) }),
       });

@@ -17,6 +17,7 @@ import {
   SmartToy,
   Person
 } from '@mui/icons-material';
+import { authFetch } from '@/lib/api-client';
 
 function sourceLabelTH(source) {
   if (source === 'fish_species') return 'ฐานข้อมูลชนิดปลา';
@@ -62,7 +63,8 @@ export default function ChatInterface({ placeholder = 'ถามเกี่ย�
     setLoading(true);
 
     try {
-      const response = await fetch('/api/chat', {
+      // authFetch attaches the Firebase ID token — /api/chat now requires auth.
+      const response = await authFetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: userMessage })

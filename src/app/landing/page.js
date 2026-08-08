@@ -324,6 +324,16 @@ export default function LandingPage() {
     setAnchorEl(null);
   };
 
+  // AI chat requires sign-in (matches /api/chat's server-side requireAuth).
+  // Anonymous users are sent to login instead of opening a dialog they can't use.
+  const handleOpenChat = () => {
+    if (!isAuthenticated) {
+      router.push('/login');
+      return;
+    }
+    setChatDialogOpen(true);
+  };
+
   const handleReportsMenuOpen = (event) => {
     setReportsAnchorEl(event.currentTarget);
   };
@@ -443,7 +453,7 @@ export default function LandingPage() {
                 fullWidth
                 variant="outlined"
                 startIcon={<Search />}
-                onClick={() => setChatDialogOpen(true)}
+                onClick={handleOpenChat}
                 sx={{
                   borderRadius: 2,
                   bgcolor: 'grey.50',
@@ -620,7 +630,7 @@ export default function LandingPage() {
               fullWidth
               variant="outlined"
               startIcon={<Search />}
-              onClick={() => setChatDialogOpen(true)}
+              onClick={handleOpenChat}
               sx={{
                 borderRadius: 2,
                 bgcolor: 'grey.50',

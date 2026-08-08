@@ -3,6 +3,7 @@ import { db } from '@/lib/firebase';
 import { collection, addDoc } from 'firebase/firestore';
 import { logger } from '@/lib/logger';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
+import { requireAuth } from '@/lib/api-auth';
 import { retrieve, DEFAULT_TOP_K } from '@/lib/rag/retriever';
 
 export const dynamic = 'force-dynamic';
@@ -23,6 +24,13 @@ function getGeminiAI() {
 export async function POST(request) {
   const rl = rateLimit(request, { ...RATE_LIMITS.EXPENSIVE, key: 'chat' });
   if (rl.limited) return tooManyRequests(rl);
+
+  // Require sign-in (any authenticated user — member and up). Chat is the most
+  // expensive endpoint (RAG = 2 Gemini calls/request); gating it to signed-in
+  // users removes the anonymous-abuse cost surface. Server-side check because a
+  // client-only guard can be bypassed by calling the API directly.
+  const auth = await requireAuth(request);
+  if (auth instanceof NextResponse) return auth;
 
   try {
     const { message, mode, topK } = await request.json();
