@@ -308,6 +308,25 @@ const menuItems = [
     ]
   },
   {
+    title: 'งานวิจัย',
+    icon: Science,
+    roles: [USER_ROLES.ADMIN, USER_ROLES.RESEARCHER],
+    children: [
+      {
+        title: 'ประเมินคำตอบ AI',
+        icon: Analytics,
+        path: '/research/evaluation',
+        roles: [USER_ROLES.ADMIN, USER_ROLES.RESEARCHER]
+      },
+      {
+        title: 'ผลการประเมิน',
+        icon: Assessment,
+        path: '/research/results',
+        roles: [USER_ROLES.ADMIN, USER_ROLES.RESEARCHER]
+      }
+    ]
+  },
+  {
     title: 'ตั้งค่าระบบ',
     icon: Settings,
     path: '/settings',
