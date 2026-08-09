@@ -52,9 +52,6 @@ import {
   Science,
   Timeline,
   TrendingUp,
-  TrendingDown,
-  TrendingFlat,
-  Waves,
   BarChart,
   Assessment,
   KeyboardArrowDown,
@@ -142,7 +139,6 @@ export default function LandingPage() {
   const [loadingWisdom, setLoadingWisdom] = useState(true);
   const [mounted, setMounted] = useState(false);
   const [heroPrices, setHeroPrices] = useState([]);
-  const [latestWaterLevel, setLatestWaterLevel] = useState(null); // null=loading, false=unavailable
 
   // Handle client-side mounting
   useEffect(() => {
@@ -172,26 +168,6 @@ export default function LandingPage() {
       }
     };
     fetchHeroPrices();
-  }, []);
-
-  // ดึงระดับน้ำล่าสุด (อ.เชียงคาน) จาก /api/water-levels เดิม สำหรับการ์ด hero
-  useEffect(() => {
-    const fetchLatestWaterLevel = async () => {
-      try {
-        const res = await fetch('/api/water-levels');
-        const data = await res.json();
-        const records = data.records || data.data || [];
-        if (Array.isArray(records) && records.length > 0) {
-          setLatestWaterLevel(records[0]); // route คืน latest-first (sorted date/time desc)
-        } else {
-          setLatestWaterLevel(false);
-        }
-      } catch (e) {
-        console.error('fetchLatestWaterLevel error:', e);
-        setLatestWaterLevel(false);
-      }
-    };
-    fetchLatestWaterLevel();
   }, []);
 
   // ─────────────────────────────────────────────────────────
@@ -810,54 +786,7 @@ export default function LandingPage() {
               title="พยากรณ์อากาศ 3 วัน (อ.เชียงคาน)"
             />
 
-            {/* การ์ด 2: ระดับน้ำวันนี้ (จาก /api/water-levels เดิม) */}
-            <Box sx={{
-              bgcolor: alpha('#000000', 0.45),
-              backdropFilter: 'blur(8px)',
-              borderRadius: 2,
-              border: `1px solid ${alpha('#ffffff', 0.2)}`,
-              p: 1.5,
-            }}>
-              <Typography variant="caption" sx={{ color: alpha('#ffffff', 0.7), display: 'block', mb: 1, fontWeight: 600, letterSpacing: 0.5 }}>
-                ระดับน้ำวันนี้ (อ.เชียงคาน)
-              </Typography>
-              {latestWaterLevel === null ? (
-                <Skeleton variant="rectangular" height={22} sx={{ borderRadius: 1, bgcolor: alpha('#ffffff', 0.1) }} />
-              ) : latestWaterLevel === false ? (
-                <Typography variant="caption" sx={{ color: alpha('#ffffff', 0.5), fontSize: '0.7rem' }}>
-                  ไม่พบข้อมูลระดับน้ำ
-                </Typography>
-              ) : (
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                    <Waves sx={{ fontSize: 20, color: '#4fc3f7' }} />
-                    <Box>
-                      <Typography variant="caption" sx={{ color: 'white', fontWeight: 700, fontSize: '1rem', display: 'block', lineHeight: 1.1 }}>
-                        {Number(latestWaterLevel.waterLevel).toFixed(2)} ม.
-                      </Typography>
-                      <Typography variant="caption" sx={{ color: alpha('#ffffff', 0.55), fontSize: '0.65rem' }}>
-                        {latestWaterLevel.date}{latestWaterLevel.time ? ` ${latestWaterLevel.time}` : ''}
-                      </Typography>
-                    </Box>
-                  </Box>
-                  {(() => {
-                    const ch = Number(latestWaterLevel.waterChange) || 0;
-                    const Icon = ch > 0 ? TrendingUp : ch < 0 ? TrendingDown : TrendingFlat;
-                    const color = ch > 0 ? '#ff8a65' : ch < 0 ? '#4fc3f7' : alpha('#ffffff', 0.6);
-                    return (
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }}>
-                        <Icon sx={{ fontSize: 18, color }} />
-                        <Typography variant="caption" sx={{ color, fontWeight: 700, fontSize: '0.75rem' }}>
-                          {ch > 0 ? '+' : ''}{ch.toFixed(2)}
-                        </Typography>
-                      </Box>
-                    );
-                  })()}
-                </Box>
-              )}
-            </Box>
-
-            {/* การ์ด 3: พยากรณ์ฝน 3 วัน */}
+            {/* การ์ด 2: พยากรณ์ฝน 3 วัน */}
             <WeatherForecastWidget
               lat={CHIANG_KHAN.latitude}
               lng={CHIANG_KHAN.longitude}
