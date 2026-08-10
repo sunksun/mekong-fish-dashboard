@@ -60,6 +60,7 @@ import {
 } from '@mui/icons-material';
 import { useAuth } from '@/contexts/AuthContext';
 import { USER_ROLES } from '@/types';
+import { formatThaiShort } from '@/lib/date-format';
 import {
   LineChart,
   Line,
@@ -139,20 +140,18 @@ export default function LandingPage() {
   const [loadingWisdom, setLoadingWisdom] = useState(true);
   const [mounted, setMounted] = useState(false);
   const [heroPrices, setHeroPrices] = useState([]);
+  const [heroPricesDate, setHeroPricesDate] = useState(null);
 
   // Handle client-side mounting
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  // ดึงราคาปลาเมื่อวาน สำหรับแสดงบน hero card
+  // ดึงราคาปลาจากวันล่าสุดที่มีข้อมูล สำหรับแสดงบน hero card
   useEffect(() => {
     const fetchHeroPrices = async () => {
       try {
-        const yesterday = new Date();
-        yesterday.setDate(yesterday.getDate() - 1);
-        const dateStr = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
-        const res = await fetch(`/api/fish-prices?date=${dateStr}`);
+        const res = await fetch('/api/fish-prices?latest=1');
         const data = await res.json();
         if (data.success && data.data.length > 0) {
           // สุ่ม 5 ชนิดจากรายการที่มีราคา
@@ -162,6 +161,7 @@ export default function LandingPage() {
             localName: f.localName || null,
             price: Math.round(f.avgPrice)
           })));
+          if (data.date) setHeroPricesDate(data.date);
         }
       } catch (e) {
         console.error('fetchHeroPrices error:', e);
@@ -759,7 +759,9 @@ export default function LandingPage() {
               p: 1.5,
             }}>
               <Typography variant="caption" sx={{ color: alpha('#ffffff', 0.7), display: 'block', mb: 1, fontWeight: 600, letterSpacing: 0.5 }}>
-                ราคาปลาวันนี้ (อ.เชียงคาน)
+                {heroPricesDate
+                  ? `ราคาปลา ณ ${formatThaiShort(new Date(`${heroPricesDate}T12:00:00`))} (อ.เชียงคาน)`
+                  : 'ราคาปลา (อ.เชียงคาน)'}
               </Typography>
               {heroPrices.length === 0 ? (
                 <Typography variant="caption" sx={{ color: alpha('#ffffff', 0.5), fontSize: '0.7rem' }}>

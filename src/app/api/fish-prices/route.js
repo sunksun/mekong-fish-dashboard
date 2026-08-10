@@ -15,6 +15,7 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const month = searchParams.get('month'); // format: YYYY-MM
     const date = searchParams.get('date');   // format: YYYY-MM-DD (กรองเฉพาะวัน)
+    const latest = searchParams.get('latest'); // '1' = หาวันล่าสุดที่มีข้อมูลราคา
 
     // ดึงทุก records แล้ว filter ใน JS (รองรับทั้ง catchDate และ date field) — ใช้ cache 5 นาที
     const [allDocs, featuredPhotos] = await Promise.all([
@@ -22,9 +23,46 @@ export async function GET(request) {
       getCachedFeaturedFishPhotos(),
     ]);
 
-    let snapshot = { forEach: (fn) => allDocs.forEach(fn) };
+    // helper: แปลง raw date (Firestore Timestamp หรือ string) → Date | null
+    const toDate = (raw) => {
+      if (!raw) return null;
+      const ts = raw.toDate ? raw.toDate() : new Date(raw);
+      return isNaN(ts.getTime()) ? null : ts;
+    };
 
-    if (date || month) {
+    let snapshot = { forEach: (fn) => allDocs.forEach(fn) };
+    let resolvedDate = null; // วันที่จริงที่ใช้ (ISO YYYY-MM-DD) — คืนกลับใน response
+
+    if (latest === '1') {
+      // หาวันล่าสุดที่มี record ซึ่งมีราคาปลาอย่างน้อย 1 รายการ (price > 0)
+      // ทำใน JS จาก docs ที่มีอยู่แล้ว — ไม่ query เพิ่ม
+      let latestTs = null;
+      allDocs.forEach(doc => {
+        const d = doc.data();
+        const ts = toDate(d.catchDate || d.date);
+        if (!ts) return;
+        const hasPrice = (d.fishList || []).some(f => (parseFloat(f.price) || 0) > 0);
+        if (!hasPrice) return;
+        if (!latestTs || ts > latestTs) latestTs = ts;
+      });
+
+      if (latestTs) {
+        const y = latestTs.getFullYear();
+        const m = latestTs.getMonth();
+        const day = latestTs.getDate();
+        const startDate = new Date(y, m, day, 0, 0, 0);
+        const endDate = new Date(y, m, day, 23, 59, 59);
+        resolvedDate = `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const filtered = allDocs.filter(doc => {
+          const ts = toDate(doc.data().catchDate || doc.data().date);
+          return ts && ts >= startDate && ts <= endDate;
+        });
+        snapshot = { forEach: (fn) => filtered.forEach(fn) };
+      } else {
+        // ไม่มี record ไหนมีราคาเลย — คืน data ว่าง ให้ client แสดง "ไม่พบข้อมูลราคา"
+        snapshot = { forEach: () => {} };
+      }
+    } else if (date || month) {
       let startDate, endDate;
       if (date) {
         const [year, mon, day] = date.split('-').map(Number);
@@ -37,12 +75,8 @@ export async function GET(request) {
       }
 
       const filtered = allDocs.filter(doc => {
-        const d = doc.data();
-        // รองรับทั้ง catchDate (web) และ date (mobile)
-        const raw = d.catchDate || d.date;
-        if (!raw) return false;
-        const ts = raw.toDate ? raw.toDate() : new Date(raw);
-        return ts >= startDate && ts <= endDate;
+        const ts = toDate(doc.data().catchDate || doc.data().date);
+        return ts && ts >= startDate && ts <= endDate;
       });
       snapshot = { forEach: (fn) => filtered.forEach(fn) };
     }
@@ -115,7 +149,7 @@ export async function GET(request) {
     results.sort((a, b) => b.avgPrice - a.avgPrice);
     const top10 = results.slice(0, 30);
 
-    return withCors(NextResponse.json({ success: true, data: top10 }));
+    return withCors(NextResponse.json({ success: true, data: top10, date: resolvedDate }));
   } catch (error) {
     console.error('Error fetching fish prices:', error);
     return withCors(NextResponse.json({ success: false, error: error.message }, { status: 500 }));
