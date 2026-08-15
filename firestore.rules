@@ -36,7 +36,9 @@ service cloud.firestore {
       // Mobile App: ต้องมี phoneNumber, Web Dashboard: ต้องมี email
       allow create: if (request.resource.data.phoneNumber != null && request.resource.data.role != null) ||
                        (request.resource.data.email != null && request.resource.data.role != null);
-      allow update: if true;
+      // Interim privilege-escalation fix (2026-08-14): role cannot change via any
+      // client update. Full auth/ownership hardening deferred to next mobile version.
+      allow update: if request.resource.data.role == resource.data.role;
       allow delete: if false;
     }
 
