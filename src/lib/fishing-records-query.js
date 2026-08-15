@@ -1,4 +1,5 @@
 import { db } from '@/lib/firebase';
+import { fishItemValue } from '@/lib/fish-value';
 import {
   collection,
   getDocs,
@@ -177,7 +178,7 @@ export async function queryFishingRecords({
           category: 'MEDIUM',
           quantity: parseInt(fish.count) || 0,
           weight: parseFloat(fish.weight) || 0,
-          estimatedValue: parseFloat(fish.price) * parseInt(fish.count) || 0,
+          estimatedValue: fishItemValue(fish.price, fish.weight),
           minLength: fish.minLength,
           maxLength: fish.maxLength,
           photo: fish.photo,

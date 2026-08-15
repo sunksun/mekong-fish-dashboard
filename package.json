@@ -8,6 +8,7 @@
     "build": "next build && cp -r public/. .next/standalone/public/ && cp -r .next/static/. .next/standalone/.next/static/",
     "start": "next start",
     "lint": "eslint",
+    "test": "node --test",
     "deploy": "firebase deploy --only hosting",
     "embed:build": "node --env-file=.env.local src/scripts/build-embeddings.js"
   },

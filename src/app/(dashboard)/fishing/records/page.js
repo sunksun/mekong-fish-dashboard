@@ -678,7 +678,7 @@ const FishingRecordsPage = () => {
         localName: fish.localName ?? '', // preserve local_name; omitting it here dropped it from fishList on every save
         count: fish.quantity,
         weight: fish.weight,
-        price: fish.quantity > 0 ? (fish.estimatedValue / fish.quantity) : 0,
+        price: fish.weight > 0 ? (fish.estimatedValue / fish.weight) : 0,
         photo: fish.photo || null,
         minLength: fish.minLength,
         maxLength: fish.maxLength
@@ -2275,10 +2275,10 @@ const FishingRecordsPage = () => {
                                 fullWidth
                                 type="number"
                                 size="small"
-                                value={fish.estimatedValue && fish.quantity ? Math.round(fish.estimatedValue / fish.quantity) : ''}
+                                value={fish.estimatedValue && fish.weight ? Math.round(fish.estimatedValue / fish.weight) : ''}
                                 onChange={(e) => {
                                   const pricePerKg = parseFloat(e.target.value) || 0;
-                                  const totalValue = pricePerKg * (fish.quantity || 0);
+                                  const totalValue = pricePerKg * (parseFloat(fish.weight) || 0);
                                   handleFishDataChange(index, 'estimatedValue', totalValue);
                                 }}
                                 inputProps={{ min: 0 }}

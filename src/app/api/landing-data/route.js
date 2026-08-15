@@ -20,6 +20,7 @@ import { withCors, corsPreflightResponse } from '@/lib/cors';
 import { getCachedFishingRecordsDocs } from '@/lib/fishing-records-cache';
 import { buildWaterAlerts } from '@/lib/water-alerts';
 import { formatThaiShort } from '@/lib/date-format';
+import { fishItemValue } from '@/lib/fish-value';
 
 // Cache 15 นาที
 export const revalidate = 900;
@@ -163,7 +164,7 @@ export async function GET(request) {
             photosWithDates: [{ url: photo, date: recordCatchDate }],
             quantity: Number(fish.quantity || fish.count) || 0,
             weight: Number(fish.weight) || 0,
-            estimatedValue: Number(fish.estimatedValue || fish.price) || 0,
+            estimatedValue: Number(fish.estimatedValue) || fishItemValue(fish.price, fish.weight),
             family,
             iucn_status: speciesInfo.iucn_status || 'DD',
             latestCatchDate: recordCatchDate,
@@ -175,7 +176,7 @@ export async function GET(request) {
           }
           existing.quantity += Number(fish.quantity || fish.count) || 0;
           existing.weight += Number(fish.weight) || 0;
-          existing.estimatedValue += Number(fish.estimatedValue || fish.price) || 0;
+          existing.estimatedValue += Number(fish.estimatedValue) || fishItemValue(fish.price, fish.weight);
           if (recordCatchDate && (!existing.latestCatchDate || new Date(recordCatchDate) > new Date(existing.latestCatchDate))) {
             existing.latestCatchDate = recordCatchDate;
           }

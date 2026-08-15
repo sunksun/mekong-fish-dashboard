@@ -12,6 +12,8 @@
  *   - species/name: fishList[].name is always authoritative — it's the field
  *     fish-verification actually edits, and it never goes missing on that path.
  */
+import { fishItemValue } from '@/lib/fish-value';
+
 export function deriveFishData(fishList, oldFishData, fishSpeciesMap) {
   return (fishList || []).map((fish, i) => {
     const speciesName = fish.name || '';
@@ -30,7 +32,7 @@ export function deriveFishData(fishList, oldFishData, fishSpeciesMap) {
       category: 'MEDIUM',
       quantity: parseInt(fish.count) || 0,
       weight: parseFloat(fish.weight) || 0,
-      estimatedValue: parseFloat(fish.price) * parseInt(fish.count) || 0,
+      estimatedValue: fishItemValue(fish.price, fish.weight),
       minLength: fish.minLength,
       maxLength: fish.maxLength,
       photo: fish.photo
