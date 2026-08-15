@@ -684,7 +684,13 @@ const FishingRecordsPage = () => {
         maxLength: fish.maxLength
       }));
 
-      // คำนวณ totalValue จาก fishData ทุกรายการ
+      // คำนวณ totalWeight/totalValue จาก fishData ทุกรายการ
+      // (server always recomputes these from fishList regardless — see api/fishing-records/[id]/route.js —
+      // but the client should still send values consistent with what it's actually submitting)
+      const calculatedTotalWeight = editFormData.fishData.reduce(
+        (sum, fish) => sum + (parseFloat(fish.weight) || 0),
+        0
+      );
       const calculatedTotalValue = editFormData.fishData.reduce(
         (sum, fish) => sum + (parseFloat(fish.estimatedValue) || 0),
         0
@@ -703,7 +709,7 @@ const FishingRecordsPage = () => {
         fishingGear: editFormData.fishingGear || {},
         startTime: editFormData.startTime || '',
         endTime: editFormData.endTime || '',
-        totalWeight: parseFloat(editFormData.totalWeight) || 0,
+        totalWeight: calculatedTotalWeight,
         totalValue: calculatedTotalValue
       };
 
@@ -2045,18 +2051,17 @@ const FishingRecordsPage = () => {
                       </FormControl>
                     </Grid>
 
-                    {/* Total Weight */}
+                    {/* Total Weight — read-only, computed from fishData below (server always recomputes this on save) */}
                     <Grid item xs={12} sm={6} md={4}>
                       <TextField
                         fullWidth
                         label="6. น้ำหนักปลารวม (กิโลกรัม)"
                         type="number"
-                        value={editFormData.totalWeight || ''}
-                        onChange={(e) => handleEditFormChange('totalWeight', e.target.value)}
+                        value={(editFormData.fishData || []).reduce((sum, fish) => sum + (parseFloat(fish.weight) || 0), 0).toFixed(2)}
                         slotProps={{
-                          htmlInput: { min: 0, step: 0.01 }
+                          input: { readOnly: true }
                         }}
-                        helperText="กรุณากรอกน้ำหนักปลารวมทั้งหมด"
+                        helperText="คำนวณอัตโนมัติจากน้ำหนักปลาแต่ละชนิดด้านล่าง"
                       />
                     </Grid>
 
