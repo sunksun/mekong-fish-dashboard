@@ -1189,7 +1189,7 @@ export default function LandingPage() {
             {fishGallery.length > ITEMS_PER_PAGE && (
               <Box sx={{ mt: 4, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
                 <Typography variant="body2" color="text.secondary">
-                  แสดง {Math.min(galleryPage * ITEMS_PER_PAGE, fishGallery.length)} จาก {fishGallery.length} ชนิด
+                  แสดง {Math.min(galleryPage * ITEMS_PER_PAGE, fishGallery.length)} จาก {fishGallery.length} ชนิด (มีภาพยืนยันแล้ว)
                 </Typography>
                 <Pagination
                   count={Math.ceil(fishGallery.length / ITEMS_PER_PAGE)}

@@ -168,7 +168,7 @@ export default function CaughtFishDatabasePage() {
                     <Typography variant="body2" color="text.secondary">ชนิดปลาที่พบ</Typography>
                     {!loading && data.totalCatalogSpecies > 0 && (
                       <Typography variant="caption" color="text.secondary">
-                        จากทั้งหมด {data.totalCatalogSpecies.toLocaleString()} ชนิดในแคตตาล็อก
+                        จากทั้งหมด {data.totalCatalogSpecies.toLocaleString()} ชนิดในแคตตาล็อก (เฉพาะชนิดที่ระบุได้ตรงกับฐานข้อมูล)
                       </Typography>
                     )}
                   </Box>
@@ -201,6 +201,9 @@ export default function CaughtFishDatabasePage() {
                       {loading ? '—' : data.totalWeight.toLocaleString()}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">น้ำหนักรวม (กก.)</Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      เฉพาะชนิดที่ระบุได้ตรงกับฐานข้อมูล
+                    </Typography>
                   </Box>
                 </Box>
               </CardContent>
