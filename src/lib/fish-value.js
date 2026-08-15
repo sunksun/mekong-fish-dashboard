@@ -29,3 +29,27 @@ export function fishItemValue(price, weight) {
   }
   return p * w;
 }
+
+/**
+ * Record-level totals (totalWeight, totalValue) derived from fishList[], server-side.
+ *
+ * totalWeight sums every item's weight unfiltered (matches POST create,
+ * api/fishing-records/route.js) — no name/catalog filtering, negative/non-numeric
+ * weights treated as 0. totalValue sums fishItemValue(price, weight) per item.
+ *
+ * Centralising this means PATCH/PUT edit no longer trust a client-supplied
+ * totalWeight/totalValue that can drift from the fishList actually saved.
+ *
+ * @param {Array<{weight?: *, price?: *}>} fishList
+ * @returns {{totalWeight: number, totalValue: number}}
+ */
+export function computeFishListTotals(fishList) {
+  if (!Array.isArray(fishList)) return { totalWeight: 0, totalValue: 0 };
+  const totalWeight = parseFloat(
+    fishList.reduce((sum, f) => sum + (parseFloat(f?.weight) || 0), 0).toFixed(2)
+  );
+  const totalValue = parseFloat(
+    fishList.reduce((sum, f) => sum + fishItemValue(f?.price, f?.weight), 0).toFixed(2)
+  );
+  return { totalWeight, totalValue };
+}

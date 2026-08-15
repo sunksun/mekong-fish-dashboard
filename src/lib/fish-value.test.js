@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fishItemValue } from './fish-value.js';
+import { fishItemValue, computeFishListTotals } from './fish-value.js';
 
 // ── Core formula: price (บาท/กก.) × weight (กก.) ────────────────────────────
 // Covers the 4 backend/lib sites that now call fishItemValue():
@@ -91,4 +91,92 @@ test('round-trip: weight=0 does not throw and yields price 0', () => {
   assert.doesNotThrow(() => priceFromEstimatedValue(estimatedValue, 0));
   assert.equal(priceFromEstimatedValue(estimatedValue, 0), 0);
   assert.equal(displayedPricePerKg(estimatedValue, 0), '');
+});
+
+// ── computeFishListTotals: server-side totalWeight/totalValue recompute ────
+// Covers the PATCH/PUT edit-drift fix (api/fishing-records/[id]/route.js) —
+// totalWeight/totalValue must always be derived from fishList, never trusted
+// from a client-supplied value, and must match the POST create formula
+// (api/fishing-records/route.js:104-109: sum(weight) unfiltered, sum(price*weight)).
+
+test('computeFishListTotals: sums weight and price×weight across all items', () => {
+  const fishList = [
+    { name: 'ปลาช่อน', weight: 10, price: 50 },   // 500
+    { name: 'ปลาดุก', weight: 5, price: 80 },      // 400
+  ];
+  const { totalWeight, totalValue } = computeFishListTotals(fishList);
+  assert.equal(totalWeight, 15);
+  assert.equal(totalValue, 900);
+});
+
+test('computeFishListTotals: matches POST create formula exactly (regression)', () => {
+  const fishList = [
+    { name: 'a', weight: 10, price: 50 },
+    { name: 'b', weight: 5, price: 80 },
+    { name: 'c', weight: 2.5, price: 0 }, // eaten at home, no price
+  ];
+  const postTotalWeight = parseFloat(
+    fishList.reduce((sum, f) => sum + (f.weight || 0), 0).toFixed(2)
+  );
+  const postTotalValue = parseFloat(
+    fishList.reduce((sum, f) => sum + (f.weight || 0) * (f.price || 0), 0).toFixed(2)
+  );
+  const { totalWeight, totalValue } = computeFishListTotals(fishList);
+  assert.equal(totalWeight, postTotalWeight);
+  assert.equal(totalValue, postTotalValue);
+});
+
+test('computeFishListTotals: ignores name/catalog matching — sums every item unfiltered', () => {
+  // Mirrors totalWeight (dashboard/records), NOT the catalog-filtered
+  // fish-species/caught aggregate — a typo'd or unlisted species name still counts.
+  const fishList = [
+    { name: 'ชื่อปลาที่พิมพ์ผิด XYZ', weight: 3, price: 20 },
+    { name: 'ไม่ระบุ', weight: 2, price: 0 },
+  ];
+  const { totalWeight, totalValue } = computeFishListTotals(fishList);
+  assert.equal(totalWeight, 5);
+  assert.equal(totalValue, 60);
+});
+
+test('computeFishListTotals: fish eaten at home (price 0) still counts toward weight, not value', () => {
+  const fishList = [{ name: 'ปลาช่อน', weight: 4, price: 0 }];
+  const { totalWeight, totalValue } = computeFishListTotals(fishList);
+  assert.equal(totalWeight, 4);
+  assert.equal(totalValue, 0);
+});
+
+test('computeFishListTotals: matches POST formula on negative/non-numeric inputs (no extra filtering)', () => {
+  // totalWeight mirrors POST create's raw `f.weight || 0` sum — it does NOT
+  // clamp negative weights to 0 (same as api/fishing-records/route.js:104-106).
+  // totalValue uses fishItemValue, which DOES exclude non-positive price/weight.
+  const fishList = [
+    { name: 'a', weight: -5, price: 50 },     // negative weight → still summed as -5 (matches POST)
+    { name: 'b', weight: 'abc', price: 50 },  // NaN weight → parseFloat||0 → 0
+    { name: 'c', weight: 10, price: -50 },    // negative price → value excluded, weight still counts
+  ];
+  const { totalWeight, totalValue } = computeFishListTotals(fishList);
+  assert.equal(totalWeight, 5); // -5 + 0 + 10
+  assert.equal(totalValue, 0);  // no item has both positive price and weight
+});
+
+test('computeFishListTotals: empty or non-array fishList → zeros, no throw', () => {
+  assert.deepEqual(computeFishListTotals([]), { totalWeight: 0, totalValue: 0 });
+  assert.doesNotThrow(() => computeFishListTotals(undefined));
+  assert.deepEqual(computeFishListTotals(undefined), { totalWeight: 0, totalValue: 0 });
+  assert.deepEqual(computeFishListTotals(null), { totalWeight: 0, totalValue: 0 });
+});
+
+test('computeFishListTotals: client-spoofed totalWeight is irrelevant — only fishList matters', () => {
+  // Simulates a malicious/stale PATCH body: client sends fishList AND a mismatched
+  // totalWeight. The fix must derive totals from fishList only, ignoring body.totalWeight.
+  const spoofedBody = {
+    totalWeight: 99999,
+    totalValue: 99999,
+    fishList: [{ name: 'ปลาช่อน', weight: 10, price: 50 }],
+  };
+  const { totalWeight, totalValue } = computeFishListTotals(spoofedBody.fishList);
+  assert.equal(totalWeight, 10);
+  assert.equal(totalValue, 500);
+  assert.notEqual(totalWeight, spoofedBody.totalWeight);
+  assert.notEqual(totalValue, spoofedBody.totalValue);
 });

@@ -10,6 +10,7 @@ import {
 } from 'firebase/firestore';
 import { ref, deleteObject } from 'firebase/storage';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
+import { computeFishListTotals } from '@/lib/fish-value';
 
 // GET - Fetch single fishing record by ID
 export async function GET(request, { params }) {
@@ -96,7 +97,9 @@ export async function PUT(request, { params }) {
     }
 
     // Update only the fields that are provided and allowed
-    const allowedFields = ['verified', 'notes', 'weather', 'waterLevel', 'totalWeight', 'totalValue', 'method', 'fishData', 'fishList'];
+    // totalWeight/totalValue are excluded here — they're always server-recomputed
+    // from fishList below, never trusted from the client (see computeFishListTotals).
+    const allowedFields = ['verified', 'notes', 'weather', 'waterLevel', 'method', 'fishData', 'fishList'];
 
     allowedFields.forEach(field => {
       if (body.hasOwnProperty(field)) {
@@ -109,12 +112,13 @@ export async function PUT(request, { params }) {
       updateData.location = body.location;
     }
 
-    // Validate numeric fields
-    if (updateData.totalWeight !== undefined) {
-      updateData.totalWeight = parseFloat(updateData.totalWeight) || 0;
-    }
-    if (updateData.totalValue !== undefined) {
-      updateData.totalValue = parseFloat(updateData.totalValue) || 0;
+    // Recompute totalWeight/totalValue from fishList server-side, ignoring any
+    // client-supplied values — mirrors POST create (api/fishing-records/route.js).
+    // If fishList isn't part of this update, leave the existing totals untouched.
+    if (Array.isArray(body.fishList)) {
+      const { totalWeight, totalValue } = computeFishListTotals(body.fishList);
+      updateData.totalWeight = totalWeight;
+      updateData.totalValue = totalValue;
     }
 
     // Update document
@@ -151,9 +155,12 @@ export async function PUT(request, { params }) {
 }
 
 // PATCH - Partial update (e.g., verify record) — admin/researcher only + field whitelist
+// totalWeight/totalValue are intentionally NOT whitelisted here — they're always
+// server-recomputed from fishList (see computeFishListTotals below), never trusted
+// from the client, to prevent them drifting from the fishList actually saved.
 const ALLOWED_PATCH_FIELDS = new Set([
   'verified', 'verifiedBy', 'verifiedAt', 'notes',
-  'fishList', 'fishData', 'totalWeight', 'totalValue', 'location',
+  'fishList', 'fishData', 'location',
   'weather', 'waterLevel', 'method', 'waterSource', 'fishingGear',
   'startTime', 'endTime'
 ]);
@@ -218,6 +225,15 @@ export async function PATCH(request, { params }) {
       ...body,
       updatedAt: Timestamp.now()
     };
+
+    // Recompute totalWeight/totalValue from fishList server-side, ignoring any
+    // client-supplied values — mirrors POST create (api/fishing-records/route.js).
+    // If fishList isn't part of this PATCH, leave the existing totals untouched.
+    if (Array.isArray(body.fishList)) {
+      const { totalWeight, totalValue } = computeFishListTotals(body.fishList);
+      updateData.totalWeight = totalWeight;
+      updateData.totalValue = totalValue;
+    }
 
     // Update document
     await updateDoc(docRef, updateData);
