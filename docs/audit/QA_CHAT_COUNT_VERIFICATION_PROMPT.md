@@ -101,3 +101,22 @@ alias resolution, และ negative case (ชนิดปลาไม่มี�
 
 โค้ดที่เกี่ยวข้อง: `src/lib/fishAggregation.js`, `src/lib/fishNameMatch.js`,
 `src/app/api/chat/route.js` (structured aggregate lookup + prompt injection)
+ 
+---
+ 
+## ผลการทดสอบจริง (Live QA Run)
+ 
+ทดสอบบน localhost:3000 หลัง deploy fix (commit 7d52559) — วันที่ทดสอบ: 2026-08-17
+ 
+| ปลา | คำถาม | Ground truth | คำตอบ AI | ผล | หมายเหตุ |
+|---|---|---|---|---|---|
+| แค้วัว | จับได้กี่ตัว (รวมทุกปี) | 34 ตัว | 34 ตัว | ✅ PASS | ตรงกับ dashboard |
+| แค้วัว | ปีนี้ (2026) จับได้กี่ตัว | 32 ตัว | 32 ตัว | ✅ PASS | เดิมเคยตอบ "6 ตัว" (bug), ตอนนี้แก้แล้ว |
+| ตะเพียนทราย | จับได้กี่ตัว (top-15, regression check) | 1,202 ตัว | 1,202 ตัว | ✅ PASS | ยืนยันไม่มี regression กับปลากลุ่ม top-15 |
+| แข้เหลือง (ชื่อท้องถิ่นของแค้วัว) | จับได้กี่ตัว | 34 ตัว | 34 ตัว | ✅ PASS | resolve alias ชื่อท้องถิ่นถูกต้อง |
+| มังกรทอง (ไม่มีในระบบ) | จับได้กี่ตัว | — | "ไม่พบข้อมูล...ในระบบเลยครับ" | ✅ PASS | ไม่ hallucinate ตัวเลข |
+ 
+**สรุป: 5/5 PASS**. บั๊กเดิม (RAG top-5 ตอบ "6 ตัว" แทนยอดจริง 34 ตัว) ได้รับการแก้ไขแล้ว
+ด้วย structured aggregation path ที่เพิ่มใน `src/lib/fishAggregation.js` และ `src/lib/fishNameMatch.js`
+(commit 7d52559) ครอบคลุมทั้งกรณี year filter, local-name alias, และ non-existent species
+ 
