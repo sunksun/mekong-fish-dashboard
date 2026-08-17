@@ -5,8 +5,43 @@ import { logger } from '@/lib/logger';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { requireAuth } from '@/lib/api-auth';
 import { retrieve, DEFAULT_TOP_K } from '@/lib/rag/retriever';
+import { aggregateFishSpecies } from '@/lib/fishAggregation';
+import { getSpeciesAliasMap, extractSpeciesFromText } from '@/lib/fishNameMatch';
 
 export const dynamic = 'force-dynamic';
+
+// Questions asking for a count/total should be answered from a real
+// aggregation query, not summed from whatever chunks similarity search
+// happened to retrieve (see docs/audit/QA_CHAT_COUNT_VERIFICATION_PROMPT.md).
+const COUNT_INTENT_RE = /(กี่ตัว|จำนวนรวม|รวมทั้งหมด|น้ำหนักรวม|จับได้กี่|มีทั้งหมด|กี่ครั้ง)/;
+
+/**
+ * Best-effort year filter extracted from the question text. Supports an
+ * explicit ค.ศ. (2000-2099) or พ.ศ. (2500-2599) 4-digit year, or the
+ * relative words "ปีนี้" / "ปีที่แล้ว" / "ปีก่อน". Returns null (no filter
+ * → all-time) if nothing recognizable is found.
+ */
+function detectYearRange(text) {
+  const ceMatch = text.match(/\b(20\d{2})\b/);
+  if (ceMatch) {
+    const y = Number(ceMatch[1]);
+    return { minDate: `${y}-01-01`, maxDate: `${y + 1}-01-01`, label: `ปี ค.ศ. ${y}` };
+  }
+  const beMatch = text.match(/\b(25\d{2})\b/);
+  if (beMatch) {
+    const y = Number(beMatch[1]) - 543;
+    return { minDate: `${y}-01-01`, maxDate: `${y + 1}-01-01`, label: `ปี พ.ศ. ${beMatch[1]}` };
+  }
+  if (text.includes('ปีนี้')) {
+    const y = new Date().getFullYear();
+    return { minDate: `${y}-01-01`, maxDate: `${y + 1}-01-01`, label: `ปีนี้ (${y})` };
+  }
+  if (text.includes('ปีที่แล้ว') || text.includes('ปีก่อน')) {
+    const y = new Date().getFullYear() - 1;
+    return { minDate: `${y}-01-01`, maxDate: `${y + 1}-01-01`, label: `ปีที่แล้ว (${y})` };
+  }
+  return null;
+}
 
 function getGeminiAI() {
   const { GoogleGenerativeAI } = require('@google/generative-ai');
@@ -65,9 +100,34 @@ export async function POST(request) {
       retrievalMs = Date.now() - t0;
     }
 
+    // 1b. Structured aggregate lookup — for count/total questions, bypass
+    // similarity-search recall limits and pull the real number straight
+    // from fishingRecords via an exact-match Firestore aggregation. This
+    // is what fixes the "แค้วัวปีนี้จับได้กี่ตัว" undercount: RAG's top-k
+    // window can miss most matching records for species outside the
+    // precomputed top-15 stats chunk, but this path scans every record.
+    let structuredAggregate = null;
+    if (ragMode === 'rag' && COUNT_INTENT_RE.test(message)) {
+      try {
+        const aliasMap = await getSpeciesAliasMap();
+        const species = extractSpeciesFromText(message, aliasMap);
+        if (species) {
+          const yearRange = detectYearRange(message);
+          const agg = await aggregateFishSpecies({
+            species,
+            minDate: yearRange?.minDate,
+            maxDate: yearRange?.maxDate,
+          });
+          structuredAggregate = { ...agg, yearLabel: yearRange?.label || 'ทุกช่วงเวลา (ตั้งแต่เริ่มบันทึก)' };
+        }
+      } catch (aggErr) {
+        logger.warn('Structured aggregate lookup failed, falling back to RAG-only:', aggErr);
+      }
+    }
+
     // 2. Build prompt
     const prompt = ragMode === 'rag'
-      ? buildRagPrompt(message, retrievedChunks)
+      ? buildRagPrompt(message, retrievedChunks, structuredAggregate)
       : buildNoRagPrompt(message);
 
     // 3. Generate answer
@@ -95,6 +155,7 @@ export async function POST(request) {
           score: Number.isFinite(c.score) ? c.score : 0,
         })),
         n_retrieved: retrievedChunks.length,
+        structured_aggregate: structuredAggregate || null,
         response: answer,
         response_time_ms: responseTimeMs,
         retrieval_time_ms: retrievalMs,
@@ -121,6 +182,7 @@ export async function POST(request) {
           preview: c.text.substring(0, 140),
         })),
         timing: { retrieval_ms: retrievalMs, generation_ms: generationMs, total_ms: responseTimeMs },
+        structuredAggregate: structuredAggregate || null,
       },
     });
   } catch (error) {
@@ -163,11 +225,21 @@ function buildNoRagPrompt(userMessage) {
  * Each chunk is numbered [1], [2] … so the model can cite them
  * and downstream faithfulness scoring can attribute claims to sources.
  */
-function buildRagPrompt(userMessage, chunks) {
+function buildRagPrompt(userMessage, chunks, structuredAggregate) {
   const header = `คุณคือผู้ช่วยตอบคำถามเกี่ยวกับปลาแม่น้ำโขงและระบบนิเวศแม่น้ำโขง
 โปรเจค: Mekong Fish Dashboard
 พื้นที่: แม่น้ำโขงตอนบน อ.เชียงคาน - อ.ปากชม จ.เลย
 แหล่งข้อมูล: ศูนย์วิจัยและพัฒนาประมงน้ำจืดเลย, IUCN Red List`;
+
+  let aggregateBlock = '';
+  if (structuredAggregate) {
+    aggregateBlock = `\n\nข้อมูลยืนยันจากระบบ (คำนวณจริงจากฐานข้อมูลทั้งหมด ไม่ใช่ผลจากการค้นหาแบบ similarity):
+ชนิดปลา: ${structuredAggregate.species}
+ช่วงเวลา: ${structuredAggregate.yearLabel}
+จำนวนรวม: ${structuredAggregate.totalCount} ตัว
+น้ำหนักรวม: ${structuredAggregate.totalWeight} กก.
+จำนวนครั้งที่บันทึก: ${structuredAggregate.recordCount} ครั้ง\n`;
+  }
 
   let contextBlock = '';
   if (chunks.length === 0) {
@@ -189,10 +261,13 @@ function buildRagPrompt(userMessage, chunks) {
 4. ถ้าเอกสารอ้างอิงไม่มีข้อมูลที่ตอบคำถาม ให้ตอบว่า "ไม่พบข้อมูลในระบบ" อย่างชัดเจน
 5. ตอบสั้น กระชับ ไม่เกิน 200 คำ
 6. ใช้ emoji เล็กน้อยเพื่อให้เป็นมิตร 🐟 🌊
+7. สำคัญมาก — คำถามเชิงนับจำนวน/รวมยอด (เช่น "กี่ตัว", "รวมทั้งหมด", "ทั้งปี", "จำนวนรวม", "น้ำหนักรวม"):
+   - ถ้ามี "ข้อมูลยืนยันจากระบบ" อยู่ด้านบน (บล็อกที่ระบุว่า "คำนวณจริงจากฐานข้อมูลทั้งหมด") ให้ใช้ตัวเลขจากบล็อกนั้นตอบโดยตรงและมั่นใจได้เต็มที่ เพราะเป็นยอดรวมที่แม่นยำ ไม่ต้องเตือนว่าเป็นตัวอย่างบางส่วน แต่ให้ระบุช่วงเวลาที่ใช้คำนวณด้วย
+   - ถ้า "ไม่มี" ข้อมูลยืนยันจากระบบ ให้ถือว่าเอกสารอ้างอิงด้านบนเป็นเพียง "บันทึกตัวอย่าง" ที่ค้นเจอบางส่วนเท่านั้น (ค้นแบบ similarity search ไม่ใช่การสรุปยอดทั้งฐานข้อมูล) ห้ามนำจำนวนจากเอกสารที่เห็นมาบวกกันแล้วสรุปว่าเป็น "ยอดรวมทั้งหมด" เด็ดขาด ให้ตอบเฉพาะสิ่งที่เห็นในเอกสาร พร้อมระบุชัดเจนว่านี่คือ "ตัวอย่างบางส่วน ไม่ใช่ยอดรวมที่แม่นยำ" แล้วแนะนำให้ไปดูหน้า "ฐานข้อมูลปลาที่จับได้" ของชนิดปลานั้นในแดชบอร์ดแทน
 
 กรุณาตอบคำถาม:`;
 
-  return header + contextBlock + instructions;
+  return header + aggregateBlock + contextBlock + instructions;
 }
 
 function sourceLabel(source) {
