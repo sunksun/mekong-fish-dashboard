@@ -70,3 +70,11 @@ src/fish-data-full.json
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# migration script output (contains data snapshots)
+migration-backups/
+migration-reports/
+deleted-users-backup-*.json
+
+# Claude Code local tooling config
+.agents/

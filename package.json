@@ -38,6 +38,7 @@
     "recharts": "^3.2.1"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3"
+    "@eslint/eslintrc": "^3",
+    "@firebase/rules-unit-testing": "^5.0.1"
   }
 }
