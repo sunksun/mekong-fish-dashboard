@@ -59,7 +59,7 @@ firebase init apphosting
 5. เพิ่มตัวแปรต่อไปนี้:
 
 ```
-NEXT_PUBLIC_FIREBASE_API_KEY=AIzaSyBqDCZidQSSGzhZu0hS1bZtxD4pJLYvIgY
+NEXT_PUBLIC_FIREBASE_API_KEY=<NEXT_PUBLIC_FIREBASE_API_KEY — see .env.local, do not paste real keys into docs>
 NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=tracking-fish-app.firebaseapp.com
 NEXT_PUBLIC_FIREBASE_PROJECT_ID=tracking-fish-app
 NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=tracking-fish-app.firebasestorage.app

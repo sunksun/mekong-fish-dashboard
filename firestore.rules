@@ -2,11 +2,33 @@ rules_version = '2';
 
 // Firestore Security Rules - Unified for Mobile App + Web Dashboard
 // Project: tracking-fish-app
-// Updated: 2026-02-17
+// Canonical source: mekong-fish-dashboard (repo tracking-fish removed its
+// firestore deploy scope in 865ecc7 — deploy ONLY from here).
 //
-// Mobile App: phone-based auth (no Firebase Auth) → ใช้ allow read/write: if true
-// Web Dashboard: Firebase Auth → ใช้ isSignedIn() / isAdminOrResearcher()
-// ข้อสำคัญ: ไม่แก้ไข rules ที่ Mobile App ใช้อยู่ เพียงเพิ่ม collections ใหม่
+// ── STAGE 1 (this file) ────────────────────────────────────────────────────
+// Released mobile app (Android 1.0.8, branch main) has NO Firebase Auth: it
+// looks the user up by phone number in Firestore. Rules therefore CANNOT bind
+// reads to request.auth yet without locking every fisher out of the field app.
+// Stage 1 closes every hole that does not depend on auth:
+//   • fishingRecords: update → admin/researcher only, delete → forbidden
+//     (mobile defines updateFishingRecord/deleteFishingRecord but never calls
+//      them — verified against branch main, so nothing in the field breaks)
+//   • fishers / waterQuality: update+delete → admin/researcher only
+// Reads stay open because the released app depends on them.
+//
+// ── STAGE 2 (firestore.rules.stage2) ───────────────────────────────────────
+// After wip/custom-token-auth is merged, the loginWithPhone Cloud Function is
+// deployed, and a new build is on every fisher's phone, deploy stage2 to close
+// reads as well. Do NOT deploy stage2 before that.
+//
+// ── KNOWN REMAINING HOLES IN STAGE 1 (tracked, not forgotten) ──────────────
+//   • users: read open — required by the released app's phone lookup.
+//   • fishingRecords: read open — includes actualLat/actualLng. Firestore rules
+//     are document-level and cannot hide individual fields; restricting precise
+//     coordinates needs either a data change (stop duplicating them / move to a
+//     subcollection) or serving them through an API route. Decide in stage 2.
+//   • rag_embeddings: write open — npm run embed:build uses the client SDK with
+//     no auth. Migrate that script to firebase-admin, then set write to false.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -47,7 +69,7 @@ service cloud.firestore {
       allow read: if true;
       allow create: if request.resource.data.phoneNumber != null &&
                        request.resource.data.name != null;
-      allow update: if true;
+      allow update: if isAdminOrResearcher();  // STAGE 1: mobile only reads fishers
       allow delete: if false;
     }
 
@@ -57,8 +79,10 @@ service cloud.firestore {
       allow create: if request.resource.data.userId != null &&
                        request.resource.data.date != null &&
                        request.resource.data.fishList != null;
-      allow update: if true;
-      allow delete: if true;
+      // STAGE 1 (2026-08-21): mobile never calls update/delete on records
+      // (dead code on branch main), so these can close with zero field impact.
+      allow update: if isAdminOrResearcher();
+      allow delete: if false;
     }
 
     // Fishing spots collection — Mobile App เลือกจุดจับปลา (Mobile app ไม่มี auth — read/create เปิด, update/delete ต้อง admin/researcher)
@@ -82,8 +106,9 @@ service cloud.firestore {
       allow read: if true;
       allow create: if request.resource.data.stationId != null &&
                        request.resource.data.date != null;
-      allow update: if true;
-      allow delete: if true;
+      // STAGE 1: waterQuality is not in the mobile app's COLLECTIONS map
+      allow update: if isAdminOrResearcher();
+      allow delete: if isAdminOrResearcher();
     }
 
     // ── WEB DASHBOARD ONLY COLLECTIONS ──────────────────────────────────────

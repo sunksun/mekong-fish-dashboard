@@ -1,0 +1,210 @@
+rules_version = '2';
+
+// Firestore Security Rules - Unified for Mobile App + Web Dashboard
+// Project: tracking-fish-app
+// Canonical source: mekong-fish-dashboard (repo tracking-fish removed its
+// firestore deploy scope in 865ecc7 — deploy ONLY from here).
+//
+// ── STAGE 2 (THIS FILE — DO NOT DEPLOY YET) ────────────────────────────────
+// Deploy this file ONLY after ALL of the following are true:
+//   1. wip/custom-token-auth is merged to main in repo tracking-fish
+//   2. the loginWithPhone Cloud Function is deployed (asia-southeast1)
+//   3. a new build containing it is installed on every participating fisher's
+//      phone (33 devices) — confirm with the field team before deploying
+// Deploying earlier locks every fisher out of data collection immediately.
+//
+// Changes vs stage 1: reads on users / fishers / fishingRecords now require a
+// signed-in caller, and rag_embeddings becomes admin-only (migrate
+// npm run embed:build to firebase-admin first, or the build will fail).
+//
+// ── STAGE 1 (superseded by this file) ──────────────────────────────────────
+// Released mobile app (Android 1.0.8, branch main) has NO Firebase Auth: it
+// looks the user up by phone number in Firestore. Rules therefore CANNOT bind
+// reads to request.auth yet without locking every fisher out of the field app.
+// Stage 1 closes every hole that does not depend on auth:
+//   • fishingRecords: update → admin/researcher only, delete → forbidden
+//     (mobile defines updateFishingRecord/deleteFishingRecord but never calls
+//      them — verified against branch main, so nothing in the field breaks)
+//   • fishers / waterQuality: update+delete → admin/researcher only
+// Reads stay open because the released app depends on them.
+//
+// ── STAGE 2 (firestore.rules.stage2) ───────────────────────────────────────
+// After wip/custom-token-auth is merged, the loginWithPhone Cloud Function is
+// deployed, and a new build is on every fisher's phone, deploy stage2 to close
+// reads as well. Do NOT deploy stage2 before that.
+//
+// ── KNOWN REMAINING HOLES IN STAGE 1 (tracked, not forgotten) ──────────────
+//   • users: read open — required by the released app's phone lookup.
+//   • fishingRecords: read open — includes actualLat/actualLng. Firestore rules
+//     are document-level and cannot hide individual fields; restricting precise
+//     coordinates needs either a data change (stop duplicating them / move to a
+//     subcollection) or serving them through an API route. Decide in stage 2.
+//   • rag_embeddings: write open — npm run embed:build uses the client SDK with
+//     no auth. Migrate that script to firebase-admin, then set write to false.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Helper functions (Web Dashboard เท่านั้น) ───────────────────────────
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isAdminOrResearcher() {
+      return isSignedIn() &&
+             (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'researcher');
+    }
+
+    // ── MOBILE APP COLLECTIONS (ไม่แก้ไข) ───────────────────────────────────
+
+    // Users collection — Mobile App ค้นหาด้วย phoneNumber + Web Dashboard (email auth)
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      // Mobile App: ต้องมี phoneNumber, Web Dashboard: ต้องมี email
+      allow create: if (request.resource.data.phoneNumber != null && request.resource.data.role != null) ||
+                       (request.resource.data.email != null && request.resource.data.role != null);
+      // Interim privilege-escalation fix (2026-08-14): role cannot change via any
+      // client update. Full auth/ownership hardening deferred to next mobile version.
+      allow update: if request.resource.data.role == resource.data.role;
+      allow delete: if false;
+    }
+
+    // Fishers collection — Mobile App (ถ้ามีในอนาคต)
+    match /fishers/{fisherId} {
+      allow read: if isSignedIn();
+      allow create: if request.resource.data.phoneNumber != null &&
+                       request.resource.data.name != null;
+      allow update: if isAdminOrResearcher();  // STAGE 1: mobile only reads fishers
+      allow delete: if false;
+    }
+
+    // Fishing records collection — Mobile App บันทึกข้อมูลการจับปลา
+    match /fishingRecords/{recordId} {
+      allow read: if isSignedIn();
+      allow create: if request.resource.data.userId != null &&
+                       request.resource.data.date != null &&
+                       request.resource.data.fishList != null;
+      // STAGE 1 (2026-08-21): mobile never calls update/delete on records
+      // (dead code on branch main), so these can close with zero field impact.
+      allow update: if isAdminOrResearcher();
+      allow delete: if false;
+    }
+
+    // Fishing spots collection — Mobile App เลือกจุดจับปลา (Mobile app ไม่มี auth — read/create เปิด, update/delete ต้อง admin/researcher)
+    match /fishingSpots/{spotId} {
+      allow read: if true;
+      allow create: if isAdminOrResearcher();
+      allow update: if isAdminOrResearcher();
+      allow delete: if isAdminOrResearcher();
+    }
+
+    // Fish species collection — Mobile App อ่านเพื่อเลือกชนิดปลา (ไม่เขียน);
+    // เขียนจริงมาจาก Web Dashboard (fish-species/*, admin/fix-species-name) เท่านั้น
+    match /fish_species/{speciesId} {
+      allow read: if true;
+      allow create, update: if isAdminOrResearcher();
+      allow delete: if false;
+    }
+
+    // Water quality collection — Mobile App บันทึกข้อมูลคุณภาพน้ำ
+    match /waterQuality/{dataId} {
+      allow read: if true;
+      allow create: if request.resource.data.stationId != null &&
+                       request.resource.data.date != null;
+      // STAGE 1: waterQuality is not in the mobile app's COLLECTIONS map
+      allow update: if isAdminOrResearcher();
+      allow delete: if isAdminOrResearcher();
+    }
+
+    // ── WEB DASHBOARD ONLY COLLECTIONS ──────────────────────────────────────
+
+    // Payments collection — Web Dashboard จัดการการจ่ายเงิน
+    match /payments/{paymentId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdminOrResearcher();
+    }
+
+    // Water levels collection — Web Dashboard แสดงกราฟระดับน้ำ
+    match /waterLevels/{levelId} {
+      allow read: if true;
+      allow write: if isAdminOrResearcher();
+    }
+
+    // Water stations collection — Web Dashboard
+    match /waterStations/{stationId} {
+      allow read: if isSignedIn();
+      allow write: if isAdminOrResearcher();
+    }
+
+    // Knowledge articles collection — Web Dashboard
+    match /knowledgeArticles/{articleId} {
+      allow read: if true;
+      allow write: if isAdminOrResearcher();
+    }
+
+    // Fishing wisdom collection — Web Dashboard
+    match /fishingWisdom/{wisdomId} {
+      allow read: if true;
+      allow write: if isAdminOrResearcher();
+    }
+
+    // Web users collection — Web Dashboard (landing page registrations)
+    match /webUsers/{userId} {
+      allow read: if isSignedIn();
+      allow create: if true;
+      allow update, delete: if isAdmin() || request.auth.uid == userId;
+    }
+
+    // Featured fish photos — Web Dashboard (admin/researcher pins a photo per species)
+    match /featuredFishPhotos/{speciesId} {
+      allow read: if true;
+      allow write: if isAdminOrResearcher();
+    }
+
+    // Site visitors collection — Public visitor tracking (อ่านได้ทุกคน, เขียนได้แค่ create เพื่อ track visit)
+    match /siteVisitors/{statsId} {
+      allow read: if true;
+      allow create, update: if true;
+      allow delete: if isAdmin();
+    }
+
+    // News articles collection — Web Dashboard + Public landing page
+    match /newsArticles/{articleId} {
+      allow read: if true;
+      allow write: if isAdminOrResearcher();
+    }
+
+    // Chat logs — Research logging (RAG vs No-RAG)
+    match /chatLogs/{logId} {
+      allow read: if isAdminOrResearcher();
+      allow create: if true;
+    }
+
+    // Evaluation results — Research scoring
+    match /evaluationResults/{resultId} {
+      allow read: if isAdminOrResearcher();
+      allow create: if isAdminOrResearcher();
+    }
+
+    // RAG embedding index — build script (offline), read for retrieval
+    // Note: write ต้องใช้ตอนรัน `npm run embed:build` ซึ่งเป็น trusted context
+    // เนื่องจาก script รันด้วย Firebase client SDK (ไม่มี auth) จึงต้องเปิด write ชั่วคราว
+    // ในการใช้งานจริงบน production ควรใช้ Firebase Admin SDK + service account
+    match /rag_embeddings/{docId} {
+      allow read: if true;
+      allow write: if isAdminOrResearcher();  // STAGE 2: migrate embed:build to firebase-admin
+    }
+
+    // Default: deny all other collections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

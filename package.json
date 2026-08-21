@@ -10,7 +10,11 @@
     "lint": "eslint",
     "test": "node --test",
     "deploy": "firebase deploy --only hosting",
-    "embed:build": "node --env-file=.env.local src/scripts/build-embeddings.js"
+    "embed:build": "node --env-file=.env.local src/scripts/build-embeddings.js",
+    "canon:numbers": "node --env-file=.env.local scripts/export-canonical-numbers.mjs",
+    "canon:goldb": "node --env-file=.env.local scripts/regen-gold-answers-b.mjs",
+    "canon:species": "node --env-file=.env.local scripts/export-species-checklist.mjs",
+    "forms:generate": "node scripts/generate-evaluation-forms.mjs"
   },
   "dependencies": {
     "@emotion/cache": "^11.14.0",

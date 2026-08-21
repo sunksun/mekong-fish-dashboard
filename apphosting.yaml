@@ -55,6 +55,17 @@ env:
       - BUILD
       - RUNTIME
 
+  # ── NOTE (2026-08 security audit) ────────────────────────────────────────
+  # The two NEXT_PUBLIC_* API keys below are CLIENT identifiers, not secrets:
+  # Next.js inlines them into the browser bundle, so they are public by design
+  # and rotating them does not protect any data. The controls that actually
+  # matter are:
+  #   • Firestore security rules (see firestore.rules — hardened 2026-08-21)
+  #   • Firebase App Check — still OFF (functions/index.js: enforceAppCheck:false)
+  #   • an HTTP-referrer restriction on the Google Maps key in Cloud Console
+  # Enable App Check and the Maps referrer restriction before treating the
+  # deployment as hardened.
+
   # Firebase Configuration
   - variable: NEXT_PUBLIC_FIREBASE_API_KEY
     value: AIzaSyBqDCZidQSSGzhZu0hS1bZtxD4pJLYvIgY
