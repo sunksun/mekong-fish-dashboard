@@ -8,7 +8,9 @@
 
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, doc, updateDoc } from 'firebase/firestore';
+// อ่านด้วย Client SDK ได้ (กฎเปิด read) แต่ต้องเขียนด้วย Admin SDK
+// เพราะ API route ไม่มี request.auth และกฎ stage 1 บังคับ isAdminOrResearcher()
+import { collection, getDocs } from 'firebase/firestore';
 import { adminDb } from '@/lib/firebase-admin';
 import { requireAdminOrResearcher } from '@/lib/api-auth';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
@@ -107,7 +109,7 @@ export async function POST(request) {
           updates.fishData = deriveFishData(newList, d.fishData, fishSpeciesMap);
           report.fishingRecords.fishDataRegenerated += 1;
         }
-        if (!dryRun) await updateDoc(doc(db, 'fishingRecords', docSnap.id), updates);
+        if (!dryRun) await adminDb.collection('fishingRecords').doc(docSnap.id).update(updates);
       }
     }
 

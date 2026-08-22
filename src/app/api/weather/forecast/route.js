@@ -116,7 +116,11 @@ function mapForecastDay(fd) {
 // upstream/quota/timeout error so the caller returns `unavailable` (HTTP 200).
 async function fetchFromProvider(lat, lng, days) {
   const key = process.env.WEATHER_API_KEY;
-  if (!key) throw new Error('WEATHER_API_KEY not configured');
+  if (!key) {
+    const err = new Error('WEATHER_API_KEY not configured');
+    err.code = 'missing_api_key';
+    throw err;
+  }
 
   // pageSize defaults to 5 upstream — without it, days>5 silently returns only
   // the first 5 days. days is clamped to MAX_DAYS (7) <= the API max (10), so a
@@ -131,16 +135,26 @@ async function fetchFromProvider(lat, lng, days) {
   let res;
   try {
     res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+  } catch (e) {
+    const err = new Error(`weather provider fetch failed: ${e.message}`);
+    err.code = e.name === 'AbortError' ? 'provider_timeout' : 'provider_unreachable';
+    throw err;
   } finally {
     clearTimeout(timer);
   }
   if (!res.ok) {
-    // 429 = quota; anything non-2xx → treat as unavailable upstream.
-    throw new Error(`weather provider HTTP ${res.status}`);
+    // 429 = quota; 403 = key invalid/API not enabled/billing; อื่น ๆ = upstream ล่ม
+    const err = new Error(`weather provider HTTP ${res.status}`);
+    err.code = `provider_http_${res.status}`;
+    throw err;
   }
   const json = await res.json();
   const daily = (json.forecastDays || []).map(mapForecastDay);
-  if (daily.length === 0) throw new Error('weather provider returned no days');
+  if (daily.length === 0) {
+    const err = new Error('weather provider returned no days');
+    err.code = 'provider_empty';
+    throw err;
+  }
   return { daily, timeZone: json.timeZone?.id || null };
 }
 
@@ -175,7 +189,8 @@ export async function GET(request) {
       { status: 200, headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (e) {
-    console.error('[weather] upstream failed:', e.message);
-    return unavailable('upstream_error');
+    // reason เป็นรหัสสาเหตุอย่างเดียว ไม่มีค่า key หรือรายละเอียดลับปนออกไป
+    console.error('[weather] upstream failed:', e.code || 'upstream_error', '-', e.message);
+    return unavailable(e.code || 'upstream_error');
   }
 }

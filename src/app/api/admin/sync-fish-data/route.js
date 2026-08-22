@@ -14,7 +14,10 @@
  */
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, doc, updateDoc, query, where, documentId } from 'firebase/firestore';
+// อ่านด้วย Client SDK ได้ (กฎเปิด read) แต่ต้องเขียนด้วย Admin SDK
+// เพราะ API route ไม่มี request.auth และกฎ stage 1 บังคับ isAdminOrResearcher()
+import { collection, getDocs, query, where, documentId } from 'firebase/firestore';
+import { adminDb } from '@/lib/firebase-admin';
 import { requireAdminOrResearcher } from '@/lib/api-auth';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { deriveFishData } from '@/lib/fish-data-derive';
@@ -49,6 +52,12 @@ export async function POST(request) {
   if (rl.limited) return tooManyRequests(rl);
   const auth = await requireAdminOrResearcher(request);
   if (auth instanceof NextResponse) return auth;
+  if (!adminDb) {
+    return NextResponse.json(
+      { success: false, error: 'Server not configured for database access' },
+      { status: 500 }
+    );
+  }
 
   try {
     const body = await request.json().catch(() => ({}));
@@ -109,7 +118,7 @@ export async function POST(request) {
           fieldDiff: diff,
         });
         if (!dryRun) {
-          await updateDoc(doc(db, 'fishingRecords', docSnap.id), { fishData: newFishData });
+          await adminDb.collection('fishingRecords').doc(docSnap.id).update({ fishData: newFishData });
         }
       } else {
         report.unchangedDocs += 1;

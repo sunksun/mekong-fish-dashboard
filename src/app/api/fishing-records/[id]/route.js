@@ -1,14 +1,23 @@
 import { NextResponse } from 'next/server';
 import { db, storage } from '@/lib/firebase';
+import { adminDb, admin } from '@/lib/firebase-admin';
 import { requireAuth, requireAdminOrResearcher } from '@/lib/api-auth';
-import {
-  doc,
-  getDoc,
-  updateDoc,
-  deleteDoc,
-  Timestamp
-} from 'firebase/firestore';
+// GET ยังใช้ Client SDK ได้ เพราะกฎ Firestore เปิดให้ read
+// แต่ PUT/PATCH/DELETE ต้องใช้ Admin SDK — API route รันบนเซิร์ฟเวอร์ที่ไม่มีผู้ใช้
+// ล็อกอิน (request.auth == null) เมื่อกฎ stage 1 เปลี่ยน update/delete เป็น
+// isAdminOrResearcher() การเขียนผ่าน Client SDK จะถูกปฏิเสธทันที
+// การตรวจสิทธิ์ผู้เรียกทำไปแล้วที่ requireAdminOrResearcher() ต้นแต่ละ handler
+import { doc, getDoc } from 'firebase/firestore';
 import { ref, deleteObject } from 'firebase/storage';
+
+const Timestamp = admin.firestore.Timestamp;
+
+function adminUnavailable() {
+  return NextResponse.json(
+    { success: false, error: 'Server not configured for database access' },
+    { status: 500 }
+  );
+}
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { computeFishListTotals } from '@/lib/fish-value';
 
@@ -66,15 +75,16 @@ export async function PUT(request, { params }) {
   if (rl.limited) return tooManyRequests(rl);
   const auth = await requireAdminOrResearcher(request);
   if (auth instanceof NextResponse) return auth;
+  if (!adminDb) return adminUnavailable();
   try {
     const { id } = await params;
     const body = await request.json();
 
-    const docRef = doc(db, 'fishingRecords', id);
+    const docRef = adminDb.collection('fishingRecords').doc(id);
 
-    // Check if document exists
-    const docSnap = await getDoc(docRef);
-    if (!docSnap.exists()) {
+    // Admin SDK: exists เป็น property ไม่ใช่ฟังก์ชัน
+    const docSnap = await docRef.get();
+    if (!docSnap.exists) {
       return NextResponse.json(
         {
           success: false,
@@ -121,11 +131,11 @@ export async function PUT(request, { params }) {
       updateData.totalValue = totalValue;
     }
 
-    // Update document
-    await updateDoc(docRef, updateData);
+    // Update document (Admin SDK — ข้าม Firestore rules โดยตั้งใจ)
+    await docRef.update(updateData);
 
     // Fetch updated document
-    const updatedDocSnap = await getDoc(docRef);
+    const updatedDocSnap = await docRef.get();
     const data = updatedDocSnap.data();
     const record = {
       id: updatedDocSnap.id,
@@ -170,6 +180,7 @@ export async function PATCH(request, { params }) {
   if (rl.limited) return tooManyRequests(rl);
   const auth = await requireAdminOrResearcher(request);
   if (auth instanceof NextResponse) return auth;
+  if (!adminDb) return adminUnavailable();
   try {
     const { id } = await params;
     const rawBody = await request.json();
@@ -206,11 +217,11 @@ export async function PATCH(request, { params }) {
       }
     }
 
-    const docRef = doc(db, 'fishingRecords', id);
+    const docRef = adminDb.collection('fishingRecords').doc(id);
 
-    // Check if document exists
-    const docSnap = await getDoc(docRef);
-    if (!docSnap.exists()) {
+    // Admin SDK: exists เป็น property ไม่ใช่ฟังก์ชัน
+    const docSnap = await docRef.get();
+    if (!docSnap.exists) {
       return NextResponse.json(
         {
           success: false,
@@ -235,11 +246,11 @@ export async function PATCH(request, { params }) {
       updateData.totalValue = totalValue;
     }
 
-    // Update document
-    await updateDoc(docRef, updateData);
+    // Update document (Admin SDK — ข้าม Firestore rules โดยตั้งใจ)
+    await docRef.update(updateData);
 
     // Fetch updated document
-    const updatedDocSnap = await getDoc(docRef);
+    const updatedDocSnap = await docRef.get();
     const data = updatedDocSnap.data();
     const record = {
       id: updatedDocSnap.id,
@@ -274,15 +285,17 @@ export async function DELETE(request, { params }) {
   if (rl.limited) return tooManyRequests(rl);
   const auth = await requireAdminOrResearcher(request);
   if (auth instanceof NextResponse) return auth;
+  if (!adminDb) return adminUnavailable();
   try {
     const { id } = await params;
 
-    // Use Client SDK
-    const docRef = doc(db, 'fishingRecords', id);
+    // Firestore ใช้ Admin SDK — ส่วน Storage ยังใช้ Client SDK เพราะกฎ Storage
+    // แยกกันคนละชุดและไม่ได้ถูกแก้ในการ deploy ครั้งนี้
+    const docRef = adminDb.collection('fishingRecords').doc(id);
 
-    // Check if document exists
-    const docSnap = await getDoc(docRef);
-    if (!docSnap.exists()) {
+    // Admin SDK: exists เป็น property ไม่ใช่ฟังก์ชัน
+    const docSnap = await docRef.get();
+    if (!docSnap.exists) {
       return NextResponse.json(
         {
           success: false,
@@ -333,8 +346,8 @@ export async function DELETE(request, { params }) {
       }
     }
 
-    // Delete document from Firestore using Client SDK
-    await deleteDoc(docRef);
+    // Delete document from Firestore using Admin SDK
+    await docRef.delete();
 
     return NextResponse.json({
       success: true,

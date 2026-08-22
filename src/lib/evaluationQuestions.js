@@ -125,67 +125,67 @@ export const QUESTION_SET = [
 
   { id: 'B01', category: 'B', categoryLabel: 'สถิติการจับปลา', difficulty: 'easy',
     question: 'ในโครงการมีบันทึกการจับปลากี่ครั้ง',
-    goldAnswer: '[REGEN ต้องคำนวณใหม่จาก snapshot ที่ตรึงหลัง migration 2026-08-15 — ค่าอ้างอิงเดิมจาก snapshot 2026-07-07 ก่อนแก้ totalWeight/estimatedValue: ประมาณ 1,400 ครั้ง (ยอมรับคำตอบในช่วง 1,300–1,500 ครั้ง) — ค่าจริง ณ snapshot 2026-07-07 = 1,398 ครั้ง ตรวจสอบจาก stats/overall chunk ณ วันเก็บผลจริง]' },
+    goldAnswer: '1,320 ครั้ง (คำนวณจาก Firestore ช่วงข้อมูล 2026-06-30 — regen-gold-answers-b.mjs)' },
 
   { id: 'B02', category: 'B', categoryLabel: 'สถิติการจับปลา', difficulty: 'easy',
     question: 'ปลาชนิดใดที่จับได้จำนวนตัวมากที่สุดในฐานข้อมูล',
-    goldAnswer: '[REGEN ต้องคำนวณใหม่จาก snapshot ที่ตรึงหลัง migration 2026-08-15 — ค่าอ้างอิงเดิมจาก snapshot 2026-07-07 ก่อนแก้ totalWeight/estimatedValue: ปลาน้ำฝาย (Sikukia gudgeri) — อันดับ 1 จำนวนประมาณ 3,700–3,800 ตัว (snapshot 2026-07-07 = 3,770 ตัว) จาก stats/top-by-count chunk]' },
+    goldAnswer: 'น้ำฝาย — อันดับ 1 จำนวน 3,770 ตัว (คำนวณจาก Firestore ช่วงข้อมูล 2026-06-30 — regen-gold-answers-b.mjs)' },
 
   { id: 'B03', category: 'B', categoryLabel: 'สถิติการจับปลา', difficulty: 'easy',
     question: 'มีปลารวมทั้งหมดกี่ตัวที่บันทึกในฐานข้อมูลโครงการ',
-    goldAnswer: '[REGEN ต้องคำนวณใหม่จาก snapshot ที่ตรึงหลัง migration 2026-08-15 — ค่าอ้างอิงเดิมจาก snapshot 2026-07-07 ก่อนแก้ totalWeight/estimatedValue: ประมาณ 13,000 ตัว (ยอมรับช่วง 12,500–13,500 ตัว) — ค่าจริง ณ snapshot 2026-07-07 = 13,136 ตัว (ไม่รวมกุ้ง 4 ชนิด) จาก stats/overall chunk]' },
+    goldAnswer: '12,554 ตัว (ไม่รวมกุ้งและรายการที่ไม่ระบุชนิด) (คำนวณจาก Firestore ช่วงข้อมูล 2026-06-30 — regen-gold-answers-b.mjs)' },
 
   { id: 'B04', category: 'B', categoryLabel: 'สถิติการจับปลา', difficulty: 'easy',
     question: 'น้ำหนักปลารวมทั้งหมดในฐานข้อมูลโครงการมีเท่าไหร่',
-    goldAnswer: '[REGEN ต้องคำนวณใหม่จาก snapshot ที่ตรึงหลัง migration 2026-08-15 — ค่าอ้างอิงเดิมจาก snapshot 2026-07-07 ก่อนแก้ totalWeight/estimatedValue: ประมาณ 7,400 กิโลกรัม (ยอมรับช่วง 7,000–7,700 กก.) — ค่าจริง ณ snapshot 2026-07-07 = 7,376.43 กก. จาก stats/overall chunk (คำนวณจาก field totalWeight ของทุก record)]' },
+    goldAnswer: '5,381.47 กิโลกรัม (คำนวณจาก Firestore ช่วงข้อมูล 2026-06-30 — regen-gold-answers-b.mjs)' },
 
   { id: 'B05', category: 'B', categoryLabel: 'สถิติการจับปลา', difficulty: 'easy',
     question: 'ปลาตะเพียนทรายถูกบันทึกว่าจับได้กี่ตัวในฐานข้อมูล',
-    goldAnswer: '[REGEN ต้องคำนวณใหม่จาก snapshot ที่ตรึงหลัง migration 2026-08-15 — ค่าอ้างอิงเดิมจาก snapshot 2026-07-07 ก่อนแก้ totalWeight/estimatedValue: ประมาณ 1,200 ตัว (ยอมรับช่วง 1,150–1,250 ตัว) — ค่าจริง ณ snapshot 2026-07-07 = 1,201 ตัว จาก 2 records อันดับ 2 ใน stats/top-by-count]' },
+    goldAnswer: '1,201 ตัว (คำนวณจาก Firestore ช่วงข้อมูล 2026-06-30 — regen-gold-answers-b.mjs)' },
 
   // ─── medium: B06–B10 (multi-fact / derived) ───────────────────────────
 
   { id: 'B06', category: 'B', categoryLabel: 'สถิติการจับปลา', difficulty: 'medium',
     question: 'ปลา 5 อันดับแรกที่จับได้มากที่สุด (นับจำนวนตัว) มีชนิดใดบ้าง',
-    goldAnswer: '[REGEN ต้องคำนวณใหม่จาก snapshot ที่ตรึงหลัง migration 2026-08-15 — ค่าอ้างอิงเดิมจาก snapshot 2026-07-07 ก่อนแก้ totalWeight/estimatedValue: อันดับ 1: น้ำฝาย (~3,770 ตัว) | อันดับ 2: ตะเพียนทราย (~1,200 ตัว) | อันดับ 3: ปากเปี่ยน (~850 ตัว) | อันดับ 4: ตะกาก (~750 ตัว) | อันดับ 5: หนามหลัง (~600 ตัว) — ยอมรับคำตอบที่ระบุ 5 ชนิดถูกต้องแม้ตัวเลขต่างกัน ±10% (snapshot 2026-07-07)]' },
+    goldAnswer: 'อันดับ 1: น้ำฝาย (3,770 ตัว) · อันดับ 2: ตะเพียนทราย (1,201 ตัว) · อันดับ 3: ปากเปี่ยน (853 ตัว) · อันดับ 4: ตะกาก (726 ตัว) · อันดับ 5: หนามหลัง (596 ตัว) (คำนวณจาก Firestore ช่วงข้อมูล 2026-06-30 — regen-gold-answers-b.mjs)' },
 
   { id: 'B07', category: 'B', categoryLabel: 'สถิติการจับปลา', difficulty: 'medium',
     question: 'ปลาตะกากปรากฏในบันทึกการจับปลากี่ครั้ง (จำนวน records)',
-    goldAnswer: '[REGEN ต้องคำนวณใหม่จาก snapshot ที่ตรึงหลัง migration 2026-08-15 — ค่าอ้างอิงเดิมจาก snapshot 2026-07-07 ก่อนแก้ totalWeight/estimatedValue: ประมาณ 500 records (ยอมรับช่วง 480–520) — ค่าจริง ณ snapshot 2026-07-07 = 509 records จำนวนตัวรวม ~750 ตัว เฉลี่ย ~1.5 ตัว/ครั้ง จาก stats/top-by-records chunk]' },
+    goldAnswer: '490 records (จำนวนตัวรวม 726 ตัว) (คำนวณจาก Firestore ช่วงข้อมูล 2026-06-30 — regen-gold-answers-b.mjs)' },
 
   { id: 'B08', category: 'B', categoryLabel: 'สถิติการจับปลา', difficulty: 'medium',
     question: 'น้ำหนักเฉลี่ยต่อตัวของปลาทั้งหมดในฐานข้อมูลคำนวณได้เท่าไหร่',
-    goldAnswer: '[REGEN ต้องคำนวณใหม่จาก snapshot ที่ตรึงหลัง migration 2026-08-15 — ค่าอ้างอิงเดิมจาก snapshot 2026-07-07 ก่อนแก้ totalWeight/estimatedValue: ประมาณ 0.55–0.60 กิโลกรัมต่อตัว (คำนวณจาก totalWeight ÷ totalFishCount — snapshot 2026-07-07 ให้ค่า 7,376 kg ÷ 13,136 ตัว ≈ 0.562 kg/ตัว)]' },
+    goldAnswer: '0.429 กิโลกรัมต่อตัว (5,381.47 กก. ÷ 12,554 ตัว) (คำนวณจาก Firestore ช่วงข้อมูล 2026-06-30 — regen-gold-answers-b.mjs)' },
 
   { id: 'B09', category: 'B', categoryLabel: 'สถิติการจับปลา', difficulty: 'medium',
     question: 'จำนวนตัวปลาเฉลี่ยต่อการบันทึก 1 ครั้งในฐานข้อมูลเป็นเท่าไหร่',
-    goldAnswer: '[REGEN ต้องคำนวณใหม่จาก snapshot ที่ตรึงหลัง migration 2026-08-15 — ค่าอ้างอิงเดิมจาก snapshot 2026-07-07 ก่อนแก้ totalWeight/estimatedValue: ประมาณ 9–10 ตัวต่อครั้ง (คำนวณจาก totalFishCount ÷ records — snapshot 2026-07-07 ให้ค่า 13,136 ÷ 1,398 ≈ 9.40 ตัว/ครั้ง)]' },
+    goldAnswer: '9.51 ตัวต่อการบันทึก 1 ครั้ง (คำนวณจาก Firestore ช่วงข้อมูล 2026-06-30 — regen-gold-answers-b.mjs)' },
 
   { id: 'B10', category: 'B', categoryLabel: 'สถิติการจับปลา', difficulty: 'medium',
     question: 'เดือนใดที่มีจำนวนบันทึกการจับปลาสูงสุดในฐานข้อมูล',
-    goldAnswer: '[REGEN ต้องคำนวณใหม่จาก snapshot ที่ตรึงหลัง migration 2026-08-15 — ค่าอ้างอิงเดิมจาก snapshot 2026-07-07 ก่อนแก้ totalWeight/estimatedValue: ไม่สามารถยืนยันได้ในขณะนี้ — ต้องดึงสถิติ stats/monthly chunk จากคอลเลกชัน fishingRecords ในฐานข้อมูล Firestore ของระบบโดยตรง ไฟล์สำรองที่มีในเครื่อง (fishdata-backup-432.json) เป็นข้อมูลทดสอบบางส่วน (432 จาก 1,457 รายการ) และไม่มีฟิลด์วันที่บันทึกที่ระดับเอกสารให้คำนวณได้ ทีมวิจัยควร export สถิติชุดนี้จากระบบจริงก่อนใช้ประเมิน]' },
+    goldAnswer: '2026-05 จำนวน 296 บันทึก (คำนวณจาก Firestore ช่วงข้อมูล 2026-06-30 — regen-gold-answers-b.mjs)' },
 
   // ─── hard: B11–B15 (multi-chunk / trend / comparison) ─────────────────
 
   { id: 'B11', category: 'B', categoryLabel: 'สถิติการจับปลา', difficulty: 'hard',
     question: 'เปรียบเทียบจำนวนบันทึกการจับปลาในแต่ละปี ว่ามีแนวโน้มเพิ่มขึ้นหรือลดลง และปีใดมีมากที่สุด',
-    goldAnswer: '[REGEN ต้องคำนวณใหม่จาก snapshot ที่ตรึงหลัง migration 2026-08-15 — ค่าอ้างอิงเดิมจาก snapshot 2026-07-07 ก่อนแก้ totalWeight/estimatedValue: ไม่สามารถยืนยันได้ในขณะนี้ — ต้องดึงสถิติ stats/yearly chunk จากฐานข้อมูล Firestore โดยตรง ด้วยเหตุผลเดียวกับข้อ B10 (ไม่มีข้อมูลรายปีที่ครบถ้วนในเครื่อง)]' },
+    goldAnswer: 'รายปี — พ.ศ. 2565 (ค.ศ. 2022): 7 บันทึก · พ.ศ. 2566 (ค.ศ. 2023): 5 บันทึก · พ.ศ. 2567 (ค.ศ. 2024): 9 บันทึก · พ.ศ. 2568 (ค.ศ. 2025): 27 บันทึก · พ.ศ. 2569 (ค.ศ. 2026): 1,272 บันทึก | ปีที่มากที่สุดคือ ค.ศ. 2026 (1,272 บันทึก) | แนวโน้มเพิ่มขึ้น (คำนวณจาก Firestore ช่วงข้อมูล 2026-06-30 — regen-gold-answers-b.mjs)' },
 
   { id: 'B12', category: 'B', categoryLabel: 'สถิติการจับปลา', difficulty: 'hard',
     question: 'เครื่องมือประมงชนิดใดที่พบบ่อยที่สุดในบันทึก และมีสัดส่วนเท่าไหร่เมื่อเทียบกับเครื่องมือทั้งหมด',
-    goldAnswer: '[REGEN ต้องคำนวณใหม่จาก snapshot ที่ตรึงหลัง migration 2026-08-15 — ค่าอ้างอิงเดิมจาก snapshot 2026-07-07 ก่อนแก้ totalWeight/estimatedValue: ไม่สามารถยืนยันได้ในขณะนี้ — ต้องดึงสถิติ stats/by-gear chunk จากฐานข้อมูล Firestore โดยตรง ไฟล์สำรองที่มีในเครื่องไม่มีฟิลด์ gear (เครื่องมือประมง) บันทึกไว้ให้คำนวณได้]' },
+    goldAnswer: 'มอง 1,037 ครั้ง (78.6%) · ตุ้ม 127 ครั้ง (9.6%) · เบ็ดราว 70 ครั้ง (5.3%) (คำนวณจาก Firestore ช่วงข้อมูล 2026-06-30 — regen-gold-answers-b.mjs)' },
 
   { id: 'B13', category: 'B', categoryLabel: 'สถิติการจับปลา', difficulty: 'hard',
     question: 'สถานที่จับปลาที่มีจำนวนบันทึกมากที่สุด 3 อันดับแรกคือที่ใด และมีจำนวนครั้งเท่าไหร่',
-    goldAnswer: '[REGEN ต้องคำนวณใหม่จาก snapshot ที่ตรึงหลัง migration 2026-08-15 — ค่าอ้างอิงเดิมจาก snapshot 2026-07-07 ก่อนแก้ totalWeight/estimatedValue: ไม่สามารถยืนยันได้ในขณะนี้ — ต้องดึงสถิติ stats/by-location chunk จากฐานข้อมูล Firestore โดยตรง ไฟล์สำรองที่มีในเครื่องไม่มีฟิลด์ location (สถานที่จับปลา) บันทึกไว้ให้คำนวณได้]' },
+    goldAnswer: 'อันดับ 1: ดอนไข่ (654 บันทึก) · อันดับ 2: แก่งคุดคู้ (318 บันทึก) · อันดับ 3: ดอนเลย (75 บันทึก) (คำนวณจาก Firestore ช่วงข้อมูล 2026-06-30 — regen-gold-answers-b.mjs)' },
 
   { id: 'B14', category: 'B', categoryLabel: 'สถิติการจับปลา', difficulty: 'hard',
     question: 'ปลา 5 อันดับแรกที่จับได้มากที่สุดโดยนับจำนวนตัว กับ 5 อันดับแรกโดยนับน้ำหนักรวม มีความแตกต่างกันอย่างไร และสิ่งนี้บอกอะไรเกี่ยวกับขนาดของปลาแต่ละชนิด',
-    goldAnswer: '[REGEN ต้องคำนวณใหม่จาก snapshot ที่ตรึงหลัง migration 2026-08-15 — ค่าอ้างอิงเดิมจาก snapshot 2026-07-07 ก่อนแก้ totalWeight/estimatedValue: ไม่สามารถยืนยันได้ในขณะนี้ — ต้องเปรียบเทียบ stats/top-by-count กับ stats/top-by-weight จากฐานข้อมูล Firestore โดยตรง ไฟล์สำรองที่มีในเครื่องเป็นข้อมูลบางส่วน (432/1,457 รายการ) ไม่เพียงพอสำหรับคำนวณอันดับที่แม่นยำ]' },
+    goldAnswer: 'นับจำนวนตัว → น้ำฝาย, ตะเพียนทราย, ปากเปี่ยน, ตะกาก, หนามหลัง | นับน้ำหนัก → ตะกาก, ตะโกก, ยี่สกทอง, เผาะ, กดแก้ว (คำนวณจาก Firestore ช่วงข้อมูล 2026-06-30 — regen-gold-answers-b.mjs)' },
 
   { id: 'B15', category: 'B', categoryLabel: 'สถิติการจับปลา', difficulty: 'hard',
     question: 'วิเคราะห์รูปแบบฤดูกาลของการจับปลา ว่าฤดูใด (ฝน/แล้ง) มีการจับปลามากกว่า และปลาชนิดใดที่จับได้เป็นหลักในแต่ละฤดู',
-    goldAnswer: '[REGEN ต้องคำนวณใหม่จาก snapshot ที่ตรึงหลัง migration 2026-08-15 — ค่าอ้างอิงเดิมจาก snapshot 2026-07-07 ก่อนแก้ totalWeight/estimatedValue: ไม่สามารถยืนยันได้ในขณะนี้ — ต้องดึงสถิติ stats/monthly chunk เปรียบเทียบฤดูฝน/แล้ง จากฐานข้อมูล Firestore โดยตรง ด้วยเหตุผลเดียวกับข้อ B10 (ไม่มีฟิลด์วันที่/ชนิดปลารายเดือนที่ครบถ้วนในเครื่อง)]' },
+    goldAnswer: 'ฤดูแล้งมีการจับปลามากกว่า — ฤดูฝน (พ.ค.–ต.ค.) 535 บันทึก · ฤดูแล้ง (พ.ย.–เม.ย.) 785 บันทึก | ชนิดหลักฤดูฝน: ตะเพียนทราย (1,200 ตัว), น้ำฝาย (665 ตัว), ตะกาก (417 ตัว) | ชนิดหลักฤดูแล้ง: น้ำฝาย (3,105 ตัว), ปากเปี่ยน (688 ตัว), วี (417 ตัว) (คำนวณจาก Firestore ช่วงข้อมูล 2026-06-30 — regen-gold-answers-b.mjs)' },
 
   // ═══════════════════════════════════════════════════════════════════════
   // หมวด C: สภาพแวดล้อม (C01–C15)
@@ -341,12 +341,15 @@ export const SCORE_LABELS = {
 //     Category C: C01–C15 (ครบทุกข้อ)
 //     Category D: D01–D10 (ครบทุกข้อ)
 //
-//  ⚠️  Category B: B01–B15 — ทุกข้อมี marker [REGEN ...]
-//     ห้ามใช้ตัวเลขในนั้นเก็บผลจริง ต้อง regenerate ก่อน เพราะค่าเดิมคำนวณจาก
-//     snapshot 2026-07-07 ซึ่งอยู่ ก่อน migration 2026-08-15 ที่แก้ฟิลด์
-//     totalWeight (220 records, 7,994.43 → 6,461.77 กก.) และ estimatedValue
-//     (272 records, 1,831,717 → 714,007.63 บาท) ทำให้ B04 และ B08 ผิดแน่นอน
+//     Category B: B01–B15 — regenerate แล้วเมื่อ 2026-08-22 ด้วย
+//                 `npm run canon:goldb` (ช่วงข้อมูล date <= 2026-06-30 = 1,320 บันทึก)
+//                 ค่าชุดนี้คำนวณ "หลัง" migration 2026-08-15 ที่แก้ totalWeight
+//                 (220 records) และ estimatedValue (272 records) แล้ว
 //
-//     วิธี regenerate:  node --env-file=.env.local scripts/regen-gold-answers-b.mjs
-//     สคริปต์จะคำนวณค่าทุกตัวจาก Firestore ณ snapshot ที่ตรึง แล้วเขียนกลับ
-//     ลงไฟล์นี้พร้อมประทับวันที่ — อย่าพิมพ์ตัวเลขเองด้วยมือ
+//  ⚠️  ต้อง regenerate หมวด B ใหม่ทุกครั้งที่ข้อมูลใน Firestore เปลี่ยน
+//     มิฉะนั้นผู้เชี่ยวชาญจะให้คะแนนคำตอบแชทบอตโดยเทียบกับตัวเลขเก่า
+//
+//     วิธี regenerate:  npm run canon:goldb          (ดูก่อนได้ด้วย -- --dry)
+//     แล้วต้องรัน:      npm run forms:generate       เพื่อสร้างแบบประเมินใหม่
+//     รายละเอียดทั้งหมดอยู่ใน docs/RUNBOOK_UPDATE_NUMBERS.md
+//     อย่าพิมพ์ตัวเลขเองด้วยมือ

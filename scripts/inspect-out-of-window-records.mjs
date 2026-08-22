@@ -43,7 +43,7 @@ for (const r of out.sort((a, b) => toDate(a.date) - toDate(b.date))) {
   const t = toDate(r.date);
   const nSp = (r.fishList || []).length;
   const nInd = (r.fishList || []).reduce((s, f) => s + (Number(f.count ?? f.quantity ?? 1) || 0), 0);
-  const nImg = (r.images || r.photos || []).length + (r.fishList || []).reduce((s, f) => s + ((f.images || f.photos || []).length), 0);
+  const nImg = (r.fishList || []).filter((f) => f.photo).length;   // fishList[].photo คือฟิลด์จริง
   console.log([
     t.toISOString().slice(0, 10),
     (Number(r.totalWeight) || 0).toFixed(2),

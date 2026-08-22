@@ -11,9 +11,13 @@
     "test": "node --test",
     "deploy": "firebase deploy --only hosting",
     "embed:build": "node --env-file=.env.local src/scripts/build-embeddings.js",
-    "canon:numbers": "node --env-file=.env.local scripts/export-canonical-numbers.mjs",
-    "canon:goldb": "node --env-file=.env.local scripts/regen-gold-answers-b.mjs",
-    "canon:species": "node --env-file=.env.local scripts/export-species-checklist.mjs",
+    "canon:numbers": "node --env-file=.env.local scripts/export-canonical-numbers.mjs --until 2026-06-30",
+    "canon:goldb": "node --env-file=.env.local scripts/regen-gold-answers-b.mjs --until 2026-06-30",
+    "canon:species": "node --env-file=.env.local scripts/export-species-checklist.mjs --until 2026-06-30",
+    "canon:monthly": "node --env-file=.env.local scripts/export-monthly-biodiversity.mjs --until 2026-06-30",
+    "canon:sensitivity": "node --env-file=.env.local scripts/sensitivity-biodiversity.mjs --until 2026-06-30",
+    "canon:inspect": "node --env-file=.env.local scripts/inspect-out-of-window-records.mjs",
+    "canon:all": "npm run canon:numbers && npm run canon:goldb && npm run canon:species && npm run canon:monthly",
     "forms:generate": "node scripts/generate-evaluation-forms.mjs"
   },
   "dependencies": {
@@ -43,6 +47,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
-    "@firebase/rules-unit-testing": "^5.0.1"
+    "@firebase/rules-unit-testing": "^5.0.1",
+    "docx": "^9.7.1"
   }
 }
