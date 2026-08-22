@@ -4,11 +4,16 @@
  * สร้างบัญชีรายชื่อชนิดพันธุ์ปลาที่ "พบจริง" ในบันทึกการจับปลา สำหรับบทความที่ 5
  * โดย join กับ fish_species เพื่อดึงชื่อวิทยาศาสตร์ / วงศ์ / สถานภาพ IUCN อัตโนมัติ
  *
- * ทำไม: การกรอกด้วยมือทำให้เกิดข้อผิดพลาดเชิงอนุกรมวิธานอย่างน้อย 3 จุดในแบบฟอร์มเดิม
- *   • "สวาย" ถูกจับคู่กับ Pangasius bocourti (ฐานข้อมูลระบุว่านั่นคือ "ยาง";
- *     สวาย = Pangasianodon hypophthalmus)
- *   • เสือตอ / เสือตอลายเล็ก ระบุวงศ์ Datnioididae (ฐานข้อมูลระบุ Lobotidae)
- *   • Wallago attu ระบุเป็น VU (ฐานข้อมูลระบุ VU ที่ Wallago micropogon "เค้าดำ")
+ * ทำไม: การกรอกด้วยมือทำให้เกิดข้อผิดพลาดเชิงอนุกรมวิธานในแบบฟอร์มเดิม (ตรวจสอบซ้ำ 2026-08-22)
+ *   • "สวาย" ถูกจับคู่กับ Pangasius bocourti — ผิด สวาย = Pangasianodon hypophthalmus
+ *     (Pangasius bocourti คือ "โมง") ยืนยันจาก fish_species และ FishBase/Wikipedia
+ *   • เสือตอลายเล็ก ระบุวงศ์ Datnioididae — ฐานข้อมูลและ Fishes of the World 5th ed.
+ *     จัด Datnioides ไว้ในวงศ์ Lobotidae
+ *   • แถวเดิม "หมอช้าง/เนื้ออ่อน = Wallago attu" จับคู่ชื่อไทยผิด — ฐานข้อมูลระบุ
+ *     Wallago attu = "เค้าขาว" ส่วน "หมอช้างเหยียบ" = Pristolepis fasciata (คนละชนิด)
+ *   • แก้คำอธิบายเดิมที่ผมเขียนไว้ผิด: สถานภาพ VU ของ Wallago attu นั้น "ถูกต้อง"
+ *     (IUCN 2019, criterion A2d) ไม่ได้เป็นของ W. micropogon ตามที่เคยสรุปไว้
+ *   • แบบฟอร์มเดิมมี "เสือตอ" (Datnioides pulcher, CR) ซึ่ง "ไม่ปรากฏ" ในบันทึกจริงเลย
  *
  * ผลลัพธ์: docs/species-checklist.csv — เปิดใน Excel แล้วเติมคอลัมน์ผลการตรวจสอบ
  * รัน:  node --env-file=.env.local scripts/export-species-checklist.mjs [--until 2026-06-30]

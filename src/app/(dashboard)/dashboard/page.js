@@ -132,9 +132,11 @@ export default function DashboardPage() {
         const speciesAgg = {};
         const shrimpByMonth = {}; // YYYY-MM → { count, weight }
 
+        const activeFisherIds = new Set();
         recordsSnap.forEach(doc => {
           const d = doc.data();
           totalWeight += Number(d.totalWeight) || 0;
+          if (d.userId) activeFisherIds.add(d.userId);
           totalValue += Number(d.totalValue) || 0;
           if (isVerified(d)) verifiedCount++; else unverifiedCount++;
 
@@ -182,7 +184,10 @@ export default function DashboardPage() {
         setShrimpMonthly(shrimpSeries);
 
         const totalCatch = recordsSnap.size;
-        const avgPerFisher = totalUsers > 0 ? totalWeight / totalUsers : 0;
+        // เดิมหารด้วย totalUsers (ผู้ใช้ทุกบทบาท รวม admin/researcher ที่ไม่เคยบันทึก)
+        // และป้ายกำกับเขียนว่า 'ต่อวัน' ทั้งที่ไม่ได้หารด้วยจำนวนวัน — แก้ให้ตรงกับที่คำนวณจริง
+        const activeFisherCount = activeFisherIds.size;
+        const avgPerFisher = activeFisherCount > 0 ? totalWeight / activeFisherCount : 0;
 
         setStats({
           totalUsers,
@@ -356,7 +361,7 @@ export default function DashboardPage() {
           </Grid>
           <Grid item xs={12} md={3}>
             <StatCard
-              title="เฉลี่ยต่อคน (กก./วัน)"
+              title="เฉลี่ยต่อชาวประมงที่มีบันทึก (กก.)"
               value={loading ? '-' : stats.avgPerFisher.toFixed(1)}
               icon={TrendingUp}
               color="success"

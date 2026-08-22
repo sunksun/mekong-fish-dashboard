@@ -2,14 +2,15 @@ import { NextResponse } from 'next/server';
 import { admin, adminDb } from './firebase-admin';
 import { db } from './firebase';
 import { collection, doc, getDoc, getDocs, query, where, limit as fbLimit } from 'firebase/firestore';
+import { USER_ROLES as ROLES } from '@/types';
 
-const ROLES = {
-  ADMIN: 'admin',
-  RESEARCHER: 'researcher',
-  GOVERNMENT: 'government',
-  COMMUNITY_MANAGER: 'community_manager',
-  FISHERMAN: 'fisherman',
-};
+// Single source of truth for role strings — src/types/index.js.
+// This file used to declare its own copy with FISHERMAN: 'fisherman' and no
+// MEMBER, which did not match the value stored in Firestore ('fisher') nor the
+// six roles documented in the research report. No live bug (requireRole is only
+// ever called with ADMIN/RESEARCHER/GOVERNMENT) but any future
+// requireRole([ROLES.FISHER]) would silently never match. Re-export instead of
+// duplicating so the two can no longer drift.
 
 async function verifyToken(request) {
   const authHeader = request.headers.get('authorization') || request.headers.get('Authorization');
