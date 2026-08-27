@@ -87,6 +87,7 @@ export const EXCLUDED_SPECIES_IN_REPORTS = new Set([
   'กุ้งจ่ม',
   'กุ้งฝอย',
   'กุ้งก้ามกราม',
+  'กุ้งขาว',
 ]);
 
 /**
