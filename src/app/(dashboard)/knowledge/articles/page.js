@@ -53,7 +53,8 @@ import {
   query,
   limit
 } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { db, storage } from '@/lib/firebase';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 
 const ARTICLE_CATEGORIES = [
   'ประเพณี',
@@ -65,6 +66,136 @@ const ARTICLE_CATEGORIES = [
   'การประมง',
   'อื่นๆ'
 ];
+
+function ArticleFormModal({ open, onClose, onSubmit, title, formData, onChange, error, imagePreview, onImageChange, uploadingImage }) {
+  return (
+    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
+      <DialogTitle>{title}</DialogTitle>
+      <DialogContent>
+        {error && (
+          <Alert severity="error" sx={{ mb: 2 }}>
+            {error}
+          </Alert>
+        )}
+        
+        <Grid container spacing={2} sx={{ mt: 1 }}>
+          <Grid item xs={12}>
+            <TextField
+              name="title"
+              label="ชื่อบทความ"
+              value={formData.title}
+              onChange={onChange}
+              fullWidth
+              required
+            />
+          </Grid>
+          
+          <Grid item xs={12} sm={6}>
+            <FormControl fullWidth required>
+              <Select
+                name="category"
+                value={formData.category}
+                onChange={onChange}
+                displayEmpty
+                renderValue={(val) => val || <Typography color="text.secondary">หมวดหมู่ *</Typography>}
+              >
+                {ARTICLE_CATEGORIES.map((category) => (
+                  <MenuItem key={category} value={category}>
+                    {category}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </Grid>
+          
+          <Grid item xs={12} sm={6}>
+            <TextField
+              name="relatedLocation"
+              label="สถานที่เกี่ยวข้อง"
+              value={formData.relatedLocation}
+              onChange={onChange}
+              fullWidth
+              placeholder="เช่น นครพนม, อุบลราชธานี"
+            />
+          </Grid>
+          
+          <Grid item xs={12}>
+            <TextField
+              name="summary"
+              label="สรุปเนื้อหา"
+              value={formData.summary}
+              onChange={onChange}
+              fullWidth
+              multiline
+              rows={2}
+              required
+              placeholder="สรุปสั้นๆ ของบทความ"
+            />
+          </Grid>
+          
+          <Grid item xs={12}>
+            <TextField
+              name="content"
+              label="เนื้อหาบทความ"
+              value={formData.content}
+              onChange={onChange}
+              fullWidth
+              multiline
+              rows={8}
+              required
+              placeholder="เนื้อหาบทความเกี่ยวกับประเพณี วัฒนธรรม หรือแหล่งเรียนรู้ที่เกี่ยวข้องกับแม่น้ำโขง"
+            />
+          </Grid>
+          
+          <Grid item xs={12}>
+            <TextField
+              name="tags"
+              label="แท็ก"
+              value={formData.tags}
+              onChange={onChange}
+              fullWidth
+              placeholder="แยกด้วยเครื่องหมายจุลภาค เช่น แม่น้ำโขง, ประเพณี, วัฒนธรรม"
+            />
+          </Grid>
+          
+          <Grid item xs={12}>
+            <TextField
+              name="source"
+              label="แหล่งอ้างอิง"
+              value={formData.source}
+              onChange={onChange}
+              fullWidth
+              placeholder="แหล่งที่มาของข้อมูล หรือผู้ให้ข้อมูล"
+            />
+          </Grid>
+
+          <Grid item xs={12} sm={6}>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>รูปภาพประกอบ</Typography>
+            <Button variant="outlined" component="label" size="small">
+              เลือกรูปภาพ
+              <input type="file" accept="image/*" hidden onChange={onImageChange} />
+            </Button>
+            {imagePreview && (
+              <Box component="img" src={imagePreview} alt="preview"
+                sx={{ display: 'block', mt: 1.5, height: 140, width: '100%', objectFit: 'cover', borderRadius: 1, border: '1px solid', borderColor: 'divider' }}
+              />
+            )}
+          </Grid>
+          <Grid item xs={12} sm={6}>
+            <TextField name="videoUrl" label="URL วีดีโอ YouTube" value={formData.videoUrl} onChange={onChange} fullWidth
+              placeholder="https://www.youtube.com/watch?v=..." />
+          </Grid>
+        </Grid>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>ยกเลิก</Button>
+        <Button onClick={onSubmit} variant="contained" disabled={uploadingImage}>
+          {uploadingImage ? 'กำลังอัปโหลด...' : (title.includes('เพิ่ม') ? 'เพิ่มบทความ' : 'บันทึกการแก้ไข')}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
 
 export default function KnowledgeArticlesPage() {
   const { userProfile } = useAuth();
@@ -88,10 +219,37 @@ export default function KnowledgeArticlesPage() {
     summary: '',
     tags: '',
     source: '',
-    relatedLocation: ''
+    relatedLocation: '',
+    image: '',
+    videoUrl: ''
   });
-  
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState('');
+  const [uploadingImage, setUploadingImage] = useState(false);
+
   const [error, setError] = useState('');
+
+  const handleImageFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImageFile(file);
+    setImagePreview(URL.createObjectURL(file));
+  };
+
+  const uploadImageFile = async (articleId) => {
+    if (!imageFile) return null;
+    const timestamp = Date.now();
+    const storageRef = ref(storage, `knowledge/articles/${articleId}/${timestamp}.jpg`);
+    await uploadBytes(storageRef, imageFile);
+    return await getDownloadURL(storageRef);
+  };
+
+  const getYouTubeEmbedUrl = (url) => {
+    if (!url) return null;
+    const match = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([^&?/]+)/);
+    if (match) return `https://www.youtube.com/embed/${match[1]}`;
+    return null;
+  };
 
   const loadArticles = async () => {
     try {
@@ -161,54 +319,58 @@ export default function KnowledgeArticlesPage() {
 
   const handleAddArticle = async () => {
     if (!validateForm()) return;
-
     try {
+      setUploadingImage(true);
       const articleData = {
         ...formData,
+        image: '',
         tags: formData.tags ? formData.tags.split(',').map(tag => tag.trim()) : [],
-        authorId: userProfile.id,
+        authorId: userProfile.uid,
         authorName: userProfile.name || userProfile.email,
         createdAt: new Date(),
         updatedAt: new Date(),
         status: 'published'
       };
-
-      await addDoc(collection(db, 'knowledgeArticles'), articleData);
-
+      const docRef = await addDoc(collection(db, 'knowledgeArticles'), articleData);
+      if (imageFile) {
+        const imageUrl = await uploadImageFile(docRef.id);
+        if (imageUrl) await updateDoc(doc(db, 'knowledgeArticles', docRef.id), { image: imageUrl });
+      }
+      setUploadingImage(false);
       setAddModalOpen(false);
-      setFormData({
-        title: '',
-        category: '',
-        content: '',
-        summary: '',
-        tags: '',
-        source: '',
-        relatedLocation: ''
-      });
+      setFormData({ title: '', category: '', content: '', summary: '', tags: '', source: '', relatedLocation: '', image: '', videoUrl: '' });
+      setImageFile(null);
+      setImagePreview('');
       loadArticles();
     } catch (error) {
       console.error('Error adding article:', error);
+      setUploadingImage(false);
       setError('เกิดข้อผิดพลาดในการเพิ่มบทความ');
     }
   };
 
   const handleEditArticle = async () => {
     if (!validateForm()) return;
-
     try {
+      setUploadingImage(true);
+      let imageUrl = formData.image;
+      if (imageFile) imageUrl = await uploadImageFile(selectedArticle.id) || imageUrl;
       const articleData = {
         ...formData,
+        image: imageUrl,
         tags: formData.tags ? formData.tags.split(',').map(tag => tag.trim()) : [],
         updatedAt: new Date()
       };
-
       await updateDoc(doc(db, 'knowledgeArticles', selectedArticle.id), articleData);
-
+      setUploadingImage(false);
       setEditModalOpen(false);
       setSelectedArticle(null);
+      setImageFile(null);
+      setImagePreview('');
       loadArticles();
     } catch (error) {
       console.error('Error updating article:', error);
+      setUploadingImage(false);
       setError('เกิดข้อผิดพลาดในการแก้ไขบทความ');
     }
   };
@@ -234,8 +396,12 @@ export default function KnowledgeArticlesPage() {
       summary: article.summary,
       tags: article.tags ? article.tags.join(', ') : '',
       source: article.source || '',
-      relatedLocation: article.relatedLocation || ''
+      relatedLocation: article.relatedLocation || '',
+      image: article.image || '',
+      videoUrl: article.videoUrl || ''
     });
+    setImageFile(null);
+    setImagePreview(article.image || '');
     setEditModalOpen(true);
   };
 
@@ -248,117 +414,6 @@ export default function KnowledgeArticlesPage() {
     setSelectedArticle(article);
     setDeleteDialogOpen(true);
   };
-
-  const ArticleFormModal = ({ open, onClose, onSubmit, title }) => (
-    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
-      <DialogTitle>{title}</DialogTitle>
-      <DialogContent>
-        {error && (
-          <Alert severity="error" sx={{ mb: 2 }}>
-            {error}
-          </Alert>
-        )}
-        
-        <Grid container spacing={2} sx={{ mt: 1 }}>
-          <Grid item xs={12}>
-            <TextField
-              name="title"
-              label="ชื่อบทความ"
-              value={formData.title}
-              onChange={handleInputChange}
-              fullWidth
-              required
-            />
-          </Grid>
-          
-          <Grid item xs={12} sm={6}>
-            <FormControl fullWidth required>
-              <Select
-                name="category"
-                value={formData.category}
-                onChange={handleInputChange}
-                displayEmpty
-                renderValue={(val) => val || <Typography color="text.secondary">หมวดหมู่ *</Typography>}
-              >
-                {ARTICLE_CATEGORIES.map((category) => (
-                  <MenuItem key={category} value={category}>
-                    {category}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-          </Grid>
-          
-          <Grid item xs={12} sm={6}>
-            <TextField
-              name="relatedLocation"
-              label="สถานที่เกี่ยวข้อง"
-              value={formData.relatedLocation}
-              onChange={handleInputChange}
-              fullWidth
-              placeholder="เช่น นครพนม, อุบลราชธานี"
-            />
-          </Grid>
-          
-          <Grid item xs={12}>
-            <TextField
-              name="summary"
-              label="สรุปเนื้อหา"
-              value={formData.summary}
-              onChange={handleInputChange}
-              fullWidth
-              multiline
-              rows={2}
-              required
-              placeholder="สรุปสั้นๆ ของบทความ"
-            />
-          </Grid>
-          
-          <Grid item xs={12}>
-            <TextField
-              name="content"
-              label="เนื้อหาบทความ"
-              value={formData.content}
-              onChange={handleInputChange}
-              fullWidth
-              multiline
-              rows={8}
-              required
-              placeholder="เนื้อหาบทความเกี่ยวกับประเพณี วัฒนธรรม หรือแหล่งเรียนรู้ที่เกี่ยวข้องกับแม่น้ำโขง"
-            />
-          </Grid>
-          
-          <Grid item xs={12}>
-            <TextField
-              name="tags"
-              label="แท็ก"
-              value={formData.tags}
-              onChange={handleInputChange}
-              fullWidth
-              placeholder="แยกด้วยเครื่องหมายจุลภาค เช่น แม่น้ำโขง, ประเพณี, วัฒนธรรม"
-            />
-          </Grid>
-          
-          <Grid item xs={12}>
-            <TextField
-              name="source"
-              label="แหล่งอ้างอิง"
-              value={formData.source}
-              onChange={handleInputChange}
-              fullWidth
-              placeholder="แหล่งที่มาของข้อมูล หรือผู้ให้ข้อมูล"
-            />
-          </Grid>
-        </Grid>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>ยกเลิก</Button>
-        <Button onClick={onSubmit} variant="contained">
-          {title.includes('เพิ่ม') ? 'เพิ่มบทความ' : 'บันทึกการแก้ไข'}
-        </Button>
-      </DialogActions>
-    </Dialog>
-  );
 
   if (loading) {
     return (
@@ -563,11 +618,21 @@ export default function KnowledgeArticlesPage() {
               summary: '',
               tags: '',
               source: '',
-              relatedLocation: ''
+              relatedLocation: '',
+              image: '',
+              videoUrl: ''
             });
+            setImageFile(null);
+            setImagePreview('');
           }}
           onSubmit={handleAddArticle}
           title="เพิ่มบทความใหม่"
+          formData={formData}
+          onChange={handleInputChange}
+          error={error}
+          imagePreview={imagePreview}
+          onImageChange={handleImageFileChange}
+          uploadingImage={uploadingImage}
         />
 
         {/* Edit Article Modal */}
@@ -577,9 +642,17 @@ export default function KnowledgeArticlesPage() {
             setEditModalOpen(false);
             setError('');
             setSelectedArticle(null);
+            setImageFile(null);
+            setImagePreview('');
           }}
           onSubmit={handleEditArticle}
           title="แก้ไขบทความ"
+          formData={formData}
+          onChange={handleInputChange}
+          error={error}
+          imagePreview={imagePreview}
+          onImageChange={handleImageFileChange}
+          uploadingImage={uploadingImage}
         />
 
         {/* View Article Modal */}
@@ -593,6 +666,15 @@ export default function KnowledgeArticlesPage() {
           <DialogContent>
             {selectedArticle && (
               <Box>
+                {selectedArticle.image && (
+                  <Box
+                    component="img"
+                    src={selectedArticle.image}
+                    alt={selectedArticle.title}
+                    sx={{ width: '100%', maxHeight: 400, objectFit: 'contain', borderRadius: 2, mb: 3, boxShadow: 2, bgcolor: '#000' }}
+                    onError={(e) => { e.target.style.display = 'none'; }}
+                  />
+                )}
                 <Grid container spacing={2} mb={3}>
                   <Grid item xs={6}>
                     <Typography variant="body2" color="text.secondary">หมวดหมู่:</Typography>
@@ -643,6 +725,22 @@ export default function KnowledgeArticlesPage() {
                     <Typography variant="body2" color="text.secondary">
                       {selectedArticle.source}
                     </Typography>
+                  </>
+                )}
+
+                {selectedArticle.videoUrl && getYouTubeEmbedUrl(selectedArticle.videoUrl) && (
+                  <>
+                    <Typography variant="h6" gutterBottom sx={{ mt: 2 }}>วีดีโอ</Typography>
+                    <Box sx={{ position: 'relative', paddingTop: '56.25%', borderRadius: 2, overflow: 'hidden' }}>
+                      <Box
+                        component="iframe"
+                        src={getYouTubeEmbedUrl(selectedArticle.videoUrl)}
+                        title="video"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                        sx={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', border: 0 }}
+                      />
+                    </Box>
                   </>
                 )}
               </Box>
