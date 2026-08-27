@@ -80,6 +80,19 @@ npm run deploy
 firebase deploy --only hosting
 ```
 
+### 6. Deploy Firestore + Storage rules (แยกจาก hosting เสมอ)
+
+⚠️ **`npm run deploy`/`firebase deploy --only hosting` ไม่ deploy `firestore.rules`/`storage.rules`
+ให้เลย** — ถ้าแก้ไฟล์ rules ต้อง deploy แยกด้วยคำสั่งนี้ทุกครั้ง มิฉะนั้น production จะยังใช้ rules
+เวอร์ชันเก่าทั้งที่ repo มีเวอร์ชันใหม่แล้ว (เคยเกิดขึ้นจริงมาแล้ว — ดู
+`docs/audit/PROJECT_CLOSEOUT_REPORT.md` ส่วน D):
+
+```bash
+firebase deploy --only firestore:rules,storage
+```
+
+รันคำสั่งนี้ทุกครั้งหลัง merge PR ที่แก้ `firestore.rules` หรือ `storage.rules` เข้า `main` — deploy ซ้ำแม้ไม่มีอะไรเปลี่ยนก็ไม่มีผลเสีย
+
 ---
 
 ## 🔧 การตั้งค่าไฟล์สำคัญ

@@ -4,18 +4,17 @@ A comprehensive fish tracking and monitoring system for the Mekong River, built 
 
 ## Features
 
-- **User Authentication** - Role-based access control (Admin/Regular User)
+- **User Authentication** - Role-based access control (Admin/Researcher/Government/Community Manager/Fisher/Member)
 - **Fishing Records Management** - Complete CRUD operations for fishing data
 - **Fish Species Database** - Import and manage fish species information
 - **Interactive Maps** - Google Maps integration for fishing spots and analysis
 - **Water Level Monitoring** - Real-time data from Mekong and RID stations
 - **Water Quality Tracking** - Monitor water quality metrics
-- **Knowledge Base** - Fishing wisdom and educational articles
+- **Knowledge Base** - Fishing wisdom and educational articles (admin-managed + public-facing pages)
 - **Analytics Dashboard** - Charts and statistics with Recharts
 - **Landing Page** - Public-facing page with real-time statistics
 - **REST API** - Public + protected endpoints ([API Reference](./docs/API.md))
 - **AI Chat (RAG)** - ถาม-ตอบข้อมูลการประมงผ่าน Gemini AI
-- **ENSO Forecast** - พยากรณ์ความหลากหลายชีวภาพจาก ONI Index (NOAA)
 
 ## 📚 Documentation
 
@@ -71,14 +70,9 @@ npm run dev
 
 ### Creating an Admin User
 
-Run the admin setup script:
-```bash
-node src/lib/seed-admin.js
-```
+Sign up at `/register` (or `/login` → "สมัครสมาชิก") using the email `admin@mekong.com`. On first sign-in, `AuthContext.js` automatically grants that specific email the `admin` role; every other new signup starts as `member` with no dashboard access until an existing admin changes their role from the Users page.
 
-This will create an admin user with credentials:
-- Email: admin@example.com
-- Password: Admin123!
+Note: `src/lib/seed-admin.js` is legacy/unused — it writes to the `webUsers` collection, which nothing in the app reads (auth reads roles from `users`). Do not rely on it.
 
 ## Project Structure
 

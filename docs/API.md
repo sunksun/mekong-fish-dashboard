@@ -14,7 +14,6 @@
 - [CORS](#cors)
 - [Data & Reporting APIs (Public)](#-data--reporting-apis-public)
 - [Water Level APIs (Public)](#-water-level-apis-public)
-- [Climate APIs (Public)](#-climate-apis-public)
 - [Fishing Records API (Public read)](#-fishing-records-api-public-read)
 - [Fishing Spots API](#-fishing-spots-api)
 - [User & Admin APIs (Protected)](#-user--admin-apis-protected)
@@ -65,8 +64,8 @@ X-RateLimit-Reset: <unix-timestamp>
 ## CORS
 
 Public GET endpoints รองรับ CORS จากทุก origin (`*`):
-- `/api/water-levels`, `/api/reports/biodiversity`, `/api/reports/enso-forecast`
-- `/api/climate/oni`, `/api/fish-distribution`, `/api/fishing-spots`
+- `/api/water-levels`, `/api/reports/biodiversity`
+- `/api/fish-distribution`, `/api/fishing-spots`
 - `/api/fish-prices`
 
 Protected endpoints ไม่รองรับ CORS (same-origin เท่านั้น)
@@ -101,41 +100,6 @@ Protected endpoints ไม่รองรับ CORS (same-origin เท่า�
       ]
     }
   ]
-}
-```
-
----
-
-### `GET /api/reports/enso-forecast`
-โมเดล Multiple Linear Regression พยากรณ์ความหลากหลายภายใต้สถานการณ์ ENSO
-
-**Query params:**
-| Param | Type | Default | คำอธิบาย |
-|---|---|---|---|
-| `oniLag` | 0-12 | 3 | หน่วงเวลา ONI (เดือน) |
-
-**Response:**
-```json
-{
-  "success": true,
-  "oni": {
-    "latest": { "ym": "2026-05", "oni": 0.42 },
-    "available": true
-  },
-  "history": [ /* training data */ ],
-  "models": {
-    "H": { "coef": [...], "r2": 0.68, "residualSE": 0.12, "n": 24 },
-    "D": { ... },
-    "S": { ... }
-  },
-  "meta": {
-    "oniLagMonths": 3,
-    "nTrain": 24,
-    "dataTier": {
-      "level": "reliable",
-      "label": "ผลน่าเชื่อถือ (Reliable)"
-    }
-  }
 }
 ```
 
@@ -243,37 +207,6 @@ Protected endpoints ไม่รองรับ CORS (same-origin เท่า�
 ข้อมูลจากกรมชลประทาน สถานี Kh.97
 
 **Response:** โครงสร้างคล้าย `/api/mekong-water-level`
-
----
-
-## 🌎 Climate APIs (Public)
-
-### `GET /api/climate/oni`
-ดัชนี ONI (Oceanic Niño Index) จาก NOAA CPC
-
-**Response:**
-```json
-{
-  "success": true,
-  "data": [
-    { "ym": "2026-05", "oni": 0.42 },
-    { "ym": "2026-04", "oni": 0.35 }
-  ],
-  "latest": { "ym": "2026-05", "oni": 0.42 },
-  "source": "NOAA CPC ONI",
-  "fetchedAt": "2026-07-02T10:00:00Z"
-}
-```
-
-⏱️ Cache: 1 วัน · ⚠️ Rate limit 60/นาที
-
-**ENSO categorization:**
-- `oni >= 2.0` → Super El Niño
-- `oni >= 1.5` → El Niño กำลังแรง
-- `oni >= 0.5` → El Niño
-- `-0.5 < oni < 0.5` → Neutral
-- `oni <= -0.5` → La Niña
-- `oni <= -1.5` → La Niña กำลังแรง
 
 ---
 
