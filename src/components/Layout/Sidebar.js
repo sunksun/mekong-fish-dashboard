@@ -205,18 +205,6 @@ const menuItems = [
         icon: Science,
         path: '/water-quality/data',
         roles: [USER_ROLES.ADMIN, USER_ROLES.RESEARCHER, USER_ROLES.GOVERNMENT]
-      },
-      {
-        title: 'วิเคราะห์แนวโน้ม',
-        icon: Timeline,
-        path: '/water-quality/trends',
-        roles: [USER_ROLES.ADMIN, USER_ROLES.RESEARCHER]
-      },
-      {
-        title: 'จุดตรวจวัด',
-        icon: LocationOn,
-        path: '/water-quality/stations',
-        roles: [USER_ROLES.ADMIN, USER_ROLES.RESEARCHER, USER_ROLES.GOVERNMENT]
       }
     ]
   },

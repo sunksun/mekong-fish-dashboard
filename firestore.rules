@@ -125,12 +125,6 @@ service cloud.firestore {
       allow write: if isAdminOrResearcher();
     }
 
-    // Water stations collection — Web Dashboard
-    match /waterStations/{stationId} {
-      allow read: if isSignedIn();
-      allow write: if isAdminOrResearcher();
-    }
-
     // Knowledge articles collection — Web Dashboard
     match /knowledgeArticles/{articleId} {
       allow read: if true;
