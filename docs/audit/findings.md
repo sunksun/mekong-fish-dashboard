@@ -9,6 +9,32 @@
 
 ---
 
+## ⭐ Re-verification pass — ปิดโครงการ (2026-08-27)
+
+ไล่ตรวจ finding ทั้ง 25 ข้อ (+ #26) กับโค้ด**ปัจจุบัน**จริง (ไม่เชื่อสถานะเดิมในตารางด้านล่างเฉยๆ เพราะมีการแก้เพิ่มหลังบันทึกครั้งแรกมาก — โดยเฉพาะ commit ชุด "fix(4825905): ..." และ Stage 1 firestore.rules hardening 2026-08-21) รายละเอียดแต่ละข้ออยู่ในตารางเดิมด้านล่าง (คอลัมน์ "อัปเดต 2026-08-27" เพิ่มใหม่) สรุปภาพรวม:
+
+| Verdict | จำนวน | ข้อ |
+|---|---|---|
+| **ปิดแล้ว (fixed)** | 10 | #1, #4, #9(บางส่วน — ดูหมายเหตุ), #10, #14(fixed รอบนี้), #17, #21, #22, #23(บางส่วน — ดูหมายเหตุ), #25 |
+| **known-limitation** (ตั้งใจไม่แก้ตอนนี้ ผูกกับ mobile app/ต้องถามเจ้าของระบบ) | 10 | #6, #7, #8, #9(read ยังเปิด), #11, #12, #13, #15, #18, #20 |
+| **accepted risk** (severity ต่ำ ไม่คุ้มแก้ก่อนปิด) | 3 | #5, #16, #26 |
+| **dead code — ต้องถามเจ้าของระบบก่อนลบ** | 1 | #19 |
+| **ปิดแล้วจากรอบก่อน ยืนยันซ้ำ** | 1 | #24 (ยังเป็น UX gap ไม่ใช่ security hole — ไม่แก้ตามเดิม) |
+
+**Critical/Security items (#4, #9, #10, #21, #23, #24) — สรุปสถานะละเอียด:**
+- **#4** ปิดแล้ว — `POST /api/fishing-spots` ถูกลบทั้ง handler (เหลือแค่ `GET`/`OPTIONS`) เหมือน #22 อธิบายไว้ ไม่มี auth-guard gap เหลืออยู่เพราะไม่มี route ให้เรียกแล้ว
+- **#9** ปิดบางส่วน — `users.update` ล็อกแล้ว (`role` เปลี่ยนไม่ได้ผ่าน client, firestore.rules:63) `fishingRecords`/`waterQuality`/`fish_species`.update ล็อกเป็น `isAdminOrResearcher()` แล้ว (Stage 1, 2026-08-21) **แต่ read ยังเปิด `if true` ทุก collection โดยตั้งใจ** (mobile app ยังไม่มี Firebase Auth — บันทึกไว้ใน `firestore.rules.stage2` รอ mobile ทำ auth ก่อนปิด read ได้) — **นี่คือ known-limitation ที่ตั้งใจ ไม่ใช่ finding ที่ยังไม่ได้แก้**
+- **#10** ปิดแล้ว — API routes ที่ #10 พูดถึง (payments, fishing-records/[id]) ย้ายไป Admin SDK หมดแล้ว (`adminDb` ใน `payments/route.js`, `fishing-records/[id]/route.js:83,220,294`)
+- **#21** ปิดแล้ว — `news/generate/route.js` ย้ายจาก client SDK (`db`) ไป Admin SDK (`adminDb`) แล้ว บรรทัด `2,31` — `permission-denied` ที่เคยพังจะไม่เกิดอีก
+- **#23** ปิดบางส่วน — `fishing-records/[id]/route.js` ทุก write path (PUT/PATCH/DELETE) ย้ายไป `adminDb` แล้ว (บรรทัด 83,220,294) `fish_species` ปิดตั้งแต่รอบก่อน **`chatLogs`/`site-visitors` ยังใช้ client SDK โดยตั้งใจ** (`chatLogs` create ยังเปิด `if true` เพราะ `/api/chat` มี sign-in gate แล้วที่ชั้น app; `site-visitors` เป็น public counter ตั้งใจเปิด — ดู #25) — ไม่ใช่ gap ที่ต้องแก้เพิ่ม
+- **#24** ยังเปิด (ตั้งใจไม่แก้) — ยังไม่มีหน้า `(dashboard)/**` ใช้ `ProtectedRoute` เลยสักหน้า เป็น UX gap (เห็น UI ก่อนโดน rules ปฏิเสธตอนเขียนจริง) ไม่ใช่ data leak เพราะ Firestore rules เป็นชั้นความปลอดภัยจริงอยู่แล้ว — ถือเป็นงานแยกที่ไม่ได้ทำรอบปิดนี้ (scope กว้างกว่า fish-species เดิม)
+
+**Deploy-status ที่กระทบข้อ #9 โดยตรง:** `firestore.rules` เวอร์ชัน Stage 1 (มีการล็อก #1/#9) **เพิ่ง deploy จริงในรอบปิดโครงการนี้ (2026-08-27)** — ก่อนหน้านี้ยังไม่เคย deploy แม้จะ merge เข้า `main` แล้ว (ดู `docs/audit/PROJECT_CLOSEOUT_REPORT.md` หัวข้อ D) แปลว่า production **เพิ่งได้รับการแก้ #1/#9 จริงวันนี้** ไม่ใช่ตั้งแต่ commit ถูก merge
+
+รายละเอียดที่เหลือ (findings #5–8, #11–13, #15–16, #18, #20, #26) ดูสรุปในตารางเดิมด้านล่าง + `docs/audit/PROJECT_CLOSEOUT_REPORT.md`
+
+---
+
 ## ตารางสรุป (Critical → Low)
 
 | # | ความรุนแรง | INV/ประเภท | ไฟล์:บรรทัด | อาการที่ผู้ใช้จะเจอ | สาเหตุ | แนวทางแก้ (ย่อ) |
