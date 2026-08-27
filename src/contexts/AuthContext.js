@@ -59,14 +59,6 @@ export const AuthProvider = ({ children }) => {
           // พร้อม retry — กัน race กับ setDoc ที่เพิ่งเขียนจาก createUser()/login()
           const userDoc = await getUserDocWithRetry(user.uid);
 
-          // TEMP DIAGNOSTIC LOGGING (เพิ่มเมื่อ 2026-07-19 เพื่อสืบสวน signup
-          // redirect race ที่เกิดเฉพาะบน production — เอาออกได้หลังไม่พบปัญหาซ้ำ
-          // สัก 1-2 สัปดาห์ ดู memory/finding เกี่ยวกับ login race condition)
-          console.warn(
-            `[auth-diag] ${new Date().toISOString()} onAuthStateChanged uid=${user.uid} ` +
-            `branch=${userDoc.exists() ? (userDoc.data()?.role ? 'has-doc-has-role' : 'has-doc-no-role') : 'no-doc'}`
-          );
-
           if (userDoc.exists()) {
             const userData = userDoc.data();
 
@@ -90,7 +82,6 @@ export const AuthProvider = ({ children }) => {
           } else if (signupInFlight) {
             // createUser() กำลังจัดการ setDoc/retry/rollback ของ user นี้อยู่
             // อย่า self-provision แทรกกลางคัน — ปล่อยให้ createUser() ตัดสินใจ
-            console.warn(`[auth-diag] no-doc but signupInFlight=true → skip self-provision uid=${user.uid}`);
           } else {
             console.log('No user profile found, creating default profile');
             // ถ้าไม่มีข้อมูล profile ให้สร้างใหม่
@@ -168,6 +159,15 @@ export const AuthProvider = ({ children }) => {
             };
             setUser(result.user);
             setUserProfile(profile);
+          } else {
+            // มี profile แต่ไม่มี role — ปฏิเสธการเข้าถึง (สอดคล้องกับ
+            // onAuthStateChanged listener ด้านบน) โยน error ที่สื่อความหมาย
+            // แทนการปล่อยให้ profile เป็น null เงียบ ๆ แล้ว redirect ไป /dashboard
+            const pendingErr = new Error(
+              'บัญชีของคุณยังไม่ได้รับการอนุมัติสิทธิ์ใช้งาน กรุณาติดต่อผู้ดูแลระบบ'
+            );
+            pendingErr.code = 'auth/pending-approval';
+            throw pendingErr;
           }
         }
       }
