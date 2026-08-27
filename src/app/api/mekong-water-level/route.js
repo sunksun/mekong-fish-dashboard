@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import * as cheerio from 'cheerio';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
+import { logger } from '@/lib/logger';
 
 // Enable caching with revalidation every 10 minutes (600 seconds)
 // Water level data changes slowly, so 10 minutes is reasonable
@@ -18,7 +19,7 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const station = searchParams.get('station') || 'Chiang Khan';
 
-    console.log('🌊 Scraping water level data for station:', station);
+    logger.debug('🌊 Scraping water level data for station:', station);
 
     // Try to scrape real data from MRC
     const scrapedData = await scrapeChiangKhanData();
@@ -34,7 +35,7 @@ export async function GET(request) {
       });
     } else {
       // Fallback to mock data if scraping fails
-      console.log('⚠️ Scraping failed, using fallback data');
+      logger.warn('⚠️ Scraping failed, using fallback data');
       const mockData = generateMockWaterLevelData(station);
 
       return NextResponse.json({
@@ -68,7 +69,7 @@ async function scrapeChiangKhanData() {
   const url = 'https://ffw.mrcmekong.org/stations.php?StCode=CKH&StName=Chiang%20Khan';
 
   try {
-    console.log('🔍 Fetching from:', url);
+    logger.debug('🔍 Fetching from:', url);
 
     const res = await fetch(url, {
       cache: 'no-store',
@@ -101,8 +102,8 @@ async function scrapeChiangKhanData() {
       }
     });
 
-    console.log('📊 Current level text:', currentLevelText);
-    console.log('📊 Extracted water level:', waterLevel);
+    logger.debug('📊 Current level text:', currentLevelText);
+    logger.debug('📊 Extracted water level:', waterLevel);
 
     // Extract forecast/observation table
     const tableData = [];
@@ -136,7 +137,7 @@ async function scrapeChiangKhanData() {
       const data = convertScrapedDataToFormat(waterLevel, currentLevelText, tableData);
       return { success: true, data };
     } else {
-      console.log('⚠️ Could not extract water level from page');
+      logger.warn('⚠️ Could not extract water level from page');
       return { success: false };
     }
 
@@ -414,7 +415,7 @@ export async function POST(request) {
       );
     }
 
-    console.log('📝 Updating water level data:', { station, waterLevelStatus, flowThresholdStatus });
+    logger.debug('📝 Updating water level data:', { station, waterLevelStatus, flowThresholdStatus });
 
     // Here you could save to your database
     // const db = getFirestore();

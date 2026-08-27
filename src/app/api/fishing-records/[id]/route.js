@@ -9,6 +9,7 @@ import { requireAuth, requireAdminOrResearcher } from '@/lib/api-auth';
 // การตรวจสิทธิ์ผู้เรียกทำไปแล้วที่ requireAdminOrResearcher() ต้นแต่ละ handler
 import { doc, getDoc } from 'firebase/firestore';
 import { ref, deleteObject } from 'firebase/storage';
+import { logger } from '@/lib/logger';
 
 const Timestamp = admin.firestore.Timestamp;
 
@@ -334,7 +335,7 @@ export async function DELETE(request, { params }) {
                 const imageRef = ref(storage, storagePath);
                 await deleteObject(imageRef);
                 deletedImages.push(storagePath);
-                console.log('✓ Deleted image:', storagePath);
+                logger.debug('✓ Deleted image:', storagePath);
               }
             }
           } catch (imageError) {

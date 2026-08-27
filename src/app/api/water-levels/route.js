@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { withCors, corsPreflightResponse } from '@/lib/cors';
+import { logger } from '@/lib/logger';
 
 export async function OPTIONS() {
   return corsPreflightResponse();
@@ -110,22 +111,18 @@ export async function GET(request) {
     const yearParam = new URL(request.url).searchParams.get('year');
     const year = yearParam && /^\d{4}$/.test(yearParam) ? yearParam : null;
 
-    console.log(`API: Fetching water levels...${year ? ` (year=${year})` : ''}`);
-
     const records = year
       ? await fetchWaterLevelsByYear(year)
       : await fetchWaterLevels(30);
 
     if (records.length === 0) {
-      console.log('API: No water level data found');
+      logger.warn('API: No water level data found');
       return withCors(NextResponse.json({
         success: true,
         data: [],
         message: 'No water level data available'
       }));
     }
-
-    console.log(`API: Found ${records.length} water level records`);
 
     return withCors(NextResponse.json({
       success: true,

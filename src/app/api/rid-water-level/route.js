@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import * as cheerio from 'cheerio';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
+import { logger } from '@/lib/logger';
 
 // Force dynamic rendering because this route uses request.url
 export const dynamic = 'force-dynamic';
@@ -21,7 +22,7 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const station = searchParams.get('station') || 'Kh.97';
 
-    console.log('🌊 Scraping RID water level data for station:', station);
+    logger.debug('🌊 Scraping RID water level data for station:', station);
 
     // Scrape data from RID website
     const scrapedData = await scrapeRIDData(station);
@@ -67,7 +68,7 @@ async function scrapeRIDData(stationCode) {
   const url = 'https://rid5.net/water/riverpic.php';
 
   try {
-    console.log('🔍 Fetching from RID:', url);
+    logger.debug('🔍 Fetching from RID:', url);
 
     const res = await fetch(url, {
       cache: 'no-store',
@@ -109,7 +110,7 @@ async function scrapeRIDData(stationCode) {
             date: date
           };
 
-          console.log('✅ Found station data:', stationData);
+          logger.debug('✅ Found station data:', stationData);
           return false; // break the loop
         }
       }
@@ -137,7 +138,7 @@ async function scrapeRIDData(stationCode) {
               date: new Date().toLocaleDateString('th-TH')
             };
 
-            console.log('✅ Found station data from div:', stationData);
+            logger.debug('✅ Found station data from div:', stationData);
             return false;
           }
         }
@@ -146,7 +147,7 @@ async function scrapeRIDData(stationCode) {
 
     // ถ้าไม่พบข้อมูล ใช้ข้อมูลที่ระบุไว้
     if (!stationData || stationData.currentLevel === null) {
-      console.log('⚠️ Using provided station Kh.97 data');
+      logger.warn('⚠️ Using provided station Kh.97 data');
       stationData = {
         stationCode: 'Kh.97',
         stationName: 'Kh.97 เชียงคาน เลย',
@@ -163,7 +164,7 @@ async function scrapeRIDData(stationCode) {
 
   } catch (error) {
     console.error('❌ RID scraping error:', error.message);
-    console.log('⚠️ Using fallback data for Kh.97');
+    logger.warn('⚠️ Using fallback data for Kh.97');
 
     // Fallback: ใช้ข้อมูลที่ระบุไว้
     const stationData = {

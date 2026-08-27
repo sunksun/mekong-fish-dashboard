@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { adminDb, admin } from '@/lib/firebase-admin';
 import { requireAuth, requireAdminOrResearcher } from '@/lib/api-auth';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
+import { logger } from '@/lib/logger';
 
 const Timestamp = admin.firestore.Timestamp;
 
@@ -82,7 +83,7 @@ export async function POST(request) {
   }
   try {
     const body = await request.json();
-    console.log('🔷 API received payment request:', body);
+    logger.debug('🔷 API received payment request:', body);
 
     const {
       userId,
@@ -112,7 +113,7 @@ export async function POST(request) {
     }
 
     // Check for duplicate payment (same fisher + same period)
-    console.log(`🔍 Checking for existing payment: userId=${userId}, period=${period}`);
+    logger.debug(`🔍 Checking for existing payment: userId=${userId}, period=${period}`);
     const existingPayments = await adminDb
       .collection('payments')
       .where('userId', '==', userId)
@@ -132,7 +133,6 @@ export async function POST(request) {
         { status: 400 }
       );
     }
-    console.log('✅ No duplicate payment found');
 
     // Create payment document
     const paymentData = {
@@ -162,7 +162,7 @@ export async function POST(request) {
     const paymentId = paymentRef.id;
     const paymentDateTimestamp = paidDate ? Timestamp.fromDate(new Date(paidDate)) : Timestamp.now();
 
-    console.log('💾 Creating payment + updating records atomically...', paymentData);
+    logger.debug('💾 Creating payment + updating records atomically...', paymentData);
     await adminDb.runTransaction(async (tx) => {
       // Read all record docs first (transaction requires all reads before writes)
       const recordRefs = recordIds.map(recordId => adminDb.collection('fishingRecords').doc(recordId));
@@ -190,7 +190,7 @@ export async function POST(request) {
         });
       });
     });
-    console.log('✅ Payment created and fishing records updated atomically:', paymentId);
+    logger.debug('✅ Payment created and fishing records updated atomically:', paymentId);
 
     return NextResponse.json({
       success: true,
