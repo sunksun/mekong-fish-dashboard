@@ -487,39 +487,37 @@ export default function SpatialAnalysisPage() {
         </Box>
 
         {/* ── Section 4: Seasonal Wisdom Chart ── */}
-        <Grid container spacing={2}>
-          <Grid item xs={12}>
-            <Card>
-              <CardContent>
-                <Typography variant="h6" fontWeight={600} gutterBottom>
-                  ภูมิปัญญาตามฤดูกาล
-                </Typography>
-                {wisdomChartData.length === 0 ? (
-                  <Alert severity="info">ไม่พบข้อมูลภูมิปัญญา</Alert>
-                ) : (
-                  <ResponsiveContainer width="100%" height={300}>
-                    <BarChart data={wisdomChartData} layout="vertical">
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis type="number" tick={{ fontSize: 11 }} allowDecimals={false} />
-                      <YAxis dataKey="season" type="category" width={90} tick={{ fontSize: 11 }} />
-                      <Tooltip />
-                      <Legend />
-                      {wisdomCategories.map(cat => (
-                        <Bar
-                          key={cat}
-                          dataKey={cat}
-                          stackId="a"
-                          fill={CATEGORY_COLORS[cat] || '#9e9e9e'}
-                          name={cat}
-                        />
-                      ))}
-                    </BarChart>
-                  </ResponsiveContainer>
-                )}
-              </CardContent>
-            </Card>
-          </Grid>
-        </Grid>
+        <Box mb={3}>
+          <Card>
+            <CardContent>
+              <Typography variant="h6" fontWeight={600} gutterBottom>
+                ภูมิปัญญาตามฤดูกาล
+              </Typography>
+              {wisdomChartData.length === 0 ? (
+                <Alert severity="info">ไม่พบข้อมูลภูมิปัญญา</Alert>
+              ) : (
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={wisdomChartData} layout="vertical">
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis type="number" tick={{ fontSize: 11 }} allowDecimals={false} />
+                    <YAxis dataKey="season" type="category" width={90} tick={{ fontSize: 11 }} />
+                    <Tooltip />
+                    <Legend />
+                    {wisdomCategories.map(cat => (
+                      <Bar
+                        key={cat}
+                        dataKey={cat}
+                        stackId="a"
+                        fill={CATEGORY_COLORS[cat] || '#9e9e9e'}
+                        name={cat}
+                      />
+                    ))}
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </CardContent>
+          </Card>
+        </Box>
       </Box>
     </DashboardLayout>
   );
