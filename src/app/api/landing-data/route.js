@@ -45,6 +45,7 @@ export async function GET(request) {
       waterSnap,
       newsSnap,
       wisdomSnap,
+      knowledgeSnap,
       usersCountSnap,
     ] = await Promise.all([
       getDocs(collection(db, 'featuredFishPhotos')),
@@ -54,6 +55,7 @@ export async function GET(request) {
       getDocs(query(collection(db, 'waterLevels'), orderBy('date', 'desc'), orderBy('time', 'desc'), fbLimit(30))),
       getDocs(query(collection(db, 'newsArticles'), orderBy('publishedAt', 'desc'), fbLimit(10))),
       getDocs(query(collection(db, 'fishingWisdom'), orderBy('createdAt', 'desc'), fbLimit(3))),
+      getDocs(query(collection(db, 'knowledgeArticles'), orderBy('createdAt', 'desc'), fbLimit(3))),
       getCountFromServer(collection(db, 'users')),
     ]);
 
@@ -413,6 +415,23 @@ export async function GET(request) {
       }
     });
 
+    // ── Knowledge Articles ───────────────────────────────────
+    const knowledgeArticles = [];
+    knowledgeSnap.forEach(doc => {
+      const d = doc.data();
+      if (d.status && d.status !== 'published') return; // กันไว้เผื่ออนาคตมี draft
+      knowledgeArticles.push({
+        id: doc.id,
+        title: d.title || '',
+        summary: d.summary || '',
+        category: d.category || 'อื่นๆ',
+        tags: Array.isArray(d.tags) ? d.tags : [],
+        authorName: d.authorName || '',
+        image: d.image || null,
+        createdAt: d.createdAt?.toDate ? d.createdAt.toDate().toISOString() : null,
+      });
+    });
+
     return withCors(NextResponse.json({
       success: true,
       generatedAt: new Date().toISOString(),
@@ -436,6 +455,7 @@ export async function GET(request) {
       waterChart,
       newsArticles: newsArticles.slice(0, 3),
       wisdomItems: wisdomItems.slice(0, 3),
+      knowledgeArticles: knowledgeArticles.slice(0, 3),
       alerts,
     }));
   } catch (error) {

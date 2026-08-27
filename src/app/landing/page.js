@@ -138,6 +138,8 @@ export default function LandingPage() {
   const [loadingNews, setLoadingNews] = useState(true);
   const [wisdomItems, setWisdomItems] = useState([]);
   const [loadingWisdom, setLoadingWisdom] = useState(true);
+  const [knowledgeArticles, setKnowledgeArticles] = useState([]);
+  const [loadingKnowledgeArticles, setLoadingKnowledgeArticles] = useState(true);
   const [mounted, setMounted] = useState(false);
   const [heroPrices, setHeroPrices] = useState([]);
   const [heroPricesDate, setHeroPricesDate] = useState(null);
@@ -181,6 +183,7 @@ export default function LandingPage() {
         setLoadingGallery(true);
         setLoadingNews(true);
         setLoadingWisdom(true);
+        setLoadingKnowledgeArticles(true);
         const res = await fetch('/api/landing-data');
         const json = await res.json();
         if (cancelled) return;
@@ -220,6 +223,7 @@ export default function LandingPage() {
         setWaterLevelChartData(json.waterChart || []);
         setNewsArticles(json.newsArticles || []);
         setWisdomItems(json.wisdomItems || []);
+        setKnowledgeArticles(json.knowledgeArticles || []);
         setAlerts(json.alerts || []);
       } catch (error) {
         console.error('landing-data fetch failed:', error);
@@ -228,6 +232,7 @@ export default function LandingPage() {
           setLoadingGallery(false);
           setLoadingNews(false);
           setLoadingWisdom(false);
+          setLoadingKnowledgeArticles(false);
         }
       }
     };
@@ -1756,6 +1761,101 @@ export default function LandingPage() {
               sx={{ textTransform: 'none', borderRadius: 3, px: 4, borderColor: '#1565c0', color: '#1565c0' }}
             >
               ดูความรู้ท้องถิ่นทั้งหมด
+            </Button>
+          </Box>
+        </Container>
+      </Box>
+
+      {/* Knowledge Articles Section */}
+      <Box sx={{ bgcolor: '#ffffff', py: { xs: 6, md: 8 } }}>
+        <Container maxWidth="lg">
+          <Box textAlign="center" mb={6}>
+            <Typography variant="h4" fontWeight="bold" gutterBottom>
+              บทความความรู้ท้องถิ่น
+            </Typography>
+            <Typography variant="body1" color="text.secondary">
+              บทความเกี่ยวกับประเพณี วัฒนธรรม และแหล่งเรียนรู้ที่เกี่ยวข้องกับแม่น้ำโขง
+            </Typography>
+          </Box>
+
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: '1fr 1fr 1fr' }, gap: 3 }}>
+            {loadingKnowledgeArticles ? (
+              [...Array(3)].map((_, i) => (
+                <Card key={`knowledge-skeleton-${i}`} sx={{ height: 220, bgcolor: 'rgba(0,0,0,0.04)' }} />
+              ))
+            ) : knowledgeArticles.length === 0 ? (
+              <Box sx={{ gridColumn: '1/-1', textAlign: 'center', py: 4 }}>
+                <Typography color="text.secondary">ยังไม่มีบทความความรู้ท้องถิ่น</Typography>
+              </Box>
+            ) : (
+              knowledgeArticles.map(item => (
+                <Card key={item.id} sx={{
+                  height: '100%', display: 'flex', flexDirection: 'column',
+                  transition: 'transform 0.2s, box-shadow 0.2s',
+                  '&:hover': { transform: 'translateY(-8px)', boxShadow: 6, cursor: 'pointer' }
+                }}>
+                  {item.image && (
+                    <Box
+                      component="img"
+                      src={item.image}
+                      alt={item.title}
+                      sx={{ width: '100%', height: 160, objectFit: 'cover' }}
+                      onError={(e) => { e.target.style.display = 'none'; }}
+                    />
+                  )}
+                  <CardContent sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column', p: 2.5 }}>
+                    <Box sx={{ mb: 1.5, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                      <Chip label={item.category || 'อื่นๆ'} size="small" color="success" sx={{ fontSize: '0.7rem', height: 20 }} />
+                    </Box>
+                    <Typography variant="subtitle1" fontWeight="bold" gutterBottom sx={{ fontSize: '0.95rem', lineHeight: 1.4 }}>
+                      {item.title}
+                    </Typography>
+                    <Typography
+                      variant="body2"
+                      color="text.secondary"
+                      sx={{
+                        flexGrow: 1, overflow: 'hidden', textOverflow: 'ellipsis',
+                        display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical',
+                        fontSize: '0.85rem', lineHeight: 1.6
+                      }}
+                    >
+                      {item.summary}
+                    </Typography>
+                    {item.authorName && (
+                      <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1.5 }}>
+                        โดย: {item.authorName}
+                      </Typography>
+                    )}
+                    {item.createdAt && (
+                      <Typography variant="caption" color="text.secondary" display="block">
+                        {new Date(item.createdAt).toLocaleDateString('th-TH')}
+                      </Typography>
+                    )}
+                    <Box sx={{ mt: 1.5 }}>
+                      <Button
+                        size="small"
+                        endIcon={<ArrowForward />}
+                        onClick={() => router.push(`/articles/${item.id}`)}
+                        sx={{ textTransform: 'none', fontSize: '0.8rem', p: 0.5 }}
+                      >
+                        อ่านเพิ่มเติม
+                      </Button>
+                    </Box>
+                  </CardContent>
+                </Card>
+              ))
+            )}
+          </Box>
+
+          <Box textAlign="center" mt={5}>
+            <Button
+              variant="outlined"
+              size="large"
+              endIcon={<ArrowForward />}
+              onClick={() => router.push('/articles-list')}
+              sx={{ textTransform: 'none', borderRadius: 3, px: 4, borderColor: '#1565c0', color: '#1565c0' }}
+            >
+              ดูบทความทั้งหมด
             </Button>
           </Box>
         </Container>
