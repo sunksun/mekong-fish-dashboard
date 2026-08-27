@@ -25,6 +25,32 @@ import { useAuth } from '@/contexts/AuthContext';
 import { USER_ROLES } from '@/types';
 import Link from 'next/link';
 
+// แปลง Firebase Auth error code เป็นข้อความภาษาไทยที่สื่อสาเหตุจริง
+// (เดิมเคย catch ทุก error แล้วโชว์ "อีเมลหรือรหัสผ่านไม่ถูกต้อง" แบบเดียว
+// ทำให้แยกไม่ออกว่าเป็นรหัสผ่านผิดจริง หรือปัญหาอื่น เช่น เครือข่าย/บัญชีถูกระงับ/
+// API key ถูกบล็อกจาก referrer — err เต็ม ๆ ยัง log ไว้ใน console เพื่อ debug ต่อ)
+const mapLoginError = (err) => {
+  const code = err?.code || '';
+  switch (code) {
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'อีเมลหรือรหัสผ่านไม่ถูกต้อง';
+    case 'auth/invalid-email':
+      return 'รูปแบบอีเมลไม่ถูกต้อง';
+    case 'auth/user-disabled':
+      return 'บัญชีนี้ถูกระงับการใช้งาน กรุณาติดต่อผู้ดูแลระบบ';
+    case 'auth/too-many-requests':
+      return 'พยายามเข้าสู่ระบบผิดหลายครั้งเกินไป กรุณารอสักครู่แล้วลองใหม่';
+    case 'auth/network-request-failed':
+      return 'เชื่อมต่อเครือข่ายไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่';
+    case 'auth/pending-approval':
+      return err.message || 'บัญชีของคุณยังไม่ได้รับการอนุมัติสิทธิ์ใช้งาน กรุณาติดต่อผู้ดูแลระบบ';
+    default:
+      return 'เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง หากยังไม่ได้กรุณาติดต่อผู้ดูแลระบบ';
+  }
+};
+
 export default function LoginPage() {
   const [formData, setFormData] = useState({
     email: '',
@@ -55,7 +81,8 @@ export default function LoginPage() {
       // staff role ทั้งหมด (และเคส role ผิดปกติ/null) → /dashboard ให้ guard กรองต่อ
       router.push(profile?.role === USER_ROLES.MEMBER ? '/landing' : '/dashboard');
     } catch (err) {
-      setError('อีเมลหรือรหัสผ่านไม่ถูกต้อง');
+      console.error('[login] sign-in failed:', err?.code, err?.message, err?.customData?.serverResponse);
+      setError(mapLoginError(err));
     } finally {
       setLoading(false);
     }
