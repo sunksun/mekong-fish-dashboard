@@ -10,16 +10,14 @@ import {
   Box,
   CircularProgress,
   Alert,
-  Button,
   Select,
   MenuItem,
   FormControl
 } from '@mui/material';
 import {
   TrendingUp,
-  LocationOn,
-  ArrowForward,
-  HourglassEmpty
+  HourglassEmpty,
+  AttachMoney
 } from '@mui/icons-material';
 import {
   BarChart,
@@ -373,54 +371,13 @@ export default function DashboardPage() {
         {/* GIS Quick Access */}
         <Box mb={2}>
           <Typography variant="h6" gutterBottom sx={{ mb: 1.5 }}>
-            ระบบแผนที่ GIS
+            มูลค่าการจับปลา
           </Typography>
           <Grid container spacing={2}>
             <Grid item xs={12} sm={6} md={4}>
-              <Card 
-                sx={{ 
-                  cursor: 'pointer',
-                  transition: 'all 0.3s ease',
-                  '&:hover': {
-                    transform: 'translateY(-4px)',
-                    boxShadow: 3
-                  }
-                }}
+              <Box
                 onClick={() => router.push('/maps/fishing')}
-              >
-                <CardContent>
-                  <Box display="flex" alignItems="center" gap={2}>
-                    <Box
-                      sx={{
-                        backgroundColor: 'primary.light',
-                        borderRadius: '50%',
-                        p: 1.5,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                      }}
-                    >
-                      <LocationOn sx={{ color: 'primary.main', fontSize: 28 }} />
-                    </Box>
-                    <Box flex={1}>
-                      <Typography variant="h6" fontWeight="bold">
-                        แผนที่การจับปลา
-                      </Typography>
-                      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                        Heat Map จุดจับปลาและการวิเคราะห์เชิงพื้นที่
-                      </Typography>
-                      <Button size="small" variant="outlined" startIcon={<ArrowForward />}>
-                        ดูแผนที่
-                      </Button>
-                    </Box>
-                  </Box>
-                </CardContent>
-              </Card>
-            </Grid>
-            
-            <Grid item xs={12} sm={6} md={4}>
-              <Card 
-                sx={{ 
+                sx={{
                   cursor: 'pointer',
                   transition: 'all 0.3s ease',
                   '&:hover': {
@@ -428,38 +385,16 @@ export default function DashboardPage() {
                     boxShadow: 3
                   }
                 }}
-                onClick={() => router.push('/maps/analysis')}
               >
-                <CardContent>
-                  <Box display="flex" alignItems="center" gap={2}>
-                    <Box
-                      sx={{
-                        backgroundColor: 'secondary.light',
-                        borderRadius: '50%',
-                        p: 1.5,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                      }}
-                    >
-                      <TrendingUp sx={{ color: 'secondary.main', fontSize: 28 }} />
-                    </Box>
-                    <Box flex={1}>
-                      <Typography variant="h6" fontWeight="bold">
-                        วิเคราะห์เชิงพื้นที่
-                      </Typography>
-                      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                        การวิเคราะห์รูปแบบการจับปลาและแนวโน้ม
-                      </Typography>
-                      <Button size="small" variant="outlined" startIcon={<ArrowForward />}>
-                        วิเคราะห์
-                      </Button>
-                    </Box>
-                  </Box>
-                </CardContent>
-              </Card>
+                <StatCard
+                  title="มูลค่ารวมทั้งหมด"
+                  value={loading ? '-' : `${stats.totalValue.toLocaleString()} บาท`}
+                  icon={AttachMoney}
+                  color="success"
+                  loading={loading}
+                />
+              </Box>
             </Grid>
-            
           </Grid>
         </Box>
 
