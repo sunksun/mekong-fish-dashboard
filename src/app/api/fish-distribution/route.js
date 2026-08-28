@@ -72,7 +72,7 @@ export async function GET(request) {
             minLength: parseFloat(fish.minLength) || 0,
             maxLength: parseFloat(fish.maxLength) || 0,
             price: parseFloat(fish.price) || 0,
-            totalValue: (parseFloat(fish.price) || 0) * (parseInt(fish.count) || 0),
+            totalValue: (parseFloat(fish.price) || 0) * (parseFloat(fish.weight) || 0),
             photo: fish.photo || null,
 
             // ใช้พิกัดจริง + offset เล็กน้อยเพื่อแยกหมุด
@@ -89,6 +89,7 @@ export async function GET(request) {
             waterLevel: record.waterLevel || '',
             waterSource: record.waterSource || '',
             fishingGear: record.fishingGear?.name || '',
+            fishingGearDetails: record.fishingGear?.details || null,
 
             createdAt: record.createdAt?.toDate?.()?.toISOString() || record.createdAt
           };

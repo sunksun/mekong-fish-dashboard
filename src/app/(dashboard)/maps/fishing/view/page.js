@@ -518,6 +518,24 @@ export default function FishingMapViewPage() {
                     <Typography variant="body2" sx={{ mt: 0.5 }}>
                       {selectedFish.fishingGear}
                     </Typography>
+                    {selectedFish.fishingGearDetails && (
+                      <Typography variant="body2" color="text.secondary">
+                        {Object.entries(selectedFish.fishingGearDetails)
+                          .filter(([_, value]) => value)
+                          .map(([key, value]) => {
+                            const labels = {
+                              quantity: 'จำนวน',
+                              length: 'ความยาว',
+                              custom: 'รายละเอียด',
+                              meshSize: 'ขนาดตา',
+                              size: 'ขนาด',
+                              depth: 'ความลึก'
+                            };
+                            return `${labels[key] || key}: ${value}`;
+                          })
+                          .join(', ')}
+                      </Typography>
+                    )}
                   </Box>
                 )}
 
