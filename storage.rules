@@ -12,8 +12,8 @@ service firebase.storage {
     // Helper function to check if user is admin or researcher
     function isAdminOrResearcher() {
       return isSignedIn() &&
-             (get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
-              get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'researcher');
+             (firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+              firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'researcher');
     }
 
     // Helper function to check if file is an image
