@@ -38,6 +38,7 @@ import DashboardLayout from '@/components/Layout/DashboardLayout';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, where, Timestamp } from 'firebase/firestore';
 import { isExcludedOrPlaceholder, isVerified } from '@/lib/firestore-helpers';
+import { computeAvgIncomePerFisherBeforeCurrentMonth } from '@/lib/avg-income-per-fisher';
 
 // Stat Card Component
 const StatCard = ({ title, value, icon: Icon, iconType, color, loading = false }) => (
@@ -89,7 +90,8 @@ export default function DashboardPage() {
   const router = useRouter();
   const [stats, setStats] = useState({
     totalUsers: 0, totalCatch: 0, totalWeight: 0,
-    totalValue: 0, activeToday: 0, avgPerFisher: 0
+    totalValue: 0, activeToday: 0, avgPerFisher: 0,
+    avgIncomePerFisherBeforeCurrentMonth: 0
   });
   const [verificationStats, setVerificationStats] = useState({ pending: 0, verified: 0 });
   const [topSpecies, setTopSpecies] = useState([]);
@@ -187,13 +189,18 @@ export default function DashboardPage() {
         const activeFisherCount = activeFisherIds.size;
         const avgPerFisher = activeFisherCount > 0 ? totalWeight / activeFisherCount : 0;
 
+        // รายได้เฉลี่ยสะสมต่อชาวประมง ถึงสิ้นเดือนก่อนหน้า (ไม่รวมเดือนปัจจุบัน, Asia/Bangkok)
+        const allRecordsData = recordsSnap.docs.map(doc => doc.data());
+        const { avgIncomePerFisher } = computeAvgIncomePerFisherBeforeCurrentMonth(allRecordsData, now);
+
         setStats({
           totalUsers,
           totalCatch,
           totalWeight: parseFloat(totalWeight.toFixed(1)),
           totalValue: Math.round(totalValue),
           activeToday: todaySnap.size,
-          avgPerFisher: parseFloat(avgPerFisher.toFixed(1))
+          avgPerFisher: parseFloat(avgPerFisher.toFixed(1)),
+          avgIncomePerFisherBeforeCurrentMonth: avgIncomePerFisher
         });
 
         // ── Verification stats ───────────────────────────────────────────
@@ -394,6 +401,15 @@ export default function DashboardPage() {
                   loading={loading}
                 />
               </Box>
+            </Grid>
+            <Grid item xs={12} sm={6} md={4}>
+              <StatCard
+                title="รายได้เฉลี่ยต่อชาวประมง (ถึงเดือนก่อน, สะสม)"
+                value={loading ? '-' : `${stats.avgIncomePerFisherBeforeCurrentMonth.toLocaleString('th-TH', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} บาท`}
+                icon={AttachMoney}
+                color="primary"
+                loading={loading}
+              />
             </Grid>
           </Grid>
         </Box>
