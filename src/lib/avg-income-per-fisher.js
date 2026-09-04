@@ -1,6 +1,11 @@
 import { fishItemValue } from './fish-value.js';
 import { isVerified } from './firestore-helpers.js';
 
+const THAI_MONTHS_FULL = [
+  'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+  'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม',
+];
+
 /**
  * Bangkok (UTC+7) year-month key "YYYY-MM" for a Date, independent of the
  * server/browser's local timezone — avoids off-by-one-month errors near
@@ -21,6 +26,35 @@ export function bangkokYearMonth(date) {
 }
 
 /**
+ * เดือนก่อนหน้าเดือนปัจจุบัน (Asia/Bangkok) เป็น key "YYYY-MM"
+ * เช่น referenceDate อยู่ในเดือนมกราคม 2570 (Bangkok) → คืน "2569-12" ... แต่ค่าปีเป็น ค.ศ.
+ * ดังนั้นตัวอย่างจริง: อ้างอิงกันยายน 2026 → คืน "2026-08"; อ้างอิงมกราคม 2027 → คืน "2026-12"
+ *
+ * @param {Date} referenceDate
+ * @returns {string} "YYYY-MM"
+ */
+export function bangkokPreviousYearMonth(referenceDate = new Date()) {
+  const currentKey = bangkokYearMonth(referenceDate);
+  const [year, month] = currentKey.split('-').map(Number);
+  const prevMonthDate = new Date(Date.UTC(year, month - 1 - 1, 1)); // month is 1-indexed in the key
+  const prevYear = prevMonthDate.getUTCFullYear();
+  const prevMonth = String(prevMonthDate.getUTCMonth() + 1).padStart(2, '0');
+  return `${prevYear}-${prevMonth}`;
+}
+
+/**
+ * แปลง "YYYY-MM" (ค.ศ.) → ชื่อเดือนไทยเต็ม + ปี พ.ศ. เช่น "สิงหาคม 2569"
+ *
+ * @param {string} yearMonthKey "YYYY-MM"
+ * @returns {string}
+ */
+export function formatThaiYearMonthFull(yearMonthKey) {
+  const [year, month] = yearMonthKey.split('-').map(Number);
+  const monthName = THAI_MONTHS_FULL[month - 1] || '';
+  return `${monthName} ${year + 543}`;
+}
+
+/**
  * Extract a JS Date from a fishingRecords doc's date field, following the
  * fallback order catchDate || date || timestamp. Supports Firestore
  * Timestamp (.toDate()), JS Date, and anything Date() can parse.
@@ -37,19 +71,20 @@ export function extractRecordDate(record) {
 }
 
 /**
- * รายได้เฉลี่ยสะสมต่อชาวประมง ตั้งแต่ข้อมูลแรกจนถึงวันสุดท้ายของเดือนก่อนหน้า
- * (ไม่รวมเดือนปัจจุบัน) — คำนวณจาก fishingRecords ที่ verified แล้วเท่านั้น
+ * รายได้เฉลี่ยต่อชาวประมง เฉพาะข้อมูลของ "เดือนก่อนหน้าเดือนปัจจุบัน" เท่านั้น
+ * (ไม่สะสม ไม่รวมเดือนปัจจุบัน ไม่รวมเดือนที่เก่ากว่าเดือนก่อนหน้า) — คำนวณจาก
+ * fishingRecords ที่ verified แล้วเท่านั้น โดยขอบเขตเดือนอิง Asia/Bangkok
  *
  * รายได้ต่อรายการ = sum(fishItemValue(price, weight)) ของ fishList
- * ตัวหาร = จำนวนชาวประมงไม่ซ้ำ (fisherInfo.id || userId) ที่มีรายการเข้าเงื่อนไข
+ * ตัวหาร = จำนวนชาวประมงไม่ซ้ำ (fisherInfo.id || userId) ที่มีรายการเข้าเงื่อนไขในเดือนก่อนหน้า
  * รายการที่ระบุตัวชาวประมงไม่ได้จะไม่ถูกนำมารวมทั้งตัวเศษและตัวหาร
  *
  * @param {Array<object>} records fishingRecords docs (plain data, not snapshots)
  * @param {Date} referenceDate ใช้กำหนด "เดือนปัจจุบัน" (default: now)
- * @returns {{ totalIncome: number, fisherCount: number, avgIncomePerFisher: number }}
+ * @returns {{ totalIncome: number, fisherCount: number, avgIncomePerFisher: number, previousMonthKey: string }}
  */
-export function computeAvgIncomePerFisherBeforeCurrentMonth(records, referenceDate = new Date()) {
-  const currentMonthKey = bangkokYearMonth(referenceDate);
+export function computeAvgIncomePerFisherForPreviousMonth(records, referenceDate = new Date()) {
+  const previousMonthKey = bangkokPreviousYearMonth(referenceDate);
 
   let totalIncome = 0;
   const fisherIds = new Set();
@@ -61,7 +96,7 @@ export function computeAvgIncomePerFisherBeforeCurrentMonth(records, referenceDa
     if (!recDate) continue;
 
     const recMonthKey = bangkokYearMonth(recDate);
-    if (recMonthKey >= currentMonthKey) continue; // ตัดเดือนปัจจุบันและอนาคตออก
+    if (recMonthKey !== previousMonthKey) continue; // เฉพาะเดือนก่อนหน้าเท่านั้น
 
     const fisherId = record?.fisherInfo?.id || record?.userId;
     if (!fisherId) continue; // ระบุตัวไม่ได้ → ไม่นับทั้งตัวหารและรายได้
@@ -78,5 +113,5 @@ export function computeAvgIncomePerFisherBeforeCurrentMonth(records, referenceDa
   const fisherCount = fisherIds.size;
   const avgIncomePerFisher = fisherCount > 0 ? totalIncome / fisherCount : 0;
 
-  return { totalIncome, fisherCount, avgIncomePerFisher };
+  return { totalIncome, fisherCount, avgIncomePerFisher, previousMonthKey };
 }

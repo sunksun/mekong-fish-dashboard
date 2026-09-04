@@ -38,10 +38,10 @@ import DashboardLayout from '@/components/Layout/DashboardLayout';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, where, Timestamp } from 'firebase/firestore';
 import { isExcludedOrPlaceholder, isVerified } from '@/lib/firestore-helpers';
-import { computeAvgIncomePerFisherBeforeCurrentMonth } from '@/lib/avg-income-per-fisher';
+import { computeAvgIncomePerFisherForPreviousMonth, formatThaiYearMonthFull } from '@/lib/avg-income-per-fisher';
 
 // Stat Card Component
-const StatCard = ({ title, value, icon: Icon, iconType, color, loading = false }) => (
+const StatCard = ({ title, value, icon: Icon, iconType, color, loading = false, subtitle }) => (
   <Card>
     <CardContent>
       <Box display="flex" alignItems="center" gap={2}>
@@ -77,6 +77,11 @@ const StatCard = ({ title, value, icon: Icon, iconType, color, loading = false }
               {value}
             </Typography>
           )}
+          {!loading && subtitle && (
+            <Typography variant="caption" color="text.secondary">
+              {subtitle}
+            </Typography>
+          )}
         </Box>
       </Box>
     </CardContent>
@@ -91,8 +96,9 @@ export default function DashboardPage() {
   const [stats, setStats] = useState({
     totalUsers: 0, totalCatch: 0, totalWeight: 0,
     totalValue: 0, activeToday: 0, avgPerFisher: 0,
-    avgIncomePerFisherBeforeCurrentMonth: 0
+    avgIncomePerFisherPreviousMonth: 0
   });
+  const [avgIncomePreviousMonthLabel, setAvgIncomePreviousMonthLabel] = useState('');
   const [verificationStats, setVerificationStats] = useState({ pending: 0, verified: 0 });
   const [topSpecies, setTopSpecies] = useState([]);
   const [shrimpMonthly, setShrimpMonthly] = useState([]);
@@ -189,9 +195,10 @@ export default function DashboardPage() {
         const activeFisherCount = activeFisherIds.size;
         const avgPerFisher = activeFisherCount > 0 ? totalWeight / activeFisherCount : 0;
 
-        // รายได้เฉลี่ยสะสมต่อชาวประมง ถึงสิ้นเดือนก่อนหน้า (ไม่รวมเดือนปัจจุบัน, Asia/Bangkok)
+        // รายได้เฉลี่ยต่อชาวประมง เฉพาะเดือนก่อนหน้าเดือนปัจจุบัน (Asia/Bangkok)
         const allRecordsData = recordsSnap.docs.map(doc => doc.data());
-        const { avgIncomePerFisher } = computeAvgIncomePerFisherBeforeCurrentMonth(allRecordsData, now);
+        const { avgIncomePerFisher, previousMonthKey } = computeAvgIncomePerFisherForPreviousMonth(allRecordsData, now);
+        setAvgIncomePreviousMonthLabel(formatThaiYearMonthFull(previousMonthKey));
 
         setStats({
           totalUsers,
@@ -200,7 +207,7 @@ export default function DashboardPage() {
           totalValue: Math.round(totalValue),
           activeToday: todaySnap.size,
           avgPerFisher: parseFloat(avgPerFisher.toFixed(1)),
-          avgIncomePerFisherBeforeCurrentMonth: avgIncomePerFisher
+          avgIncomePerFisherPreviousMonth: avgIncomePerFisher
         });
 
         // ── Verification stats ───────────────────────────────────────────
@@ -404,11 +411,12 @@ export default function DashboardPage() {
             </Grid>
             <Grid item xs={12} sm={6} md={4}>
               <StatCard
-                title="รายได้เฉลี่ยต่อชาวประมง (ถึงเดือนก่อน, สะสม)"
-                value={loading ? '-' : `${stats.avgIncomePerFisherBeforeCurrentMonth.toLocaleString('th-TH', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} บาท`}
+                title="รายได้เฉลี่ยต่อชาวประมง"
+                value={loading ? '-' : `${stats.avgIncomePerFisherPreviousMonth.toLocaleString('th-TH', { maximumFractionDigits: 0 })} บาท`}
                 icon={AttachMoney}
                 color="primary"
                 loading={loading}
+                subtitle={avgIncomePreviousMonthLabel ? `ข้อมูลเดือน${avgIncomePreviousMonthLabel}` : ''}
               />
             </Grid>
           </Grid>
