@@ -72,6 +72,7 @@ import {
   ResponsiveContainer
 } from 'recharts';
 import ChatInterface from '@/components/ChatInterface';
+import { IUCN_BOOK_COUNTS, sortIucnSpeciesForDisplay, formatIucnStripCaption } from '@/lib/iucn-conservation';
 
 const REPORT_MENU_ITEMS = [
   { label: 'สรุปปลาตามจุดจับ', icon: LocationOn, path: '/public-reports/spots' },
@@ -201,10 +202,11 @@ export default function LandingPage() {
             latest: json.dateRange.latest ? new Date(json.dateRange.latest) : null,
           });
         }
-        setIucnCategories(prev => prev.map(cat => ({
-          ...cat,
-          count: json.iucn?.count?.[cat.code] || 0,
-        })));
+        // Database-derived counts feed the per-status strip header ("พบ x ชนิด"),
+        // NOT the summary cards above — those always show the book's fixed totals
+        // (IUCN_BOOK_COUNTS) regardless of what's currently in Firestore.
+        setIucnDatabaseCounts(json.iucn?.count || { CR: 0, EN: 0, VU: 0 });
+        setIucnPhotoCounts(json.iucn?.photoCount || { CR: 0, EN: 0, VU: 0 });
         setIucnSpeciesAll(json.iucn?.species || { CR: [], EN: [], VU: [] });
         setFishFamiliesData(json.fishFamilies || []);
         setFishGallery(json.fishGallery || []);
@@ -283,12 +285,19 @@ export default function LandingPage() {
     trackVisitor();
   }, []);
 
-  const [iucnCategories, setIucnCategories] = useState([
-    { code: 'CR', label: 'Critically Endangered', labelTh: 'ใกล้สูญพันธุ์อย่างยิ่ง', count: 0, color: '#d32f2f' },
-    { code: 'EN', label: 'Endangered', labelTh: 'ใกล้สูญพันธุ์', count: 0, color: '#f57c00' },
-    { code: 'VU', label: 'Vulnerable', labelTh: 'มีแนวโน้มใกล้สูญพันธุ์', count: 0, color: '#fbc02d' }
-  ]);
+  // Summary-card counts are the field guide's fixed totals — never derived
+  // from Firestore, so this is a plain constant, not state that the API
+  // response could overwrite.
+  const iucnCategories = [
+    { code: 'CR', label: 'Critically Endangered', labelTh: 'ใกล้สูญพันธุ์อย่างยิ่ง', count: IUCN_BOOK_COUNTS.CR, color: '#d32f2f' },
+    { code: 'EN', label: 'Endangered', labelTh: 'ใกล้สูญพันธุ์', count: IUCN_BOOK_COUNTS.EN, color: '#f57c00' },
+    { code: 'VU', label: 'Vulnerable', labelTh: 'มีแนวโน้มใกล้สูญพันธุ์', count: IUCN_BOOK_COUNTS.VU, color: '#fbc02d' }
+  ];
   const [iucnSpeciesAll, setIucnSpeciesAll] = useState({ CR: [], EN: [], VU: [] });
+  // Per-status header counts ("พบ x ชนิด - มีภาพ x ภาพ") — derived from
+  // Firebase, distinct from iucnCategories' fixed book counts above.
+  const [iucnDatabaseCounts, setIucnDatabaseCounts] = useState({ CR: 0, EN: 0, VU: 0 });
+  const [iucnPhotoCounts, setIucnPhotoCounts] = useState({ CR: 0, EN: 0, VU: 0 });
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -364,13 +373,16 @@ export default function LandingPage() {
   const iucnFishPhotoMap = Object.fromEntries(
     ['CR', 'EN', 'VU'].map(code => [
       code,
-      iucnSpeciesAll[code].map(s => ({
+      // Species with a real photo sort before placeholder-only species;
+      // within each group, sort by Thai name for a stable display order.
+      sortIucnSpeciesForDisplay(iucnSpeciesAll[code]).map(s => ({
         id: s.thai_name,
         thai_name: s.thai_name,
         scientific_name: s.scientific_name || '-',
         local_name: s.local_name || null,
         // image_url is resolved server-side: latest fishingRecords photo → catalog → icon
         imageUrl: s.image_url || null,
+        hasPhoto: Boolean(s.hasPhoto),
       }))
     ])
   );
@@ -1360,7 +1372,10 @@ export default function LandingPage() {
         <Container maxWidth="lg">
           <Box textAlign="center" mb={6}>
             <Typography variant="h4" fontWeight="bold" gutterBottom>
-              วงศ์ปลาที่ค้นพบ
+              วงศ์ปลาที่ค้นพบ จากทั้งหมด{' '}
+              <Box component="span" sx={{ color: 'primary.main', fontWeight: 700 }}>
+                61 วงศ์
+              </Box>
             </Typography>
             <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 700, mx: 'auto' }}>
               การจัดกลุ่มปลาตามวงศ์ เพื่อศึกษาความหลากหลายทางชีวภาพในแม่น้ำโขง
@@ -1476,7 +1491,13 @@ export default function LandingPage() {
           {iucnCategories.map(category => {
             const items = iucnFishPhotoMap[category.code];
             if (!items || items.length === 0) return null;
-            const withPhoto = items.filter(f => f.imageUrl).length;
+            // Both counts come from Firebase (species found + real photo URLs),
+            // NOT from items.length/imageUrl-truthiness — see iucnDatabaseCounts/
+            // iucnPhotoCounts, populated from /api/landing-data's iucn.count/photoCount.
+            const stripCaption = formatIucnStripCaption(
+              iucnDatabaseCounts[category.code] || 0,
+              iucnPhotoCounts[category.code] || 0
+            );
             return (
               <Box key={`strip-${category.code}`} sx={{ mt: 4 }}>
                 <Box display="flex" alignItems="center" gap={1} mb={1.5}>
@@ -1489,7 +1510,7 @@ export default function LandingPage() {
                     {category.labelTh}
                   </Typography>
                   <Typography variant="caption" color="text.disabled">
-                    ({items.length} ชนิด · มีภาพ {withPhoto} ชนิด)
+                    {stripCaption}
                   </Typography>
                 </Box>
                 <Box

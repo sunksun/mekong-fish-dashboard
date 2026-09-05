@@ -1,5 +1,6 @@
 import { db } from '@/lib/firebase';
 import { fishItemValue } from '@/lib/fish-value';
+import { matchesFishingRecordSearch } from '@/lib/fishing-record-search';
 import {
   collection,
   getDocs,
@@ -10,6 +11,8 @@ import {
   orderBy,
   Timestamp,
 } from 'firebase/firestore';
+
+export { matchesFishingRecordSearch };
 
 // Shared query + transform + client-side filter logic for the fishingRecords
 // collection. Extracted verbatim from the GET /api/fishing-records route so
@@ -246,17 +249,8 @@ export async function queryFishingRecords({
     });
   }
 
-  if (searchTerm) {
-    const searchLower = searchTerm.toLowerCase();
-    records = records.filter((record) => {
-      const matchesName = record.fisherName?.toLowerCase().includes(searchLower);
-      const matchesProvince = record.location?.province?.toLowerCase().includes(searchLower);
-      const matchesSpotName = record.location?.spotName?.toLowerCase().includes(searchLower);
-      const matchesSpecies = record.fishData?.some((fish) =>
-        fish.species?.toLowerCase().includes(searchLower)
-      );
-      return matchesName || matchesProvince || matchesSpotName || matchesSpecies;
-    });
+  if (searchTerm.trim()) {
+    records = records.filter((record) => matchesFishingRecordSearch(record, searchTerm));
   }
 
   // Statistics from filtered records (before pagination)

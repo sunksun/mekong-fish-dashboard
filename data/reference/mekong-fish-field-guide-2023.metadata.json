@@ -1,0 +1,63 @@
+{
+  "dataset_id": "mekong-fish-field-guide-2023",
+  "purpose": "Reference snapshot for comparison with the Firebase fish_species collection. This file is not an import or migration instruction.",
+  "source": {
+    "title_th": "คู่มือจำแนกชนิดภาคสนาม พรรณปลาลุ่มน้ำโขงที่พบในประเทศไทย",
+    "title_en": "A Field Guide to Fishes of The Thailand Mekong",
+    "authors": [
+      "Chaiwut Grudpan",
+      "Jarungjit Grudpan",
+      "Kenzo Utsugi"
+    ],
+    "publisher": "Department of Fisheries, Faculty of Agriculture, Ubon Ratchathani University and Nagao Natural Environment Foundation",
+    "publication_year": 2023,
+    "isbn": "978-974-523-420-8",
+    "pdf_page_count": 188,
+    "pdf_sha256": "80810b72f4dd9014f73d5836253c87ae717dc073069b4803e721f85693dcd9b2"
+  },
+  "book_scope": {
+    "survey_years_be": "2549-2558",
+    "survey_species_reported": 383,
+    "photographed_species_in_guide": 310,
+    "families": 61,
+    "orders": 20,
+    "threatened_species_reported": 28,
+    "new_records_reported": 14,
+    "undescribed_species_reported": 16,
+    "introduced_species_reported": 25,
+    "hybrid_escapees_reported": 5
+  },
+  "reference_file": {
+    "path": "data/reference/mekong-fish-field-guide-2023.json",
+    "record_count": 310,
+    "unique_scientific_name_count": 310,
+    "family_count": 61,
+    "sha256": "5e45549b9173241b8256e33a09fe4be40e4e8f0130321ba2a2bb8d0eff248f45",
+    "fields": [
+      "family_thai",
+      "family_english",
+      "common_name_thai",
+      "local_name",
+      "scientific_name",
+      "iucn_status",
+      "key_characteristics"
+    ]
+  },
+  "comparison_keys": {
+    "primary": "scientific_name",
+    "secondary": [
+      "common_name_thai",
+      "local_name"
+    ],
+    "firebase_collection": "fish_species"
+  },
+  "quality_notes": [
+    "The PDF has an embedded text layer, but Thai extraction contains damaged combining characters; visual verification is required before resolving discrepancies.",
+    "The reference has 310 unique scientific-name records, matching the photographed species count stated by the book, not the complete 383-species survey list.",
+    "A null or dash iucn_status means the value was not captured or not displayed in the reference transcription; it must not be interpreted as Least Concern.",
+    "Scientific names and authorship should be normalized for whitespace and typographic apostrophes before matching, while preserving the original reference value.",
+    "Do not overwrite Firebase automatically. Produce a comparison report and require human review for every proposed change."
+  ],
+  "created_at": "2026-09-05",
+  "created_timezone": "Asia/Bangkok"
+}

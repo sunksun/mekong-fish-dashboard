@@ -21,6 +21,14 @@ import { getCachedFishingRecordsDocs } from '@/lib/fishing-records-cache';
 import { buildWaterAlerts } from '@/lib/water-alerts';
 import { formatThaiShort } from '@/lib/date-format';
 import { fishItemValue } from '@/lib/fish-value';
+import { isVerified } from '@/lib/firestore-helpers';
+import {
+  IUCN_BOOK_COUNTS,
+  normalizeIucnStatus,
+  isThreatenedStatus,
+  speciesDedupeKey,
+  createPhotoUrlCollector,
+} from '@/lib/iucn-conservation';
 
 // Cache 15 นาที
 export const revalidate = 900;
@@ -68,14 +76,24 @@ export async function GET(request) {
 
     // ── Fish species lookup ─────────────────────────────────
     const speciesLookup = {};
-    const iucnCount = { CR: 0, EN: 0, VU: 0 };
+    // Unique-species-per-status counts ("พบ x ชนิด" headers) — deduped by
+    // scientific_name (case-insensitive) falling back to thai_name, per
+    // speciesDedupeKey. Distinct from IUCN_BOOK_COUNTS (the printed field
+    // guide's totals), which are fixed reference numbers, NOT derived from
+    // Firestore doc counts.
+    const databaseSpeciesCount = { CR: 0, EN: 0, VU: 0 };
+    const iucnSeenKeys = { CR: new Set(), EN: new Set(), VU: new Set() };
     const iucnAllSpecies = { CR: [], EN: [], VU: [] };
     const familyMap = {}; // family -> Set<species>
+    // Photo URLs per status, deduped across ALL sources (fishingRecords +
+    // catalog) — populated incrementally below and after the fishingRecords
+    // scan further down. See "photoCount" in the final response.
+    const iucnPhotoCollectors = { CR: createPhotoUrlCollector(), EN: createPhotoUrlCollector(), VU: createPhotoUrlCollector() };
 
     speciesSnap.forEach(doc => {
       const data = doc.data();
       const name = (data.thai_name || data.common_name_thai || '').trim();
-      const status = data.iucn_status || data.conservation_status || 'DD';
+      const status = normalizeIucnStatus(data.iucn_status || data.conservation_status) || 'DD';
       const family = data.group || data.family_thai || 'วงศ์อื่นๆ';
 
       if (name) {
@@ -89,20 +107,31 @@ export async function GET(request) {
         familyMap[family].add(name);
       }
 
-      if (['CR', 'EN', 'VU'].includes(status)) {
-        iucnCount[status]++;
+      if (isThreatenedStatus(status)) {
+        const dedupeKey = speciesDedupeKey(data);
         // Catalog photo (image_url or first of photos[]) — used as fallback only.
         // The primary photo comes from the latest fishingRecords entry (enriched below).
         const catalogPhoto = data.image_url
           || (Array.isArray(data.photos) && data.photos.length > 0 ? data.photos[0] : null)
           || null;
-        iucnAllSpecies[status].push({
-          thai_name: name,
-          scientific_name: data.scientific_name || null,
-          local_name: data.local_name || null,
-          catalog_image_url: catalogPhoto,
-          image_url: null, // filled after fishDataMap is built (latest catch photo)
-        });
+        iucnPhotoCollectors[status].add(data.image_url);
+        if (Array.isArray(data.photos)) iucnPhotoCollectors[status].addAll(data.photos);
+
+        // Only add each unique species once to the displayed list/count, even
+        // if fish_species has duplicate docs for it (same scientific_name or
+        // same thai_name with only whitespace/case differences).
+        if (dedupeKey && !iucnSeenKeys[status].has(dedupeKey)) {
+          iucnSeenKeys[status].add(dedupeKey);
+          databaseSpeciesCount[status]++;
+          iucnAllSpecies[status].push({
+            thai_name: name,
+            scientific_name: data.scientific_name || null,
+            local_name: data.local_name || null,
+            catalog_image_url: catalogPhoto,
+            image_url: null, // filled after fishDataMap is built (latest catch photo)
+            hasPhoto: false, // recomputed after enrichment below
+          });
+        }
       }
     });
 
@@ -220,10 +249,12 @@ export async function GET(request) {
       // Weight totals cover ALL records (matches the fishing/records dashboard);
       // verified count is tracked separately.
       fullTotalWeight += Number(record.totalWeight) || 0;
-      const isVerified = record.verified === true;
-      if (isVerified) fullVerifiedCount++;
+      const verified = isVerified(record);
+      if (verified) fullVerifiedCount++;
       // Threatened-species photos only come from verified records
-      if (!isVerified) return;
+      if (!verified) return;
+      // fishData is the dashboard's field name, fishList is the mobile app's —
+      // exactly one is populated per doc, never both, so this fallback is safe.
       const fishList = record.fishData || record.fishList || [];
       if (!Array.isArray(fishList)) return;
       const rawDate = record.catchDate || record.date;
@@ -239,6 +270,13 @@ export async function GET(request) {
           // Keep the photo from the most recent catch date
           if (!existing || dateMs > existing.dateMs) {
             threatenedPhotoMap.set(name, { url: photo, dateMs: Number.isFinite(dateMs) ? dateMs : 0 });
+          }
+          // Photo-COUNT (distinct from the single cover photo above) tallies
+          // every unique verified catch photo for this species' status —
+          // used for the "มีภาพ x ภาพ" header, not just the newest one.
+          const status = speciesLookup[name]?.iucn_status;
+          if (status && iucnPhotoCollectors[status]) {
+            iucnPhotoCollectors[status].add(photo);
           }
         }
 
@@ -263,8 +301,20 @@ export async function GET(request) {
       for (const sp of iucnAllSpecies[status]) {
         const latestRecordPhoto = threatenedPhotoMap.get(sp.thai_name)?.url || null;
         sp.image_url = latestRecordPhoto || sp.catalog_image_url || null;
+        sp.hasPhoto = Boolean(sp.image_url);
       }
     }
+
+    // Photo counts per status ("มีภาพ x ภาพ") — unique real photo URLs across
+    // fishingRecords catches (verified only) AND fish_species catalog images,
+    // deduped so a photo appearing in both sources counts once. NOT the same
+    // as counting species that have a photo (databaseSpeciesCount handles the
+    // species-count side); this is the raw photo-URL count.
+    const iucnPhotoCount = {
+      CR: iucnPhotoCollectors.CR.size,
+      EN: iucnPhotoCollectors.EN.size,
+      VU: iucnPhotoCollectors.VU.size,
+    };
 
     // ── Economic-fish threshold (top 20% by quantity) ────────
     const allSpecies = Array.from(fishDataMap.values());
@@ -448,7 +498,17 @@ export async function GET(request) {
         earliest: earliestDate?.toISOString() || null,
         latest: latestDate?.toISOString() || null,
       },
-      iucn: { count: iucnCount, species: iucnAllSpecies },
+      iucn: {
+        // bookCount: fixed reference totals from the printed field guide —
+        // NEVER derived from Firestore, must not change as records are added.
+        bookCount: IUCN_BOOK_COUNTS,
+        // count: unique species actually found in fish_species right now
+        // (deduped via speciesDedupeKey — see src/lib/iucn-conservation.js).
+        count: databaseSpeciesCount,
+        // photoCount: unique real photo URLs (fishingRecords + catalog, deduped).
+        photoCount: iucnPhotoCount,
+        species: iucnAllSpecies,
+      },
       fishFamilies,
       fishGallery,
       waterLevel,

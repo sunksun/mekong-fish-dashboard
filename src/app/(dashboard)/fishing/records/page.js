@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Typography,
   Card,
@@ -63,6 +63,14 @@ import { db, storage, auth } from '@/lib/firebase';
 import { authFetch } from '@/lib/api-client';
 import { collection, getDocs, query, orderBy as firestoreOrderBy } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { matchesFishingRecordSearch } from '@/lib/fishing-record-search';
+import {
+  buildFishingRecordsParams,
+  createRequestSequencer,
+  isStaleResponse,
+  isPreviewingSearch,
+  nextPageAfterFilterChange,
+} from '@/lib/fishing-records-search-controller';
 
 const getWaterSourceLabel = (source) => {
   switch (source) {
@@ -142,10 +150,20 @@ const FishingRecordsPage = () => {
     verifiedCount: 0,
     unverifiedCount: 0
   });
-  const [loading, setLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [searchLoading, setSearchLoading] = useState(false);
   const [error, setError] = useState(null);
+  // Authoritative row count for the CURRENT filters (search/date/verified),
+  // from the paginated /api/fishing-records response — distinct from
+  // stats.totalRecords, which is the unfiltered collection-wide count used
+  // by the stat cards. Pagination must use this, not stats.totalRecords,
+  // or the page count would be wrong while a search/filter is active.
+  const [filteredTotalRecords, setFilteredTotalRecords] = useState(0);
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
+  const hasFetchedOnceRef = useRef(false);
+  const requestSequencerRef = useRef(createRequestSequencer());
+  const abortControllerRef = useRef(null);
   const [dateFilter, setDateFilter] = useState('all');
   const [verifiedFilter, setVerifiedFilter] = useState('all');
   const [page, setPage] = useState(0);
@@ -249,71 +267,99 @@ const FishingRecordsPage = () => {
     }
   }, []);
 
-  // Fetch records from API (with pagination)
+  // Fetch records from API (with pagination). Only the FIRST load (before any
+  // records exist) shows the full-page loading state; subsequent fetches
+  // (search, filter, page change) use searchLoading so the table + local
+  // preview stay visible instead of flashing to a spinner.
   const fetchRecords = useCallback(async () => {
+    const requestId = requestSequencerRef.current.next();
+
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     try {
-      setLoading(true);
+      if (!hasFetchedOnceRef.current) {
+        setInitialLoading(true);
+      } else {
+        setSearchLoading(true);
+      }
       setError(null);
 
-      // Build query parameters with pagination
-      const params = new URLSearchParams({
-        page: page.toString(),
-        limit: rowsPerPage.toString(),
-        ...(debouncedSearchTerm && { search: debouncedSearchTerm }),
-        ...(dateFilter !== 'all' && { dateFilter }),
-        ...(verifiedFilter !== 'all' && { verifiedStatus: verifiedFilter })
+      const params = buildFishingRecordsParams({
+        page,
+        rowsPerPage,
+        search: debouncedSearchTerm,
+        dateFilter,
+        verifiedFilter
       });
 
-      console.log('Fetching records with cache buster:', Date.now());
-      const response = await fetch(`/api/fishing-records?${params}&_t=${Date.now()}`);
+      const response = await fetch(`/api/fishing-records?${params}&_t=${Date.now()}`, {
+        signal: controller.signal
+      });
       const result = await response.json();
 
-      console.log('Fetched records count:', result.data?.length);
-      if (result.data && result.data.length > 0) {
-        console.log('First record catchDate:', result.data[0].catchDate);
-        console.log('First record ID:', result.data[0].id);
-        console.log('First record fisherName:', result.data[0].fisherName);
-        console.log('First record fishList:', result.data[0].fishList);
-        console.log('First record fishData:', result.data[0].fishData);
-      }
+      // A newer request has since been issued (or unmounted) — this response
+      // is stale, discard it so it can't clobber a fresher search's results.
+      if (isStaleResponse(requestId, requestSequencerRef.current.current())) return;
 
       if (result.success) {
         setRecords(result.data || []);
+        setFilteredTotalRecords(result.pagination?.totalRecords ?? (result.data || []).length);
       } else {
-        // No data in Firestore
-        console.warn('No records from API');
         setRecords([]);
+        setFilteredTotalRecords(0);
         setError('ไม่พบข้อมูลการจับปลา');
       }
     } catch (err) {
+      if (err.name === 'AbortError') return;
+      if (isStaleResponse(requestId, requestSequencerRef.current.current())) return;
       console.error('Error fetching records:', err);
       setError('ไม่สามารถโหลดข้อมูลได้ กรุณาลองใหม่อีกครั้ง');
       setRecords([]);
     } finally {
-      setLoading(false);
+      if (!isStaleResponse(requestId, requestSequencerRef.current.current())) {
+        hasFetchedOnceRef.current = true;
+        setInitialLoading(false);
+        setSearchLoading(false);
+      }
     }
   }, [page, rowsPerPage, dateFilter, debouncedSearchTerm, verifiedFilter]);
 
-  // Debounce search term (wait 500ms after user stops typing)
+  // Debounce search term (wait 400ms after user stops typing) so the server
+  // request — which searches the FULL collection, not just this page — fires
+  // once instead of on every keystroke.
   useEffect(() => {
     const timer = setTimeout(() => {
-      setDebouncedSearchTerm(searchTerm);
-    }, 500);
+      setDebouncedSearchTerm(searchTerm.trim());
+    }, 400);
 
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  // Reset to page 0 when debounced search term, date filter, or verified filter changes
+  // Reset to page 0 when debounced search term, date filter, or verified
+  // filter changes. Bails out when already on page 0 to avoid a redundant
+  // state update — page and debouncedSearchTerm land in fetchRecords' deps
+  // together in the same render, so this alone doesn't cause a double fetch.
   useEffect(() => {
-    setPage(0);
+    setPage(nextPageAfterFilterChange);
   }, [debouncedSearchTerm, dateFilter, verifiedFilter]);
 
   useEffect(() => {
     if (canViewRecords) {
       fetchRecords();
+    }
+  }, [canViewRecords, fetchRecords]);
+
+  useEffect(() => {
+    if (canViewRecords) {
       fetchStats();
     }
-  }, [canViewRecords, fetchRecords, fetchStats]);
+    // Stats reflect the full unfiltered collection and only need to refresh
+    // when records are added/edited/deleted (fetchRecords already triggers a
+    // fetchStats call after those mutations) — not on every search keystroke.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canViewRecords]);
 
   // Fetch fish species list
   useEffect(() => {
@@ -343,42 +389,17 @@ const FishingRecordsPage = () => {
     loadFishSpecies();
   }, []);
 
-  // Client-side filtering for search
-  const [filteredRecords, setFilteredRecords] = useState([]);
-
-  useEffect(() => {
-    let filtered = records;
-
-    // Year Filter now handled by server (minDate parameter in API)
-    // No need to filter client-side
-
-    // Filter by search term (using debounced term for consistency with API)
-    if (debouncedSearchTerm) {
-      const searchLower = debouncedSearchTerm.toLowerCase();
-      const beforeSearch = filtered.length;
-      filtered = filtered.filter(record =>
-        (record.fisherName && record.fisherName.toLowerCase().includes(searchLower)) ||
-        (record.location?.province && record.location.province.toLowerCase().includes(searchLower)) ||
-        (record.location?.district && record.location.district.toLowerCase().includes(searchLower)) ||
-        (record.location?.waterSource && record.location.waterSource.toLowerCase().includes(searchLower)) ||
-        (record.fishList && record.fishList.some(fish =>
-          fish.name && fish.name.toLowerCase().includes(searchLower)
-        )) ||
-        (record.fishData && record.fishData.some(fish =>
-          (fish.species && fish.species.toLowerCase().includes(searchLower)) ||
-          (fish.name && fish.name.toLowerCase().includes(searchLower))
-        ))
-      );
-      console.log(`\n📊 Search Summary:
-        Search term: "${debouncedSearchTerm}"
-        Before search filter: ${beforeSearch} records
-        After search filter: ${filtered.length} records
-        Verified filter: ${verifiedFilter}
-      `);
-    }
-
-    setFilteredRecords(filtered);
-  }, [debouncedSearchTerm, records, verifiedFilter]);
+  // `records` holds the current page as returned by the server for the last
+  // CONFIRMED (debounced) search. While a keystroke hasn't been debounced yet
+  // (searchTerm !== debouncedSearchTerm), apply an instant local preview
+  // filter over that same page so the UI feels responsive — but this is only
+  // a preview of the current 50-row page, not the full collection. Once the
+  // server responds for the new debounced term, `records` itself updates and
+  // this preview naturally reflects the authoritative result.
+  const showLocalPreview = isPreviewingSearch(searchTerm, debouncedSearchTerm);
+  const filteredRecords = showLocalPreview
+    ? records.filter((record) => matchesFishingRecordSearch(record, searchTerm))
+    : records;
 
   const handleViewRecord = (record) => {
     setSelectedRecord(record);
@@ -997,7 +1018,7 @@ const FishingRecordsPage = () => {
     );
   }
 
-  if (loading) {
+  if (initialLoading) {
     return (
       <DashboardLayout>
         <Typography>กำลังโหลดข้อมูลการจับปลา...</Typography>
@@ -1143,6 +1164,11 @@ const FishingRecordsPage = () => {
                     startAdornment: (
                       <InputAdornment position="start">
                         <Search />
+                      </InputAdornment>
+                    ),
+                    endAdornment: searchLoading && (
+                      <InputAdornment position="end">
+                        <CircularProgress size={16} />
                       </InputAdornment>
                     )
                   }}
@@ -1409,7 +1435,7 @@ const FishingRecordsPage = () => {
             </TableContainer>
             <TablePagination
               component="div"
-              count={stats.totalRecords}
+              count={filteredTotalRecords}
               page={page}
               onPageChange={handleChangePage}
               rowsPerPage={rowsPerPage}
