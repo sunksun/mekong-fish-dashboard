@@ -37,8 +37,9 @@ import { Search } from '@mui/icons-material';
 import DashboardLayout from '@/components/Layout/DashboardLayout';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, where, Timestamp } from 'firebase/firestore';
-import { isExcludedOrPlaceholder, isVerified } from '@/lib/firestore-helpers';
-import { computeAvgIncomePerFisherForPreviousMonth, formatThaiYearMonthFull } from '@/lib/avg-income-per-fisher';
+import { getFishCount, getRecordDate, isExcludedOrPlaceholder, isVerified } from '@/lib/firestore-helpers';
+import { computeAvgIncomePerFisherForPreviousMonth, formatThaiYearMonthFull, bangkokYearMonth } from '@/lib/avg-income-per-fisher';
+import { computeFishListTotals } from '@/lib/fish-value';
 
 // Stat Card Component
 const StatCard = ({ title, value, icon: Icon, iconType, color, loading = false, subtitle }) => (
@@ -141,36 +142,37 @@ export default function DashboardPage() {
         const activeFisherIds = new Set();
         recordsSnap.forEach(doc => {
           const d = doc.data();
-          totalWeight += Number(d.totalWeight) || 0;
-          if (d.userId) activeFisherIds.add(d.userId);
-          totalValue += Number(d.totalValue) || 0;
+          // totalWeight/totalValue ที่เก็บระดับ record อาจเป็นข้อมูลเก่าหรือคลาดเคลื่อน
+          // Dashboard จึงยึด fishList เป็น source of truth และคำนวณใหม่ทุกครั้ง
+          const recordTotals = computeFishListTotals(d.fishList);
+          totalWeight += recordTotals.totalWeight;
+          totalValue += recordTotals.totalValue;
+          const fisherId = d.fisherInfo?.id || d.userId;
+          if (fisherId) activeFisherIds.add(fisherId);
           if (isVerified(d)) verifiedCount++; else unverifiedCount++;
 
           // หา record date (รองรับ catchDate/date/timestamp)
-          const raw = d.catchDate || d.date || d.timestamp;
-          let recDate = null;
-          if (raw) {
-            recDate = typeof raw.toDate === 'function' ? raw.toDate() : new Date(raw);
-            if (isNaN(recDate?.getTime?.())) recDate = null;
-          }
+          const recDate = getRecordDate(d);
 
           // Aggregate species + shrimp
           (d.fishList || []).forEach(fish => {
             const name = (fish.name || fish.commonName || '').trim();
             // Firestore เก็บเป็น string — parse เป็นตัวเลข
-            const cnt = parseFloat(fish.count ?? fish.quantity ?? 1) || 0;
+            const hasRecordedCount = fish.count != null || fish.quantity != null;
+            const cnt = getFishCount(fish);
             const wt = parseFloat(fish.weight) || 0;
 
             // กุ้งจุ่ม — แยกออกมาแสดง card ของกุ้งโดยเฉพาะ
             if (name === 'กุ้งจ่ม' && recDate) {
-              const key = `${recDate.getFullYear()}-${String(recDate.getMonth() + 1).padStart(2, '0')}`;
-              if (!shrimpByMonth[key]) shrimpByMonth[key] = { count: 0, weight: 0 };
+              const key = bangkokYearMonth(recDate);
+              if (!shrimpByMonth[key]) shrimpByMonth[key] = { count: 0, weight: 0, countIncomplete: false };
               shrimpByMonth[key].count += cnt;
               shrimpByMonth[key].weight += wt;
+              if (!hasRecordedCount) shrimpByMonth[key].countIncomplete = true;
             }
 
             if (isExcludedOrPlaceholder(name)) return;
-            speciesAgg[name] = (speciesAgg[name] || 0) + (cnt || 1);
+            speciesAgg[name] = (speciesAgg[name] || 0) + cnt;
           });
         });
 
@@ -180,10 +182,11 @@ export default function DashboardPage() {
         for (let i = 11; i >= 0; i--) {
           const dt = new Date(now.getFullYear(), now.getMonth() - i, 1);
           const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
-          const v = shrimpByMonth[key] || { count: 0, weight: 0 };
+          const v = shrimpByMonth[key] || { count: 0, weight: 0, countIncomplete: false };
           shrimpSeries.push({
             month: `${thMonths[dt.getMonth()]} ${dt.getFullYear() + 543}`,
             count: v.count,
+            countIncomplete: v.countIncomplete,
             weight: Math.round(v.weight * 10) / 10,
           });
         }
@@ -231,7 +234,7 @@ export default function DashboardPage() {
     };
 
     fetchAll();
-  }, []);
+  }, [now]);
 
   // ดึงรายชื่อปลาทั้งหมดที่มีในระบบ (สำหรับ autocomplete)
   useEffect(() => {
@@ -242,8 +245,8 @@ export default function DashboardPage() {
         const nameSet = new Set();
         snap.forEach(doc => {
           (doc.data().fishList || []).forEach(f => {
-            const n = (f.name || '').trim();
-            if (n) nameSet.add(n);
+            const n = (f.name || f.commonName || '').trim();
+            if (n && !isExcludedOrPlaceholder(n)) nameSet.add(n);
           });
         });
         setAllFishNames(Array.from(nameSet).sort());
@@ -272,7 +275,7 @@ export default function DashboardPage() {
 
         const results = await Promise.all(months.map(async ({ key, label }) => {
           try {
-            const res = await fetch(`/api/fish-prices?month=${key}`);
+            const res = await fetch(`/api/fish-prices?month=${key}&fishOnly=1&name=${encodeURIComponent(selectedFish)}`);
             const data = await res.json();
             if (!data.success) return { month: label, avgPrice: null };
             const fish = data.data.find(f => f.name === selectedFish);
@@ -287,13 +290,13 @@ export default function DashboardPage() {
       }
     };
     fetchTrend();
-  }, [selectedFish]);
+  }, [selectedFish, now]);
 
   useEffect(() => {
     const fetchPrices = async () => {
       setPriceLoadingMonth(true);
       try {
-        const res = await fetch(`/api/fish-prices?month=${selectedPriceMonth}`);
+        const res = await fetch(`/api/fish-prices?month=${selectedPriceMonth}&fishOnly=1`);
         const data = await res.json();
         if (data.success) setFishPrices(data.data.slice(0, 10));
         else setFishPrices([]);
@@ -541,7 +544,9 @@ export default function DashboardPage() {
                         formatter={(v, _name, item) => {
                           const cnt = item?.payload?.count ?? 0;
                           return [
-                            `${v.toLocaleString()} กก. (${cnt.toLocaleString()} ตัว)`,
+                            item?.payload?.countIncomplete
+                              ? `${v.toLocaleString()} กก. (ข้อมูลจำนวนตัวไม่ครบ)`
+                              : `${v.toLocaleString()} กก. (${cnt.toLocaleString()} ตัว)`,
                             'น้ำหนัก',
                           ];
                         }}

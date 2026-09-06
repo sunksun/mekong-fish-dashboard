@@ -3,6 +3,8 @@ import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { withCors, corsPreflightResponse } from '@/lib/cors';
 import { getCachedFishingRecordsDocs } from '@/lib/fishing-records-cache';
 import { getCachedFeaturedFishPhotos } from '@/lib/featured-fish-photos-cache';
+import { bangkokYearMonth } from '@/lib/avg-income-per-fisher';
+import { isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
 
 export async function OPTIONS() {
   return corsPreflightResponse();
@@ -16,6 +18,15 @@ export async function GET(request) {
     const month = searchParams.get('month'); // format: YYYY-MM
     const date = searchParams.get('date');   // format: YYYY-MM-DD (กรองเฉพาะวัน)
     const latest = searchParams.get('latest'); // '1' = หาวันล่าสุดที่มีข้อมูลราคา
+    const requestedName = searchParams.get('name')?.trim();
+    const fishOnly = searchParams.get('fishOnly') === '1';
+
+    if (month && !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+      return withCors(NextResponse.json({ success: false, error: 'Invalid month format' }, { status: 400 }));
+    }
+    if (date && !/^\d{4}-(0[1-9]|1[0-2])-([0-2]\d|3[01])$/.test(date)) {
+      return withCors(NextResponse.json({ success: false, error: 'Invalid date format' }, { status: 400 }));
+    }
 
     // ดึงทุก records แล้ว filter ใน JS (รองรับทั้ง catchDate และ date field) — ใช้ cache 5 นาที
     const [allDocs, featuredPhotos] = await Promise.all([
@@ -29,6 +40,13 @@ export async function GET(request) {
       const ts = raw.toDate ? raw.toDate() : new Date(raw);
       return isNaN(ts.getTime()) ? null : ts;
     };
+    const bangkokDayKey = (value) => {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit',
+      }).formatToParts(value);
+      const part = (type) => parts.find(p => p.type === type)?.value;
+      return `${part('year')}-${part('month')}-${part('day')}`;
+    };
 
     let snapshot = { forEach: (fn) => allDocs.forEach(fn) };
     let resolvedDate = null; // วันที่จริงที่ใช้ (ISO YYYY-MM-DD) — คืนกลับใน response
@@ -39,7 +57,7 @@ export async function GET(request) {
       let latestTs = null;
       allDocs.forEach(doc => {
         const d = doc.data();
-        const ts = toDate(d.catchDate || d.date);
+        const ts = toDate(d.catchDate || d.date || d.timestamp);
         if (!ts) return;
         const hasPrice = (d.fishList || []).some(f => (parseFloat(f.price) || 0) > 0);
         if (!hasPrice) return;
@@ -47,15 +65,11 @@ export async function GET(request) {
       });
 
       if (latestTs) {
-        const y = latestTs.getFullYear();
-        const m = latestTs.getMonth();
-        const day = latestTs.getDate();
-        const startDate = new Date(y, m, day, 0, 0, 0);
-        const endDate = new Date(y, m, day, 23, 59, 59);
-        resolvedDate = `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        resolvedDate = bangkokDayKey(latestTs);
         const filtered = allDocs.filter(doc => {
-          const ts = toDate(doc.data().catchDate || doc.data().date);
-          return ts && ts >= startDate && ts <= endDate;
+          const data = doc.data();
+          const ts = toDate(data.catchDate || data.date || data.timestamp);
+          return ts && bangkokDayKey(ts) === resolvedDate;
         });
         snapshot = { forEach: (fn) => filtered.forEach(fn) };
       } else {
@@ -63,20 +77,11 @@ export async function GET(request) {
         snapshot = { forEach: () => {} };
       }
     } else if (date || month) {
-      let startDate, endDate;
-      if (date) {
-        const [year, mon, day] = date.split('-').map(Number);
-        startDate = new Date(year, mon - 1, day, 0, 0, 0);
-        endDate = new Date(year, mon - 1, day, 23, 59, 59);
-      } else {
-        const [year, mon] = month.split('-').map(Number);
-        startDate = new Date(year, mon - 1, 1);
-        endDate = new Date(year, mon, 1);
-      }
-
       const filtered = allDocs.filter(doc => {
-        const ts = toDate(doc.data().catchDate || doc.data().date);
-        return ts && ts >= startDate && ts <= endDate;
+        const data = doc.data();
+        const ts = toDate(data.catchDate || data.date || data.timestamp);
+        if (!ts) return false;
+        return date ? bangkokDayKey(ts) === date : bangkokYearMonth(ts) === month;
       });
       snapshot = { forEach: (fn) => filtered.forEach(fn) };
     }
@@ -89,7 +94,9 @@ export async function GET(request) {
       const fishList = data.fishList || [];
 
       fishList.forEach((fish) => {
-        const name = fish.name || fish.commonName || 'ไม่ระบุ';
+        const name = (fish.name || fish.commonName || 'ไม่ระบุ').toString().trim();
+        if (fishOnly && isExcludedOrPlaceholder(name)) return;
+        if (requestedName && name !== requestedName) return;
         const price = parseFloat(fish.price) || 0;
         const weight = parseFloat(fish.weight) || 0;
         const count = parseInt(fish.count) || 0;
@@ -127,7 +134,7 @@ export async function GET(request) {
       if (entry.prices.length === 0) return;
 
       const avgPrice = entry.prices.reduce((a, b) => a + b, 0) / entry.prices.length;
-      const avgPriceVal = isNaN(avgPrice) ? 0 : Math.round(avgPrice / 10) * 10;
+      const avgPriceVal = isNaN(avgPrice) ? 0 : Math.round(avgPrice * 100) / 100;
       const minPriceVal = isNaN(Math.min(...entry.prices)) ? 0 : Math.min(...entry.prices);
       const maxPriceVal = isNaN(Math.max(...entry.prices)) ? 0 : Math.max(...entry.prices);
       // รูปเด่นที่ admin เลือกไว้ (exact match ตามชื่อปลา) มาก่อน ไม่มีค่อย fallback เป็นรูปแรกที่เจอ
@@ -147,7 +154,8 @@ export async function GET(request) {
 
     // Sort by avgPrice descending, take top 10
     results.sort((a, b) => b.avgPrice - a.avgPrice);
-    const top10 = results.slice(0, 30);
+    // การขอชื่อปลาเฉพาะเจาะจงต้องคืนผลเสมอ ไม่ควรถูกตัดเพราะอยู่นอก Top 30
+    const top10 = requestedName ? results : results.slice(0, 30);
 
     return withCors(NextResponse.json({ success: true, data: top10, date: resolvedDate }));
   } catch (error) {

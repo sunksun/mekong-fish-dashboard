@@ -49,7 +49,8 @@ export function toDayKey(date) {
 export function getFishCount(fish) {
   if (!fish) return 0;
   const v = fish.count ?? fish.quantity ?? 1;
-  return typeof v === 'number' ? v : (parseInt(v) || 1);
+  const parsed = typeof v === 'number' ? v : parseFloat(v);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 1;
 }
 
 /**
