@@ -21,6 +21,52 @@ function adminUnavailable() {
 }
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { computeFishListTotals } from '@/lib/fish-value';
+import { mergeExistingVerificationMetadataStrict } from '@/lib/fish-verification';
+
+// Shared, ATOMIC commit for the generic PUT/PATCH writers. Runs read → merge →
+// recompute → update inside a single transaction so a concurrent dedicated
+// verification write can't be reverted (the merge always uses the snapshot read
+// INSIDE the transaction, recomputed on every retry). `fieldUpdates` holds the
+// non-fishList fields already assembled by the caller; `incomingFishList` (if
+// present) is the client's fishList BEFORE verification merge.
+//
+// Returns the fresh record data on success, or throws an Error with .statusCode
+// (404 record gone, 409 unsafe merge) which the caller maps to a response.
+async function commitGenericUpdate(docRef, { fieldUpdates, incomingFishList, hasFishList }) {
+  let freshData;
+  await adminDb.runTransaction(async (tx) => {
+    const snap = await tx.get(docRef);
+    if (!snap.exists) {
+      const err = new Error('Record not found');
+      err.statusCode = 404;
+      throw err;
+    }
+    const current = snap.data();
+
+    const updateData = { ...fieldUpdates, updatedAt: Timestamp.now() };
+
+    if (hasFishList) {
+      // Merge verification metadata from the IN-TRANSACTION snapshot (source of
+      // truth), recomputed fresh on every retry. Strict: 409 on duplicate id or
+      // an unsafe legacy match rather than risk moving/dropping reviewer history.
+      const merge = mergeExistingVerificationMetadataStrict(current.fishList, incomingFishList);
+      if (!merge.ok) {
+        const err = new Error(merge.error);
+        err.statusCode = merge.statusCode;
+        throw err;
+      }
+      updateData.fishList = merge.fishList;
+      // Totals must be computed from the POST-merge fishList.
+      const { totalWeight, totalValue } = computeFishListTotals(merge.fishList);
+      updateData.totalWeight = totalWeight;
+      updateData.totalValue = totalValue;
+    }
+
+    tx.update(docRef, updateData);
+    freshData = { ...current, ...updateData };
+  });
+  return freshData;
+}
 
 // GET - Fetch single fishing record by ID
 export async function GET(request, { params }) {
@@ -83,63 +129,42 @@ export async function PUT(request, { params }) {
 
     const docRef = adminDb.collection('fishingRecords').doc(id);
 
-    // Admin SDK: exists เป็น property ไม่ใช่ฟังก์ชัน
-    const docSnap = await docRef.get();
-    if (!docSnap.exists) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Record not found'
-        },
-        { status: 404 }
-      );
-    }
-
-    // Prepare update data - only update specific fields from the edit form
-    const updateData = {
-      updatedAt: Timestamp.now()
-    };
+    // Assemble the non-fishList field updates (validated/whitelisted).
+    const fieldUpdates = {};
 
     // Convert catchDate first before validating allowed fields
     if (body.catchDate && typeof body.catchDate === 'string') {
       const newDate = Timestamp.fromDate(new Date(body.catchDate));
-      updateData.catchDate = newDate;
-      updateData.date = newDate; // Also update 'date' field for mobile app compatibility
+      fieldUpdates.catchDate = newDate;
+      fieldUpdates.date = newDate; // Also update 'date' field for mobile app compatibility
     }
 
-    // Update only the fields that are provided and allowed
-    // totalWeight/totalValue are excluded here — they're always server-recomputed
-    // from fishList below, never trusted from the client (see computeFishListTotals).
-    const allowedFields = ['verified', 'notes', 'weather', 'waterLevel', 'method', 'fishData', 'fishList'];
-
+    // Update only the fields that are provided and allowed. totalWeight/
+    // totalValue are excluded — always server-recomputed from the merged
+    // fishList inside the transaction. fishList itself is handled separately.
+    const allowedFields = ['verified', 'notes', 'weather', 'waterLevel', 'method', 'fishData'];
     allowedFields.forEach(field => {
       if (body.hasOwnProperty(field)) {
-        updateData[field] = body[field];
+        fieldUpdates[field] = body[field];
       }
     });
 
     // Handle location object separately
     if (body.location && typeof body.location === 'object') {
-      updateData.location = body.location;
+      fieldUpdates.location = body.location;
     }
 
-    // Recompute totalWeight/totalValue from fishList server-side, ignoring any
-    // client-supplied values — mirrors POST create (api/fishing-records/route.js).
-    // If fishList isn't part of this update, leave the existing totals untouched.
-    if (Array.isArray(body.fishList)) {
-      const { totalWeight, totalValue } = computeFishListTotals(body.fishList);
-      updateData.totalWeight = totalWeight;
-      updateData.totalValue = totalValue;
-    }
+    const hasFishList = Array.isArray(body.fishList);
 
-    // Update document (Admin SDK — ข้าม Firestore rules โดยตั้งใจ)
-    await docRef.update(updateData);
+    // Atomic read → merge → recompute → update (see commitGenericUpdate).
+    const data = await commitGenericUpdate(docRef, {
+      fieldUpdates,
+      incomingFishList: body.fishList,
+      hasFishList,
+    });
 
-    // Fetch updated document
-    const updatedDocSnap = await docRef.get();
-    const data = updatedDocSnap.data();
     const record = {
-      id: updatedDocSnap.id,
+      id,
       ...data,
       catchDate: data.catchDate?.toDate?.()?.toISOString() || data.catchDate,
       createdAt: data.createdAt?.toDate?.()?.toISOString() || data.createdAt,
@@ -153,6 +178,9 @@ export async function PUT(request, { params }) {
     });
 
   } catch (error) {
+    if (error.statusCode) {
+      return NextResponse.json({ success: false, error: error.message }, { status: error.statusCode });
+    }
     console.error('Error updating fishing record:', error);
     return NextResponse.json(
       {
@@ -169,8 +197,13 @@ export async function PUT(request, { params }) {
 // totalWeight/totalValue are intentionally NOT whitelisted here — they're always
 // server-recomputed from fishList (see computeFishListTotals below), never trusted
 // from the client, to prevent them drifting from the fishList actually saved.
+// NOTE: per-fish verification fields (verificationStatus/verifiedBy/verifiedAt)
+// are intentionally NOT here — they live inside fishList[] items and are the sole
+// province of the dedicated /fish-verification route. Record-level `verified`
+// (a boolean flag) remains allowed; the record-level verifiedBy/verifiedAt were
+// removed so a generic client can't forge reviewer identity.
 const ALLOWED_PATCH_FIELDS = new Set([
-  'verified', 'verifiedBy', 'verifiedAt', 'notes',
+  'verified', 'notes',
   'fishList', 'fishData', 'location',
   'weather', 'waterLevel', 'method', 'waterSource', 'fishingGear',
   'startTime', 'endTime'
@@ -220,41 +253,23 @@ export async function PATCH(request, { params }) {
 
     const docRef = adminDb.collection('fishingRecords').doc(id);
 
-    // Admin SDK: exists เป็น property ไม่ใช่ฟังก์ชัน
-    const docSnap = await docRef.get();
-    if (!docSnap.exists) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Record not found'
-        },
-        { status: 404 }
-      );
-    }
+    // Per-fish verification is never settable via this generic PATCH; the
+    // fishList merge inside commitGenericUpdate strips client-supplied
+    // verification fields and restores the stored metadata (from the
+    // in-transaction snapshot). Separate the fishList from the other fields.
+    const hasFishList = Array.isArray(body.fishList);
+    const incomingFishList = body.fishList;
+    const fieldUpdates = { ...body };
+    delete fieldUpdates.fishList;
 
-    // Prepare partial update data
-    const updateData = {
-      ...body,
-      updatedAt: Timestamp.now()
-    };
+    const data = await commitGenericUpdate(docRef, {
+      fieldUpdates,
+      incomingFishList,
+      hasFishList,
+    });
 
-    // Recompute totalWeight/totalValue from fishList server-side, ignoring any
-    // client-supplied values — mirrors POST create (api/fishing-records/route.js).
-    // If fishList isn't part of this PATCH, leave the existing totals untouched.
-    if (Array.isArray(body.fishList)) {
-      const { totalWeight, totalValue } = computeFishListTotals(body.fishList);
-      updateData.totalWeight = totalWeight;
-      updateData.totalValue = totalValue;
-    }
-
-    // Update document (Admin SDK — ข้าม Firestore rules โดยตั้งใจ)
-    await docRef.update(updateData);
-
-    // Fetch updated document
-    const updatedDocSnap = await docRef.get();
-    const data = updatedDocSnap.data();
     const record = {
-      id: updatedDocSnap.id,
+      id,
       ...data,
       catchDate: data.catchDate?.toDate?.()?.toISOString() || data.catchDate,
       createdAt: data.createdAt?.toDate?.()?.toISOString() || data.createdAt,
@@ -268,6 +283,9 @@ export async function PATCH(request, { params }) {
     });
 
   } catch (error) {
+    if (error.statusCode) {
+      return NextResponse.json({ success: false, error: error.message }, { status: error.statusCode });
+    }
     console.error('Error updating fishing record:', error);
     return NextResponse.json(
       {

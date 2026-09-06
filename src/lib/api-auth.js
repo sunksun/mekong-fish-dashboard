@@ -3,6 +3,10 @@ import { admin, adminDb } from './firebase-admin';
 import { db } from './firebase';
 import { collection, doc, getDoc, getDocs, query, where, limit as fbLimit } from 'firebase/firestore';
 import { USER_ROLES as ROLES } from '@/types';
+import {
+  canManageFishVerification,
+  requireAdminOrResearcherWithIO,
+} from './auth-policy';
 
 // Single source of truth for role strings — src/types/index.js.
 // This file used to declare its own copy with FISHERMAN: 'fisherman' and no
@@ -72,13 +76,17 @@ async function getUserRole(uid, email) {
 /**
  * Require user to be signed in (any role).
  * Returns { uid, role } on success, or NextResponse on failure.
+ *
+ * IO (token verification + role lookup) is injectable via `io` so the guard flow
+ * can be exercised in tests with fake IO while keeping the REAL control flow and
+ * authorization decision. Production passes nothing → the real Firebase IO runs.
  */
-export async function requireAuth(request) {
-  const result = await verifyToken(request);
+export async function requireAuth(request, io = { verifyToken, getUserRole }) {
+  const result = await io.verifyToken(request);
   if (result.error) {
     return NextResponse.json({ success: false, error: result.error }, { status: result.status });
   }
-  const role = await getUserRole(result.uid, result.email);
+  const role = await io.getUserRole(result.uid, result.email);
   return { uid: result.uid, email: result.email, role };
 }
 
@@ -99,7 +107,19 @@ export async function requireRole(request, allowedRoles) {
 }
 
 export const requireAdmin = (req) => requireRole(req, [ROLES.ADMIN]);
-export const requireAdminOrResearcher = (req) =>
-  requireRole(req, [ROLES.ADMIN, ROLES.RESEARCHER]);
 
-export { ROLES };
+// Pure authorization decision lives in ./auth-policy (no Next/Firebase imports)
+// so it can be unit-tested directly. requireAdminOrResearcher uses it below, so
+// the test exercises the SAME decision production runs.
+export const requireAdminOrResearcher = async (req, io) => {
+  const authIO = io || { verifyToken, getUserRole };
+  return requireAdminOrResearcherWithIO(req, {
+    ...authIO,
+    deny: (status, error) => NextResponse.json(
+      { success: false, error },
+      { status }
+    ),
+  });
+};
+
+export { ROLES, canManageFishVerification };

@@ -57,11 +57,24 @@ export async function GET(request) {
           location: data.location?.address?.province || data.location?.province || data.location?.district || data.location?.spotName || '',
           fisherName: userData?.name || 'ไม่ระบุ',
           fishIndex: index,
+          // Stable per-fish id (present on ~most records). Legacy items have no
+          // id; the client sends a fingerprint instead so the server can confirm
+          // identity before writing.
+          fishId: fish.id != null ? fish.id : null,
           currentName: fish.name || fish.commonName || 'ไม่ระบุ',
           localName: fish.localName || '',
           photo: fish.photo || null,
           weight: fish.weight || '',
           count: fish.count || '',
+          // Per-fish verification status (legacy items have none → treated as
+          // 'pending' by the client via getVerificationStatus). verifiedAt may be
+          // a Firestore Timestamp; convert to ISO for the client.
+          verificationStatus: fish.verificationStatus || null,
+          verifiedBy: fish.verifiedBy || null,
+          verifiedAt:
+            fish.verifiedAt && typeof fish.verifiedAt === 'object' && fish.verifiedAt.seconds
+              ? new Date(fish.verifiedAt.seconds * 1000).toISOString()
+              : (fish.verifiedAt || null),
           fullFishList: data.fishList || [],
           fullFishData: data.fishData || null
         };
@@ -94,7 +107,10 @@ export async function GET(request) {
             localName: '',
             photo: null,
             allPhotos: new Set(),
-            recordCount: 0
+            recordCount: 0,
+            verifiedCount: 0,
+            uncertainCount: 0,
+            pendingCount: 0
           });
         }
 
@@ -109,6 +125,11 @@ export async function GET(request) {
           entry.allPhotos.add(fish.photo);
         }
         entry.recordCount += 1;
+        // Tally per-fish verification status (legacy items = pending)
+        const vs = fish.verificationStatus;
+        if (vs === 'verified') entry.verifiedCount += 1;
+        else if (vs === 'uncertain') entry.uncertainCount += 1;
+        else entry.pendingCount += 1;
       });
     });
 
@@ -120,7 +141,10 @@ export async function GET(request) {
         photo: entry.photo || null,
         allPhotos: Array.from(entry.allPhotos),
         recordCount: entry.recordCount,
-        hasPhoto: entry.photo !== null
+        hasPhoto: entry.photo !== null,
+        verifiedCount: entry.verifiedCount,
+        uncertainCount: entry.uncertainCount,
+        pendingCount: entry.pendingCount
       });
     });
 

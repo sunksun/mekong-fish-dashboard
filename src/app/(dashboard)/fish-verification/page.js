@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Box,
   Typography,
@@ -45,7 +45,8 @@ import {
   Edit,
   Save,
   Cancel,
-  ListAlt
+  ListAlt,
+  HelpOutline
 } from '@mui/icons-material';
 import { collection, getDocs, query, orderBy } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -53,6 +54,13 @@ import { authFetch } from '@/lib/api-client';
 import DashboardLayout from '@/components/Layout/DashboardLayout';
 import { useAuth } from '@/contexts/AuthContext';
 import { USER_ROLES } from '@/types';
+import {
+  VERIFICATION_STATUS,
+  getVerificationStatus,
+  fishFingerprint,
+  resolveReconcileDecision
+} from '@/lib/fish-verification';
+import { createDialogRequestController, createLockstepDialogState } from '@/lib/dialog-request-controller';
 
 export default function FishVerificationPage() {
   const { hasAnyRole } = useAuth();
@@ -64,15 +72,34 @@ export default function FishVerificationPage() {
   const [summary, setSummary] = useState({ total: 0, withPhoto: 0, withoutPhoto: 0 });
   const [searchTerm, setSearchTerm] = useState('');
   const [photoFilter, setPhotoFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [viewMode, setViewMode] = useState('card');
   const [lightbox, setLightbox] = useState({ open: false, fish: null, photoIndex: 0 });
 
   // Records dialog state
   const [recordsDialog, setRecordsDialog] = useState({ open: false, fishName: '', fishLocalName: '', records: [], loading: false });
+  // recordsDialog state + ref kept in LOCKSTEP via the shared
+  // createLockstepDialogState (same code the tests exercise). updateRecordsDialog
+  // is the SINGLE writer; recordsDialogRef.current is never behind React state.
+  const lockstepRef = useRef(null);
+  if (!lockstepRef.current) lockstepRef.current = createLockstepDialogState(recordsDialog, setRecordsDialog);
+  const recordsDialogRef = { get current() { return lockstepRef.current.get(); } };
+  const updateRecordsDialog = (nextOrUpdater) => lockstepRef.current.update(nextOrUpdater);
+  // Dialog-load request controller (created lazily below). Owns the monotonic
+  // seq + in-flight AbortController; any load aborts the previous one.
+  const dialogControllerRef = useRef(null);
   const [editingRecord, setEditingRecord] = useState(null); // { recordId, fishIndex, newName, fullFishList }
   const [saving, setSaving] = useState(false);
+  // Row currently being marked verified/uncertain (guards double-clicks).
+  // Shape: { recordId, fishIndex, status } | null
+  const [statusSaving, setStatusSaving] = useState(null);
+  // Monotonic request id per record — a slow older response must not overwrite
+  // newer state. We track the latest issued seq per recordId and ignore any
+  // response whose seq is not the newest for that record.
+  const verifySeqRef = useRef({ counter: 0, latest: {} });
   const [fishSpeciesList, setFishSpeciesList] = useState([]);
   const [speciesLoaded, setSpeciesLoaded] = useState(false);
+  const loadFishSpeciesRef = useRef(null);
 
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
   const [recordPhotoLightbox, setRecordPhotoLightbox] = useState({ open: false, photo: null, name: '' });
@@ -99,6 +126,13 @@ export default function FishVerificationPage() {
     fetchData();
   }, []);
 
+  // Abort any in-flight dialog load on unmount so a late response can't touch a
+  // torn-down component.
+  useEffect(() => {
+    const controller = dialogControllerRef.current;
+    return () => { if (controller) controller.invalidate(); };
+  }, []);
+
   const loadFishSpecies = async () => {
     if (speciesLoaded) return;
     try {
@@ -114,24 +148,37 @@ export default function FishVerificationPage() {
       console.error('Error loading fish species:', err);
     }
   };
+  // The dialog controller is created once, so route this dependency through a
+  // ref to avoid permanently capturing speciesLoaded from the first render.
+  loadFishSpeciesRef.current = loadFishSpecies;
 
-  const openRecordsDialog = async (fish) => {
-    setRecordsDialog({ open: true, fishName: fish.name, fishLocalName: fish.localName || '', records: [], loading: true });
-    await loadFishSpecies();
-    try {
-      const res = await fetch(`/api/fish-verification?fishName=${encodeURIComponent(fish.name)}`);
-      const result = await res.json();
-      if (result.success) {
-        setRecordsDialog(prev => ({ ...prev, records: result.records, loading: false }));
-      }
-    } catch (err) {
-      console.error('Error loading records:', err);
-      setRecordsDialog(prev => ({ ...prev, loading: false }));
-    }
-  };
+  // Dialog load controller (created once). Uses the SHARED, framework-free
+  // createDialogRequestController — the same code the tests exercise — so the
+  // seq/abort/guard race handling and ref-lockstep writes are production-tested.
+  if (!dialogControllerRef.current) {
+    dialogControllerRef.current = createDialogRequestController({
+      getSnapshot: () => recordsDialogRef.current,
+      commit: (nextOrUpdater) => updateRecordsDialog(nextOrUpdater),
+      loadSpecies: () => loadFishSpeciesRef.current(),
+      onError: (msg, err) => console.error(msg, err),
+      fetchRecords: async (fishName, signal) => {
+        const res = await fetch(`/api/fish-verification?fishName=${encodeURIComponent(fishName)}`, { signal });
+        return res.json();
+      },
+    });
+  }
+  const dialogController = dialogControllerRef.current;
+
+  const loadDialogRecords = ({ fishName, fishLocalName }) => dialogController.load({ fishName, fishLocalName });
+
+  const openRecordsDialog = (fish) => loadDialogRecords({ fishName: fish.name, fishLocalName: fish.localName || '' });
 
   const closeRecordsDialog = () => {
-    setRecordsDialog({ open: false, fishName: '', records: [], loading: false });
+    // Abort any in-flight load + invalidate its seq so a late response is rejected.
+    dialogController.invalidate();
+    // ref reflects open:false immediately (lockstep), so any in-flight response
+    // that resolves after this is rejected by its guard.
+    updateRecordsDialog({ open: false, fishName: '', fishLocalName: '', records: [], loading: false });
     setEditingRecord(null);
   };
 
@@ -139,6 +186,10 @@ export default function FishVerificationPage() {
     setEditingRecord({
       recordId: record.recordId,
       fishIndex: record.fishIndex,
+      // Keep identity so the verify write targets the exact same fish.
+      fishId: record.fishId ?? null,
+      photo: record.photo || null,
+      currentName: record.currentName,
       newName: record.currentName,
       newLocalName: record.localName || '',
       fullFishList: record.fullFishList,
@@ -150,55 +201,194 @@ export default function FishVerificationPage() {
     setEditingRecord(null);
   };
 
-  const saveEdit = async () => {
-    if (!editingRecord || !editingRecord.newName) return;
-    setSaving(true);
+  // Reconcile EVERY dialog row of a record against the authoritative server
+  // fishList, re-matching by identity (fishId, else unique fingerprint) rather
+  // than by a possibly-stale fishIndex — the server may have relocated the
+  // target after a reorder.
+  //
+  // Decide + commit from recordsDialogRef (a DEFINITE snapshot) — NOT from inside
+  // a setState updater — so the outcome ('apply' | 'reload' | 'stale') is decided
+  // synchronously via the pure resolveReconcileDecision and returned to the
+  // caller. Returns the action string. On 'apply' it commits, re-checking
+  // identity in the updater so a dialog that changed between decide and commit is
+  // never clobbered.
+  const applyServerFishListToRows = (recordId, serverFishList, expectedFishName) => {
+    const decision = resolveReconcileDecision(
+      recordsDialogRef.current, recordId, serverFishList, expectedFishName
+    );
+    if (decision.action !== 'apply') return decision.action;
+    // Commit via the lockstep writer; re-check identity against the definite ref
+    // so a dialog that changed between decide and commit is never clobbered.
+    updateRecordsDialog(prev => {
+      const reCheck = resolveReconcileDecision(prev, recordId, serverFishList, expectedFishName);
+      return reCheck.action === 'apply' ? { ...prev, records: reCheck.rows } : prev;
+    });
+    return 'apply';
+  };
+
+  // Reload the records dialog for a given fish (after a 409 / rename). Routed
+  // through the same controller as open, so if the user has since switched to
+  // another fish the reload is a no-op for the visible dialog (it targets a fish
+  // that's no longer shown → its response is ignored by shouldApplyDialogResponse).
+  const reloadRecordsDialog = async (fishName) => {
+    if (!fishName) return;
+    const snap = recordsDialogRef.current;
+    // Only reload if the dialog is still open on this same fish.
+    if (!snap.open || snap.fishName !== fishName) { fetchData(); return; }
+    await loadDialogRecords({ fishName, fishLocalName: snap.fishLocalName });
+    fetchData();
+  };
+
+  // Single source of truth for writing verification. Sends ONLY the target's
+  // identity ({ fishIndex, fishId, fingerprint }) + { verificationStatus, name?,
+  // localName? } to the dedicated transactional route — never a full fishList —
+  // then adopts the server's returned fishList. A per-record sequence guard drops
+  // stale (out-of-order) responses; a 409 means the row moved/changed → reload.
+  const sendVerification = async ({ record, status, name, localName, successMsg }) => {
+    const recordId = record.recordId;
+    // Capture the fish-name the dialog was showing WHEN this request was issued,
+    // so a response arriving after the user switched fish can't touch the new
+    // dialog (belt-and-suspenders with the sequence guard).
+    const expectedFishName = recordsDialogRef.current.fishName;
+    const seq = ++verifySeqRef.current.counter;
+    verifySeqRef.current.latest[recordId] = seq;
     try {
-      const newName = editingRecord.newName;
-      const newLocalName = editingRecord.newLocalName || '';
-
-      const updatedFishList = editingRecord.fullFishList.map((fish, i) =>
-        i === editingRecord.fishIndex
-          ? { ...fish, name: newName, commonName: newName, localName: newLocalName }
-          : fish
-      );
-
-      const patchBody = { fishList: updatedFishList };
-      if (editingRecord.fullFishData && Array.isArray(editingRecord.fullFishData)) {
-        patchBody.fishData = editingRecord.fullFishData.map((fish, i) =>
-          i === editingRecord.fishIndex
-            ? { ...fish, species: newName, localName: newLocalName }
-            : fish
-        );
+      const patchBody = {
+        fishIndex: record.fishIndex,
+        verificationStatus: status
+      };
+      // Identity: prefer stable fishId; fall back to a fingerprint for legacy
+      // items that have no id, so the server can confirm it's the same fish.
+      if (record.fishId != null && record.fishId !== '') {
+        patchBody.fishId = record.fishId;
+      } else {
+        patchBody.fingerprint = fishFingerprint({ photo: record.photo, name: record.currentName });
       }
+      if (name !== undefined) patchBody.name = name;
+      if (localName !== undefined) patchBody.localName = localName;
 
-      const res = await authFetch(`/api/fishing-records/${editingRecord.recordId}`, {
+      const res = await authFetch(`/api/fishing-records/${recordId}/fish-verification`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(patchBody)
       });
-      if (res.ok) {
-        setRecordsDialog(prev => ({
-          ...prev,
-          records: prev.records.map(r =>
-            r.recordId === editingRecord.recordId && r.fishIndex === editingRecord.fishIndex
-              ? { ...r, currentName: newName, localName: newLocalName,
-                  fullFishList: updatedFishList,
-                  fullFishData: patchBody.fishData || r.fullFishData }
-              : r
-          )
-        }));
-        setEditingRecord(null);
-        setSnackbar({ open: true, message: 'แก้ไขชื่อปลาเรียบร้อยแล้ว', severity: 'success' });
-        fetchData();
-      } else {
+      const result = await res.json().catch(() => ({}));
+
+      // Ignore a response that a newer request for this record has superseded.
+      if (verifySeqRef.current.latest[recordId] !== seq) {
+        return { ok: res.ok, superseded: true };
+      }
+
+      // If the dialog closed or switched fish while awaiting the response, don't
+      // touch it — the write still succeeded server-side; just refresh cards.
+      if (!recordsDialogRef.current.open || recordsDialogRef.current.fishName !== expectedFishName) {
+        if (res.ok && result.success) fetchData();
+        return { ok: res.ok && !!result.success, staleDialog: true };
+      }
+
+      if (res.ok && result.success) {
+        // If this was a rename to a DIFFERENT species than the dialog is scoped
+        // to, that row no longer belongs to this fish-name view — reload so the
+        // dialog doesn't show a row of another species. (Reload re-queries by the
+        // original fishName and drops the renamed row.)
+        const renamedAway =
+          typeof name === 'string' && name.trim() !== '' &&
+          expectedFishName && name !== expectedFishName;
+        if (renamedAway) {
+          setSnackbar({ open: true, message: successMsg, severity: 'success' });
+          reloadRecordsDialog(expectedFishName);
+          return { ok: true, reloaded: true };
+        }
+
+        // Reconcile rows by identity (decided from a definite snapshot).
+        const action = applyServerFishListToRows(recordId, result.record?.fishList, expectedFishName);
+        if (action === 'stale') {
+          // Dialog closed or switched fish while awaiting — write already
+          // succeeded server-side; just refresh cards, don't touch the dialog.
+          fetchData();
+          return { ok: true, staleDialog: true };
+        }
+        if (action === 'reload') {
+          // Identity can't be confirmed (relocated/duplicate/missing) → reload
+          // rather than show a row pointing at the wrong fish.
+          setSnackbar({
+            open: true,
+            message: 'ข้อมูลรายการนี้มีการเปลี่ยนแปลง กรุณาโหลดใหม่',
+            severity: 'warning'
+          });
+          reloadRecordsDialog(expectedFishName);
+          return { ok: true, reloaded: true };
+        }
+        setSnackbar({ open: true, message: successMsg, severity: 'success' });
+        fetchData(); // refresh aggregated cards/counts
+        return { ok: true };
+      }
+
+      // 409: the record changed under a stale dialog — reload instead of writing
+      // the wrong fish.
+      if (res.status === 409) {
+        setSnackbar({
+          open: true,
+          message: 'ข้อมูลรายการนี้มีการเปลี่ยนแปลง กรุณาโหลดใหม่',
+          severity: 'warning'
+        });
+        reloadRecordsDialog(expectedFishName);
+        return { ok: false, conflict: true };
+      }
+
+      // Leave UI untouched so it stays consistent with Firestore.
+      setSnackbar({
+        open: true,
+        message: result.error || 'เกิดข้อผิดพลาดในการบันทึก',
+        severity: 'error'
+      });
+      return { ok: false };
+    } catch (err) {
+      console.error('Error saving verification:', err);
+      if (verifySeqRef.current.latest[recordId] === seq) {
         setSnackbar({ open: true, message: 'เกิดข้อผิดพลาดในการบันทึก', severity: 'error' });
       }
-    } catch (err) {
-      console.error('Error saving fish name:', err);
-      setSnackbar({ open: true, message: 'เกิดข้อผิดพลาดในการบันทึก', severity: 'error' });
+      return { ok: false };
+    }
+  };
+
+  const saveEdit = async () => {
+    if (!editingRecord || !editingRecord.newName) return;
+    setSaving(true);
+    try {
+      const result = await sendVerification({
+        record: {
+          recordId: editingRecord.recordId,
+          fishIndex: editingRecord.fishIndex,
+          fishId: editingRecord.fishId,
+          photo: editingRecord.photo,
+          currentName: editingRecord.currentName
+        },
+        status: VERIFICATION_STATUS.VERIFIED,
+        name: editingRecord.newName,
+        localName: editingRecord.newLocalName || '',
+        successMsg: 'แก้ไขชื่อปลาและยืนยันเรียบร้อยแล้ว'
+      });
+      if (result.ok) setEditingRecord(null);
     } finally {
       setSaving(false);
+    }
+  };
+
+  // Mark a single fish row as uncertain without changing its name.
+  const saveUncertainStatus = async (record) => {
+    const status = VERIFICATION_STATUS.UNCERTAIN;
+    // Guard double-clicks / concurrent saves on the same row.
+    if (statusSaving || saving) return;
+    setStatusSaving({ recordId: record.recordId, fishIndex: record.fishIndex, status });
+    try {
+      await sendVerification({
+        record,
+        status,
+        successMsg: 'บันทึกสถานะไม่แน่ใจแล้ว'
+      });
+    } finally {
+      setStatusSaving(null);
     }
   };
 
@@ -212,9 +402,16 @@ export default function FishVerificationPage() {
         photoFilter === 'all' ? true :
         photoFilter === 'with' ? fish.hasPhoto :
         !fish.hasPhoto;
-      return matchSearch && matchPhoto;
+      // The only review exception exposed in this workflow is "uncertain".
+      const matchStatus = statusFilter === 'all' || (fish.uncertainCount || 0) > 0;
+      return matchSearch && matchPhoto && matchStatus;
     });
-  }, [data, searchTerm, photoFilter]);
+  }, [data, searchTerm, photoFilter, statusFilter]);
+
+  const uncertainTotal = useMemo(
+    () => data.reduce((total, fish) => total + (fish.uncertainCount || 0), 0),
+    [data]
+  );
 
   const openLightbox = (fish) => {
     setLightbox({ open: true, fish, photoIndex: 0 });
@@ -266,6 +463,7 @@ export default function FishVerificationPage() {
             <Chip label={`ปลาทั้งหมด: ${summary.total} ชนิด`} color="primary" variant="outlined" />
             <Chip label={`มีรูป: ${summary.withPhoto} ชนิด`} color="success" variant="outlined" />
             <Chip label={`ไม่มีรูป: ${summary.withoutPhoto} ชนิด`} color="default" variant="outlined" />
+            <Chip icon={<HelpOutline />} label={`ไม่แน่ใจ: ${uncertainTotal} รายการ`} color="warning" variant="outlined" />
           </Box>
         )}
 
@@ -295,6 +493,15 @@ export default function FishVerificationPage() {
               <ToggleButton value="all">ทั้งหมด ({summary.total})</ToggleButton>
               <ToggleButton value="with">มีรูป ({summary.withPhoto})</ToggleButton>
               <ToggleButton value="without">ไม่มีรูป ({summary.withoutPhoto})</ToggleButton>
+            </ToggleButtonGroup>
+            <ToggleButtonGroup
+              value={statusFilter}
+              exclusive
+              onChange={(_, val) => val && setStatusFilter(val)}
+              size="small"
+            >
+              <ToggleButton value="all">สถานะ: ทั้งหมด</ToggleButton>
+              <ToggleButton value="uncertain">ไม่แน่ใจ</ToggleButton>
             </ToggleButtonGroup>
             <ToggleButtonGroup
               value={viewMode}
@@ -540,6 +747,11 @@ export default function FishVerificationPage() {
                     editingRecord.recordId === record.recordId &&
                     editingRecord.fishIndex === record.fishIndex;
 
+                  const status = getVerificationStatus(record);
+                  const rowSaving = statusSaving &&
+                    statusSaving.recordId === record.recordId &&
+                    statusSaving.fishIndex === record.fishIndex;
+
                   return (
                     <Box key={`${record.recordId}-${record.fishIndex}`}>
                       {idx > 0 && <Divider />}
@@ -620,21 +832,52 @@ export default function FishVerificationPage() {
                                 </Button>
                               </Box>
                             ) : (
-                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}>
-                                <Typography variant="body1" fontWeight="medium">
-                                  {record.currentName}
-                                  {record.localName && (
-                                    <Typography component="span" variant="body2" color="text.secondary" fontWeight="normal">
-                                      {' '}({record.localName})
-                                    </Typography>
+                              <>
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5, flexWrap: 'wrap' }}>
+                                  <Typography variant="body1" fontWeight="medium">
+                                    {record.currentName}
+                                    {record.localName && (
+                                      <Typography component="span" variant="body2" color="text.secondary" fontWeight="normal">
+                                        {' '}({record.localName})
+                                      </Typography>
+                                    )}
+                                  </Typography>
+                                  {status === VERIFICATION_STATUS.UNCERTAIN && (
+                                    <Chip
+                                      size="small"
+                                      label="ไม่แน่ใจ"
+                                      color="warning"
+                                      icon={<HelpOutline />}
+                                    />
                                   )}
-                                </Typography>
+                                </Box>
+
                                 {canEdit && (
-                                  <IconButton size="small" onClick={() => startEdit(record)} title="แก้ไขชื่อปลา">
-                                    <Edit fontSize="small" />
-                                  </IconButton>
+                                  <Box sx={{ display: 'flex', gap: 1, mt: 1, flexWrap: 'wrap' }}>
+                                    {/* Edit name (implies verify after rename) */}
+                                    <Button
+                                      size="small"
+                                      variant="outlined"
+                                      startIcon={<Edit />}
+                                      disabled={!!rowSaving}
+                                      onClick={() => startEdit(record)}
+                                    >
+                                      แก้ไขชื่อ
+                                    </Button>
+                                    {/* Secondary/warning action: cannot reliably identify — NOT a confirmation */}
+                                    <Button
+                                      size="small"
+                                      variant="outlined"
+                                      color="warning"
+                                      startIcon={<HelpOutline />}
+                                      disabled={!!rowSaving || saving}
+                                      onClick={() => saveUncertainStatus(record)}
+                                    >
+                                      {rowSaving && rowSaving.status === VERIFICATION_STATUS.UNCERTAIN ? 'กำลังบันทึก...' : 'ไม่แน่ใจ'}
+                                    </Button>
+                                  </Box>
                                 )}
-                              </Box>
+                              </>
                             )}
                           </Box>
                         </Box>
