@@ -61,6 +61,14 @@ service firebase.storage {
       allow write: if true;
     }
 
+    // Web dashboard uploads use a separate protected path. The form uploads
+    // here before creating the Firestore record, then includes every URL in a
+    // single authenticated create request.
+    match /web-fishing-records/{recordId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdminOrResearcher() && isImage() && isValidSize();
+    }
+
     // Fishing records photos (underscore version)
     match /fishing_records/{recordId}/{allPaths=**} {
       allow read: if true;

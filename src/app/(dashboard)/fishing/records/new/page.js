@@ -20,17 +20,25 @@ import {
   CircularProgress,
   Breadcrumbs,
   Link as MuiLink,
-  Divider
+  Divider,
+  Autocomplete
 } from '@mui/material';
 import { Save, Cancel, NavigateNext, Add, Delete, PhotoCamera } from '@mui/icons-material';
 import Link from 'next/link';
 import DashboardLayout from '@/components/Layout/DashboardLayout';
 import { db, storage } from '@/lib/firebase';
-import { collection, getDocs } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { collection, doc, getDocs } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { authFetch } from '@/lib/api-client';
 import { useAuth } from '@/contexts/AuthContext';
-import { USER_ROLES, WATER_SOURCES } from '@/types';
+import { USER_ROLES } from '@/types';
+import {
+  FISHING_RECORD_WATER_SOURCES,
+  MIN_FISHING_RECORD_DATE,
+  buildFishSpeciesOptions,
+  getThailandTodayDateKey,
+  parseThailandCatchDate,
+} from '@/lib/fishing-record-create';
 
 // แหล่งที่มาของข้อมูลการจับปลา (ไม่ใช่การจับภาคสนามผ่านมือถือ)
 // ค่าที่ส่งต้องตรงกับ WEB_SOURCE_MAP ใน POST /api/fishing-records
@@ -41,15 +49,17 @@ const SAMPLE_SOURCE_OPTIONS = [
   { value: 'facebook', label: 'เพจ Facebook' }
 ];
 
-const WATER_SOURCE_OPTIONS = [
-  { value: WATER_SOURCES.MAIN_RIVER, label: 'แม่น้ำหลัก' },
-  { value: WATER_SOURCES.TRIBUTARY, label: 'ลำน้ำสาขา' },
-  { value: WATER_SOURCES.POND, label: 'บึง/หนอง' },
-  { value: WATER_SOURCES.LAKE, label: 'ทะเลสาบ' }
-];
-
-// photoFile = File object ที่รอ upload หลัง POST · photoPreview = object URL สำหรับ preview
-const emptyFishRow = () => ({ name: '', count: '', weight: '', price: '', photoFile: null, photoPreview: '' });
+// photoFile = File object ที่รอ upload ก่อนสร้าง record · photoPreview = object URL สำหรับ preview
+const emptyFishRow = () => ({
+  speciesId: '',
+  name: '',
+  localName: '',
+  count: '',
+  weight: '',
+  price: '',
+  photoFile: null,
+  photoPreview: '',
+});
 
 export default function NewFishingRecordPage() {
   const router = useRouter();
@@ -58,13 +68,15 @@ export default function NewFishingRecordPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const [fishingSpots, setFishingSpots] = useState([]);
-  const [speciesNames, setSpeciesNames] = useState([]);
+  const [speciesOptions, setSpeciesOptions] = useState([]);
+  const [speciesLoading, setSpeciesLoading] = useState(true);
+  const [speciesLoadError, setSpeciesLoadError] = useState('');
 
   const canEdit = hasAnyRole([USER_ROLES.ADMIN, USER_ROLES.RESEARCHER]);
 
   const [form, setForm] = useState({
     date: '',
-    sampleSource: 'market',
+    sampleSource: '',
     waterSource: '',
     gearName: '',
     fisherName: '',
@@ -97,16 +109,12 @@ export default function NewFishingRecordPage() {
     const loadSpecies = async () => {
       try {
         const snap = await getDocs(collection(db, 'fish_species'));
-        const names = new Set();
-        snap.forEach(d => {
-          const data = d.data();
-          [data.thai_name, data.common_name_thai, data.local_name]
-            .filter(Boolean)
-            .forEach(n => names.add(n.toString().trim()));
-        });
-        setSpeciesNames(Array.from(names).sort((a, b) => a.localeCompare(b, 'th')));
+        setSpeciesOptions(buildFishSpeciesOptions(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
       } catch (err) {
         console.error('Error loading fish species:', err);
+        setSpeciesLoadError('ไม่สามารถโหลดรายชื่อปลาจากฐานข้อมูลได้ กรุณาลองใหม่');
+      } finally {
+        setSpeciesLoading(false);
       }
     };
     loadSpecies();
@@ -128,8 +136,19 @@ export default function NewFishingRecordPage() {
     setFishList(next);
   };
 
+  const handleFishSpeciesChange = (index, option) => {
+    const next = [...fishList];
+    next[index] = {
+      ...next[index],
+      speciesId: option?.id || '',
+      name: option?.thaiName || '',
+      localName: option?.localName || '',
+    };
+    setFishList(next);
+  };
+
   // เลือกรูปต่อแถว — validate ฝั่ง client เหมือน pattern เดิม (image only + <=5MB)
-  // ยังไม่ upload ตอนนี้ เก็บ File ไว้ preview แล้ว upload หลัง POST (flow A)
+  // ยังไม่ upload ตอนนี้ เก็บ File ไว้ preview แล้ว upload พร้อมขั้นตอน submit
   const handlePhotoSelect = (index) => (event) => {
     const file = event.target.files?.[0];
     event.target.value = ''; // reset ให้เลือกไฟล์เดิมซ้ำได้
@@ -170,15 +189,18 @@ export default function NewFishingRecordPage() {
     if (!SAMPLE_SOURCE_OPTIONS.some(o => o.value === form.sampleSource)) {
       return 'กรุณาเลือกแหล่งที่มา';
     }
+    if (!FISHING_RECORD_WATER_SOURCES.includes(form.waterSource)) {
+      return 'กรุณาเลือกแหล่งน้ำ';
+    }
 
     const cleaned = [];
     for (const fish of fishList) {
       const name = (fish.name || '').trim();
       // ข้ามแถวว่างสนิท (ไม่กรอกอะไรเลย) เพื่อให้ผู้ใช้เผลอเพิ่มแถวได้
-      const isEmpty = !name && !fish.count && !fish.weight && !fish.price;
+      const isEmpty = !fish.speciesId && !name && !fish.count && !fish.weight && !fish.price;
       if (isEmpty) continue;
 
-      if (!name) return 'ทุกรายการปลาต้องมีชื่อปลา';
+      if (!fish.speciesId || !name) return 'กรุณาเลือกชื่อปลาจากฐานข้อมูล';
       const count = parseInt(fish.count) || 0;
       const weight = parseFloat(fish.weight) || 0;
       const price = parseFloat(fish.price) || 0;
@@ -189,7 +211,15 @@ export default function NewFishingRecordPage() {
         return `รายการ "${name}" ต้องระบุจำนวนหรือน้ำหนัก`;
       }
       // แนบ photoFile ไว้ชั่วคราวเพื่อ map upload หลัง POST (จะ strip ก่อนส่ง)
-      cleaned.push({ name, count, weight, price, photoFile: fish.photoFile || null });
+      cleaned.push({
+        speciesId: fish.speciesId,
+        name,
+        localName: (fish.localName || '').trim(),
+        count,
+        weight,
+        price,
+        photoFile: fish.photoFile || null,
+      });
     }
 
     if (cleaned.length === 0) return 'ต้องมีรายการปลาอย่างน้อย 1 รายการ';
@@ -206,27 +236,22 @@ export default function NewFishingRecordPage() {
       return;
     }
 
-    // <input type="date"> .value เป็น ISO "YYYY-MM-DD" ปี ค.ศ. เสมอตาม HTML spec
-    // (แม้ browser จะ "แสดง" เป็น พ.ศ. ตาม locale ไทยก็ตาม) → ใช้ค่าตรงๆ ไม่ต้องแปลงปี
-    // สร้างเป็น 12:00 น. local เพื่อกัน timezone เลื่อนวันข้ามเขต (ไม่ใช้ new Date("YYYY-MM-DD") ที่ตีความ UTC)
-    const [yy, mm, dd] = form.date.split('-').map(Number);
-    // guard: ปฏิเสธปีที่ผิดช่วงชัดเจน (เช่น input คืนค่าแปลกในบาง environment)
-    // แทนที่จะเก็บวันที่เพี้ยนเงียบๆ — ถ้าเป็น พ.ศ. หลุดมา (>2400) หรือค่าเพี้ยน จะ error ทันที
-    const currentYear = new Date().getFullYear();
-    if (!yy || yy < 2000 || yy > currentYear + 1) {
-      setError(`ปีของวันที่จับไม่ถูกต้อง (${yy}) — กรุณาเลือกวันที่ใหม่`);
+    // HTML date value is Gregorian YYYY-MM-DD even when the Thai UI displays BE.
+    // Convert it to noon in Thailand so the selected calendar day never shifts.
+    const parsedDate = parseThailandCatchDate(form.date);
+    if (!parsedDate.ok) {
+      setError(parsedDate.error);
       return;
     }
-    const catchDate = new Date(yy, mm - 1, dd, 12, 0, 0);
 
-    // strip photoFile ออกจาก payload (ไม่ serialize / ไม่ส่งให้ server) — เก็บ File แยกไว้ upload ทีหลัง
-    const photoFiles = result.cleaned.map(f => f.photoFile); // index ตรงกับ fishList
-    const payload = {
-      date: catchDate.toISOString(),
-      sampleSource: form.sampleSource,
-      fishList: result.cleaned.map(({ name, count, weight, price }) => ({ name, count, weight, price }))
+    const recordId = doc(collection(db, 'fishingRecords')).id;
+    const uploadedRefs = [];
+    const cleanupUploads = async () => {
+      await Promise.allSettled(uploadedRefs.map(storageRef => deleteObject(storageRef)));
     };
-    if (form.waterSource) payload.waterSource = form.waterSource;
+
+    const payload = { recordId, date: form.date, sampleSource: form.sampleSource };
+    payload.waterSource = form.waterSource;
     if (form.gearName.trim()) payload.fishingGear = { name: form.gearName.trim() };
     if (form.fisherName.trim()) payload.fisherInfo = { name: form.fisherName.trim() };
     if (form.notes.trim()) payload.notes = form.notes.trim();
@@ -237,7 +262,33 @@ export default function NewFishingRecordPage() {
 
     setLoading(true);
     try {
-      // 1) POST สร้าง record ก่อน — ได้ id + fishList ที่ server normalize แล้ว
+      // Upload first to a web-only protected path. If any upload fails, remove
+      // successful uploads and do not create a partial fishing record.
+      const uploadResults = await Promise.allSettled(result.cleaned.map(async (fish, index) => {
+        if (!fish.photoFile) return null;
+        const extension = fish.photoFile.name.split('.').pop()?.toLowerCase() || 'jpg';
+        const storageRef = ref(storage, `web-fishing-records/${recordId}/fish_${index}.${extension}`);
+        await uploadBytes(storageRef, fish.photoFile);
+        uploadedRefs.push(storageRef);
+        return getDownloadURL(storageRef);
+      }));
+
+      const failedUpload = uploadResults.find(resultItem => resultItem.status === 'rejected');
+      if (failedUpload) {
+        throw new Error(`แนบรูปไม่สำเร็จ: ${failedUpload.reason?.message || 'ไม่สามารถอัปโหลดรูปได้'}`);
+      }
+
+      payload.fishList = result.cleaned.map(({ speciesId, name, localName, count, weight, price }, index) => ({
+        speciesId,
+        name,
+        ...(localName ? { localName } : {}),
+        count,
+        weight,
+        price,
+        ...(uploadResults[index]?.value ? { photo: uploadResults[index].value } : {}),
+      }));
+
+      // Create the Firestore record once, with every uploaded photo URL included.
       const res = await authFetch('/api/fishing-records', {
         method: 'POST',
         body: JSON.stringify(payload)
@@ -247,47 +298,10 @@ export default function NewFishingRecordPage() {
         throw new Error(data.error || data.message || 'บันทึกไม่สำเร็จ');
       }
 
-      // 2) ถ้ามีรูปแนบ — upload ทุกไฟล์แบบขนานเข้า path fishing-records/{id}/ แล้ว PATCH ครั้งเดียว
-      const recordId = data.id;
-      const hasPhotos = photoFiles.some(Boolean);
-      if (hasPhotos) {
-        try {
-          const uploads = photoFiles.map(async (file, i) => {
-            if (!file) return null;
-            const ext = file.name.split('.').pop();
-            const path = `fishing-records/${recordId}/fish_${i}_${Date.now()}.${ext}`;
-            await uploadBytes(ref(storage, path), file);
-            return { i, url: await getDownloadURL(ref(storage, path)) };
-          });
-          const results = await Promise.all(uploads);
-
-          // ใช้ fishList จาก POST response เป็นฐาน (source of truth) แล้วเติม photo URL
-          const patchedFishList = (data.fishList || []).map(item => ({ ...item }));
-          results.forEach(r => {
-            if (r && patchedFishList[r.i]) patchedFishList[r.i].photo = r.url;
-          });
-
-          // ส่งแค่ fishList (ไม่ส่ง fishData) เลี่ยง length-match check ใน PATCH
-          const patchRes = await authFetch(`/api/fishing-records/${recordId}`, {
-            method: 'PATCH',
-            body: JSON.stringify({ fishList: patchedFishList })
-          });
-          const patchData = await patchRes.json();
-          if (!patchRes.ok || !patchData.success) {
-            throw new Error(patchData.error || 'แนบรูปไม่สำเร็จ');
-          }
-        } catch (photoErr) {
-          // record ถูกสร้างแล้ว (photo optional) — แจ้งเตือนแต่ยัง redirect ไม่ให้ข้อมูลหาย
-          console.error('Error attaching photos:', photoErr);
-          setError('บันทึกข้อมูลสำเร็จ แต่แนบรูปไม่สำเร็จ: ' + photoErr.message);
-          setTimeout(() => router.push('/fishing/records'), 2500);
-          return;
-        }
-      }
-
       setSuccess(true);
       setTimeout(() => router.push('/fishing/records'), 1500);
     } catch (err) {
+      await cleanupUploads();
       console.error('Error creating fishing record:', err);
       setError('เกิดข้อผิดพลาด: ' + err.message);
       setLoading(false);
@@ -337,6 +351,11 @@ export default function NewFishingRecordPage() {
             {error}
           </Alert>
         )}
+        {speciesLoadError && (
+          <Alert severity="error" sx={{ mb: 3 }}>
+            {speciesLoadError}
+          </Alert>
+        )}
 
         <Card>
           <CardContent>
@@ -358,6 +377,11 @@ export default function NewFishingRecordPage() {
                     value={form.date}
                     onChange={handleField('date')}
                     InputLabelProps={{ shrink: true }}
+                    inputProps={{
+                      min: MIN_FISHING_RECORD_DATE,
+                      max: getThailandTodayDateKey(),
+                    }}
+                    helperText="เลือกได้ตั้งแต่ 1 ม.ค. 2565 ถึงวันนี้ · จัดเก็บเป็น Firestore Timestamp เวลาไทย"
                   />
                 </Grid>
 
@@ -369,6 +393,7 @@ export default function NewFishingRecordPage() {
                       label="แหล่งที่มา"
                       onChange={handleField('sampleSource')}
                     >
+                      <MenuItem value="" disabled><em>กรุณาเลือก</em></MenuItem>
                       {SAMPLE_SOURCE_OPTIONS.map(o => (
                         <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>
                       ))}
@@ -378,16 +403,16 @@ export default function NewFishingRecordPage() {
                 </Grid>
 
                 <Grid size={{ xs: 12, md: 6 }}>
-                  <FormControl fullWidth>
+                  <FormControl fullWidth required>
                     <InputLabel>แหล่งน้ำ</InputLabel>
                     <Select
                       value={form.waterSource}
                       label="แหล่งน้ำ"
                       onChange={handleField('waterSource')}
                     >
-                      <MenuItem value=""><em>ไม่ระบุ</em></MenuItem>
-                      {WATER_SOURCE_OPTIONS.map(o => (
-                        <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>
+                      <MenuItem value="" disabled><em>กรุณาเลือก</em></MenuItem>
+                      {FISHING_RECORD_WATER_SOURCES.map(source => (
+                        <MenuItem key={source} value={source}>{source}</MenuItem>
                       ))}
                     </Select>
                   </FormControl>
@@ -448,23 +473,28 @@ export default function NewFishingRecordPage() {
                   </Typography>
                 </Grid>
 
-                {/* datalist สำหรับ autocomplete ชื่อปลาจาก catalog */}
-                <datalist id="species-name-list">
-                  {speciesNames.map(n => <option key={n} value={n} />)}
-                </datalist>
-
                 {fishList.map((fish, index) => (
                   <Grid size={{ xs: 12 }} key={index}>
                     <Grid container spacing={2} alignItems="flex-start">
                       <Grid size={{ xs: 12, sm: 4 }}>
-                        <TextField
+                        <Autocomplete
                           fullWidth
                           size="small"
-                          label="ชื่อปลา"
-                          value={fish.name}
-                          onChange={handleFishChange(index, 'name')}
-                          inputProps={{ list: 'species-name-list' }}
-                          placeholder="เช่น ปลาบึก"
+                          options={speciesOptions}
+                          loading={speciesLoading}
+                          value={speciesOptions.find(option => option.id === fish.speciesId) || null}
+                          onChange={(_, option) => handleFishSpeciesChange(index, option)}
+                          isOptionEqualToValue={(option, value) => option.id === value.id}
+                          getOptionKey={(option) => option.id}
+                          getOptionLabel={(option) => option.label}
+                          noOptionsText={speciesLoadError ? 'โหลดรายชื่อปลาไม่สำเร็จ' : 'ไม่พบชื่อปลา'}
+                          renderInput={(params) => (
+                            <TextField
+                              {...params}
+                              label="ชื่อปลา"
+                              placeholder="ค้นหาชื่อไทยหรือชื่อท้องถิ่น"
+                            />
+                          )}
                         />
                       </Grid>
                       <Grid size={{ xs: 6, sm: 2 }}>

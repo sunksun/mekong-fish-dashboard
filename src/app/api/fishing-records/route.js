@@ -1,13 +1,15 @@
 import { NextResponse } from 'next/server';
-import { db } from '@/lib/firebase';
-import {
-  collection,
-  addDoc,
-  Timestamp
-} from 'firebase/firestore';
+import { admin, adminDb } from '@/lib/firebase-admin';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { requireAdminOrResearcher } from '@/lib/api-auth';
 import { queryFishingRecords } from '@/lib/fishing-records-query';
+import {
+  FISHING_RECORD_WATER_SOURCES,
+  parseThailandCatchDate,
+} from '@/lib/fishing-record-create';
+
+const Timestamp = admin.firestore.Timestamp;
+const FIRESTORE_AUTO_ID = /^[A-Za-z0-9]{20}$/;
 
 // แหล่งที่มาตัวอย่างปลาที่รับได้จากฟอร์มบันทึกการจับปลาบน web dashboard
 // map → field `source` ใน fishingRecords (prefix web_ เพื่อแยกจาก mobile_app)
@@ -18,8 +20,7 @@ const WEB_SOURCE_MAP = {
   facebook: 'web_facebook',     // เพจ Facebook
 };
 
-// แหล่งน้ำที่รับได้ — ตรงกับ WATER_SOURCES enum (src/types) ที่ charts จัดกลุ่มใช้
-const ALLOWED_WATER_SOURCES = new Set(['main_river', 'tributary', 'pond', 'lake']);
+const ALLOWED_WATER_SOURCES = new Set(FISHING_RECORD_WATER_SOURCES);
 
 // POST - Create a fishing record from the web dashboard (admin/researcher only).
 // ใช้บันทึกข้อมูลจากแหล่งที่ไม่ใช่การจับภาคสนามผ่านมือถือ (ตลาด/ร้านอาหาร/Facebook)
@@ -33,9 +34,22 @@ export async function POST(request) {
 
   const auth = await requireAdminOrResearcher(request);
   if (auth instanceof NextResponse) return auth;
+  if (!adminDb) {
+    return NextResponse.json(
+      { success: false, error: 'Server not configured for database access' },
+      { status: 500 }
+    );
+  }
 
   try {
     const body = await request.json();
+
+    if (!FIRESTORE_AUTO_ID.test(body.recordId || '')) {
+      return NextResponse.json(
+        { success: false, error: 'รหัสรายการไม่ถูกต้อง' },
+        { status: 400 }
+      );
+    }
 
     // --- Validate: วันที่จับ ---
     if (!body.date) {
@@ -44,13 +58,14 @@ export async function POST(request) {
         { status: 400 }
       );
     }
-    const catchDate = new Date(body.date);
-    if (isNaN(catchDate.getTime())) {
+    const parsedDate = parseThailandCatchDate(body.date);
+    if (!parsedDate.ok) {
       return NextResponse.json(
-        { success: false, error: 'รูปแบบวันที่ไม่ถูกต้อง' },
+        { success: false, error: parsedDate.error },
         { status: 400 }
       );
     }
+    const catchDate = parsedDate.date;
 
     // --- Validate: แหล่งที่มา ---
     const source = WEB_SOURCE_MAP[body.sampleSource];
@@ -69,18 +84,31 @@ export async function POST(request) {
       );
     }
 
+    const speciesSnapshot = await adminDb.collection('fish_species').get();
+    const speciesById = new Map();
+    speciesSnapshot.forEach((speciesDoc) => {
+      const data = speciesDoc.data();
+      const thaiName = String(data.thai_name || data.common_name_thai || '').trim();
+      const localName = String(data.local_name || '').trim();
+      if (thaiName || localName) {
+        speciesById.set(speciesDoc.id, { thaiName: thaiName || localName, localName });
+      }
+    });
+
     const fishList = [];
     for (const raw of body.fishList) {
-      const name = (raw?.name || '').toString().trim();
-      const count = parseInt(raw?.count) || 0;
-      const weight = parseFloat(raw?.weight) || 0;
-      const price = parseFloat(raw?.price) || 0;
-      if (!name) {
+      const speciesId = String(raw?.speciesId || '').trim();
+      const catalogSpecies = speciesById.get(speciesId);
+      if (!catalogSpecies) {
         return NextResponse.json(
-          { success: false, error: 'ทุกรายการปลาต้องมีชื่อปลา' },
+          { success: false, error: 'กรุณาเลือกชื่อปลาจากฐานข้อมูล' },
           { status: 400 }
         );
       }
+      const name = catalogSpecies.thaiName;
+      const count = parseInt(raw?.count) || 0;
+      const weight = parseFloat(raw?.weight) || 0;
+      const price = parseFloat(raw?.price) || 0;
       // ห้ามค่าติดลบ (จะทำให้ charts/stats เพี้ยน) และต้องมี count หรือ weight > 0
       if (count < 0 || weight < 0 || price < 0) {
         return NextResponse.json(
@@ -94,9 +122,19 @@ export async function POST(request) {
           { status: 400 }
         );
       }
-      const item = { name, count, weight, price };
-      if (raw?.localName) item.localName = raw.localName.toString().trim();
-      if (raw?.photo) item.photo = raw.photo;
+      const item = { id: crypto.randomUUID(), speciesId, name, count, weight, price };
+      if (catalogSpecies.localName) item.localName = catalogSpecies.localName;
+      if (raw?.photo) {
+        const photo = String(raw.photo);
+        const expectedPath = `web-fishing-records%2F${body.recordId}%2F`;
+        if (!photo.startsWith('https://firebasestorage.googleapis.com/') || !photo.includes(expectedPath)) {
+          return NextResponse.json(
+            { success: false, error: 'URL รูปปลาไม่ถูกต้อง' },
+            { status: 400 }
+          );
+        }
+        item.photo = photo;
+      }
       fishList.push(item);
     }
 
@@ -125,16 +163,16 @@ export async function POST(request) {
       updatedAt: now,
     };
 
-    // --- Validate: แหล่งน้ำ (ถ้าระบุ) ต้องอยู่ใน enum ---
-    if (body.waterSource && !ALLOWED_WATER_SOURCES.has(body.waterSource.toString())) {
+    // --- Validate: แหล่งน้ำต้องเลือก 1 ค่าจากแบบฟอร์ม ---
+    if (!body.waterSource || !ALLOWED_WATER_SOURCES.has(body.waterSource.toString())) {
       return NextResponse.json(
-        { success: false, error: 'แหล่งน้ำไม่ถูกต้อง (main_river/tributary/pond/lake)' },
+        { success: false, error: 'กรุณาเลือกแหล่งน้ำ' },
         { status: 400 }
       );
     }
 
     // Optional fields — ใส่เมื่อมีค่าเท่านั้น
-    if (body.waterSource) record.waterSource = body.waterSource.toString();
+    record.waterSource = body.waterSource.toString();
     if (body.weather) record.weather = body.weather.toString();
     if (body.notes) record.notes = body.notes.toString();
     if (body.fishingGear?.name) {
@@ -152,11 +190,11 @@ export async function POST(request) {
       };
     }
 
-    const docRef = await addDoc(collection(db, 'fishingRecords'), record);
+    const docRef = adminDb.collection('fishingRecords').doc(body.recordId);
+    await docRef.create(record);
 
     return NextResponse.json(
-      // คืน fishList ที่ normalize แล้วให้ client ใช้เป็นฐานสำหรับ PATCH แนบรูป
-      // (source of truth — กัน drift ถ้า server เพิ่ม normalize ในอนาคต)
+      // คืน fishList ที่ normalize แล้ว ซึ่งรวม species identity และ photo URL แล้ว
       { success: true, message: 'บันทึกการจับปลาสำเร็จ', id: docRef.id, fishList },
       { status: 201 }
     );
@@ -224,4 +262,3 @@ export async function GET(request) {
     );
   }
 }
-

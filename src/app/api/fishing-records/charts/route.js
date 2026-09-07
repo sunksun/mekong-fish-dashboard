@@ -1,8 +1,17 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, query, where, Timestamp } from 'firebase/firestore';
+import { collection, getDocs } from 'firebase/firestore';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { withCors, corsPreflightResponse } from '@/lib/cors';
+import { computeFishListTotals } from '@/lib/fish-value';
+import {
+  getFishCount,
+  getFishName,
+  getFishWeight,
+  getRecordDate,
+  isExcludedOrPlaceholder,
+} from '@/lib/firestore-helpers';
+import { bangkokYearMonthParts, recordMatchesAnalyticsRange } from '@/lib/fishing-analytics';
 
 export async function OPTIONS() {
   return corsPreflightResponse();
@@ -21,10 +30,6 @@ export async function GET(request) {
     const minDate = searchParams.get('minDate');
     const maxDate = searchParams.get('maxDate');
 
-    const constraints = [];
-    if (minDate) constraints.push(where('date', '>=', Timestamp.fromDate(new Date(minDate))));
-    if (maxDate) constraints.push(where('date', '<', Timestamp.fromDate(new Date(maxDate))));
-
     // Fetch fish species data for local_name + IUCN status lookup
     const fishSpeciesSnapshot = await getDocs(collection(db, 'fish_species'));
     const fishSpeciesMap = new Map();
@@ -32,18 +37,21 @@ export async function GET(request) {
       const data = doc.data();
       const thaiName = (data.thai_name || data.common_name_thai || '').trim();
       if (thaiName) {
-        fishSpeciesMap.set(thaiName, {
+        const speciesInfo = {
           local_name: data.local_name || '',
           iucn_status: (data.iucn_status || '').trim().toUpperCase(),
-        });
+        };
+        [data.thai_name, data.common_name_thai, data.local_name]
+          .map((name) => String(name || '').trim())
+          .filter(Boolean)
+          .forEach((name) => fishSpeciesMap.set(name, speciesInfo));
       }
     });
 
     // IUCN status ที่ถือว่าเป็นปลา "หายาก" หรือใกล้สูญพันธุ์
     const RARE_IUCN_STATUSES = new Set(['CR', 'EN', 'VU', 'NT']);
 
-    const q = query(collection(db, 'fishingRecords'), ...constraints);
-    const snapshot = await getDocs(q);
+    const snapshot = await getDocs(collection(db, 'fishingRecords'));
 
     const monthlyMap = {};
     const speciesMap = {};
@@ -53,64 +61,37 @@ export async function GET(request) {
 
     snapshot.forEach((doc) => {
       const data = doc.data();
+      if (!recordMatchesAnalyticsRange(data, minDate, maxDate)) return;
 
       // --- Monthly trends (group by year-month) ---
-      let dateObj = null;
-      if (data.date && typeof data.date.toDate === 'function') {
-        dateObj = data.date.toDate();
-      }
-      if (dateObj) {
-        const yr = dateObj.getFullYear();
-        const mo = dateObj.getMonth(); // 0-based
+      const dateObj = getRecordDate(data);
+      const dateParts = bangkokYearMonthParts(dateObj);
+      if (dateParts) {
+        const yr = dateParts.year;
+        const mo = dateParts.month - 1; // chart code uses 0-based months
         const key = `${yr}-${String(mo + 1).padStart(2, '0')}`;
         if (!monthlyMap[key]) monthlyMap[key] = { catches: 0, weight: 0, value: 0, yr, mo };
         monthlyMap[key].catches++;
-        monthlyMap[key].weight += typeof data.totalWeight === 'number'
-          ? data.totalWeight
-          : parseFloat(data.totalWeight) || 0;
-        if (data.fishList && Array.isArray(data.fishList)) {
-          data.fishList.forEach(fish => {
-            if (!fish) return;
-            const w = typeof fish.weight === 'number' ? fish.weight : parseFloat(fish.weight);
-            const p = typeof fish.price === 'number' ? fish.price : parseFloat(fish.price);
-            if (isFinite(w) && isFinite(p) && w > 0 && p > 0) {
-              monthlyMap[key].value += w * p;
-            }
-          });
-        }
+        const totals = computeFishListTotals(data.fishList);
+        monthlyMap[key].weight += totals.totalWeight;
+        monthlyMap[key].value += totals.totalValue;
       }
 
       // --- Species distribution (from fishList) ---
       if (data.fishList && Array.isArray(data.fishList)) {
         data.fishList.forEach(fish => {
-          if (!fish || !fish.name) return;
-          const name = String(fish.name).trim();
+          const name = getFishName(fish);
+          if (!fish || isExcludedOrPlaceholder(name)) return;
           if (!speciesMap[name]) speciesMap[name] = { count: 0, totalWeight: 0 };
-
-          // Handle count: can be number or string
-          let cnt = 1; // default
-          if (typeof fish.count === 'number') {
-            cnt = fish.count;
-          } else if (fish.count !== null && fish.count !== undefined) {
-            const parsed = parseInt(fish.count);
-            if (!isNaN(parsed)) cnt = parsed;
-          }
-
-          // Handle weight: can be number or string
-          let w = 0; // default
-          if (typeof fish.weight === 'number') {
-            w = fish.weight;
-          } else if (fish.weight !== null && fish.weight !== undefined) {
-            const parsed = parseFloat(fish.weight);
-            if (!isNaN(parsed)) w = parsed;
-          }
+          const cnt = getFishCount(fish);
+          const w = getFishWeight(fish);
 
           speciesMap[name].count += cnt;
           speciesMap[name].totalWeight += w;
 
           // --- Rare fish by year (for rare fish chart) ---
           if (dateObj) {
-            const beYear = dateObj.getFullYear() + 543;
+            const beYear = dateParts.year + 543;
             if (!rareFishByYearMap[name]) rareFishByYearMap[name] = {};
             if (!rareFishByYearMap[name][beYear]) rareFishByYearMap[name][beYear] = 0;
             rareFishByYearMap[name][beYear] += cnt;
@@ -123,7 +104,7 @@ export async function GET(request) {
       methodMap[method] = (methodMap[method] || 0) + 1;
 
       // --- Catch by water source ---
-      const waterSource = data.waterSource || 'ไม่ระบุ';
+      const waterSource = data.waterSource || data.location?.waterSource || 'ไม่ระบุ';
       waterSourceMap[waterSource] = (waterSourceMap[waterSource] || 0) + 1;
     });
 

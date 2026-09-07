@@ -4,11 +4,12 @@ import {
   collection,
   getDocs,
   query,
-  where,
-  Timestamp
+  where
 } from 'firebase/firestore';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { withCors, corsPreflightResponse } from '@/lib/cors';
+import { computeFishListTotals } from '@/lib/fish-value';
+import { recordMatchesAnalyticsRange } from '@/lib/fishing-analytics';
 
 export async function OPTIONS() {
   return corsPreflightResponse();
@@ -33,18 +34,9 @@ export async function GET(request) {
       constraints.push(where('userId', '==', userId));
     }
 
-    // Filter by minimum date
-    if (minDate) {
-      const minDateObj = new Date(minDate);
-      constraints.push(where('date', '>=', Timestamp.fromDate(minDateObj)));
-    }
-
-    // Filter by maximum date (exclusive upper bound)
+    // Date filtering is applied after reading so catchDate/date/timestamp are all supported.
+    // Boundaries are Bangkok calendar dates, with maxDate exclusive.
     const maxDate = searchParams.get('maxDate'); // e.g., '2025-05-01'
-    if (maxDate) {
-      const maxDateObj = new Date(maxDate);
-      constraints.push(where('date', '<', Timestamp.fromDate(maxDateObj)));
-    }
 
     // Create query WITHOUT limit to get all records
     const recordsRef = collection(db, 'fishingRecords');
@@ -62,28 +54,14 @@ export async function GET(request) {
 
     querySnapshot.forEach((doc) => {
       const data = doc.data();
+      if (!recordMatchesAnalyticsRange(data, minDate, maxDate)) return;
 
       totalRecords++;
 
-      // Add weight
-      const weight = parseFloat(data.totalWeight) || 0;
-      totalWeight += weight;
-
-      // Calculate value from fishList: price × weight per fish item
-      let recordValue = 0;
-      if (data.fishList && Array.isArray(data.fishList)) {
-        data.fishList.forEach(fish => {
-          if (!fish || typeof fish !== 'object') return;
-          const fishWeight = typeof fish.weight === 'number' ? fish.weight : parseFloat(fish.weight);
-          const fishPrice = typeof fish.price === 'number' ? fish.price : parseFloat(fish.price);
-          if (fishPrice > 0 && fishWeight > 0 && isFinite(fishWeight) && isFinite(fishPrice)) {
-            recordValue += fishWeight * fishPrice;
-          }
-        });
-      }
-      if (isFinite(recordValue)) {
-        totalValue += recordValue;
-      }
+      // fishList is the source of truth used by Dashboard and record writes.
+      const recordTotals = computeFishListTotals(data.fishList);
+      totalWeight += recordTotals.totalWeight;
+      totalValue += recordTotals.totalValue;
 
       // Count verified and unverified
       if (data.verified === true) {

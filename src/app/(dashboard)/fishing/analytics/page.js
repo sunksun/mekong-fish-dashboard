@@ -18,12 +18,13 @@ import {
 import {
   Agriculture,
   TrendingUp,
+  TrendingDown,
+  TrendingFlat,
   Scale,
   AttachMoney,
   LocationOn,
   Assessment,
-  BarChart as BarChartIcon,
-  PieChart as PieChartIcon
+  BarChart as BarChartIcon
 } from '@mui/icons-material';
 import {
   LineChart,
@@ -35,12 +36,21 @@ import {
   CartesianGrid,
   Tooltip,
   Legend,
-  ResponsiveContainer,
-  ComposedChart
+  ResponsiveContainer
 } from 'recharts';
 import DashboardLayout from '@/components/Layout/DashboardLayout';
-import { FISH_CATEGORIES, WATER_SOURCES, FISHING_METHODS, USER_ROLES } from '@/types';
+import { USER_ROLES } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
+import {
+  ANALYTICS_START_BE_YEAR,
+  describeCatchByMethod,
+  describeCatchByWaterSource,
+  describeMonthlyTrends,
+  describeRareFish,
+  describeSpeciesDistribution,
+  getAnalyticsDateRange,
+  getPreviousAnalyticsDateRange,
+} from '@/lib/fishing-analytics';
 
 // Chart colors
 const CHART_COLORS = {
@@ -69,82 +79,27 @@ const PIE_COLORS = [
   CHART_COLORS.orange
 ];
 
-// Mock analytics data
-const mockAnalytics = {
-  totalCatches: 1247,
-  totalWeight: 3856.7,
-  totalValue: 1245680,
-  averagePerCatch: 3.1,
-  monthlyTrends: [
-    { month: 'ม.ค.', catches: 156, weight: 485.2, value: 145680 },
-    { month: 'ก.พ.', catches: 134, weight: 423.1, value: 127450 },
-    { month: 'มี.ค.', catches: 189, weight: 567.3, value: 167890 },
-    { month: 'เม.ย.', catches: 198, weight: 634.8, value: 189340 },
-    { month: 'พ.ค.', catches: 223, weight: 712.5, value: 205670 },
-    { month: 'มิ.ย.', catches: 201, weight: 658.3, value: 198450 },
-    { month: 'ก.ค.', catches: 146, weight: 375.5, value: 211200 }
-  ],
-  speciesDistribution: [
-    { species: 'ปลาน้ำจืด', count: 345, percentage: 27.7, avgWeight: 2.3 },
-    { species: 'ปลากด', count: 289, percentage: 23.2, avgWeight: 1.8 },
-    { species: 'ปลาสร้อย', count: 156, percentage: 12.5, avgWeight: 4.2 },
-    { species: 'ปลาจิ้น', count: 134, percentage: 10.7, avgWeight: 0.8 },
-    { species: 'ปลาเค้า', count: 123, percentage: 9.9, avgWeight: 1.5 },
-    { species: 'อื่นๆ', count: 200, percentage: 16.0, avgWeight: 2.1 }
-  ],
-  catchByMethod: [
-    { method: FISHING_METHODS.NET, count: 567, percentage: 45.5 },
-    { method: FISHING_METHODS.HOOK, count: 289, percentage: 23.2 },
-    { method: FISHING_METHODS.TRAP, count: 234, percentage: 18.8 },
-    { method: FISHING_METHODS.SPEAR, count: 112, percentage: 9.0 },
-    { method: FISHING_METHODS.OTHER, count: 45, percentage: 3.6 }
-  ],
-  catchByWaterSource: [
-    { source: WATER_SOURCES.MAIN_RIVER, count: 678, percentage: 54.4 },
-    { source: WATER_SOURCES.TRIBUTARY, count: 345, percentage: 27.7 },
-    { source: WATER_SOURCES.POND, count: 134, percentage: 10.7 },
-    { source: WATER_SOURCES.LAKE, count: 90, percentage: 7.2 }
-  ],
-  catchByProvince: [
-    { province: 'นครพนม', count: 367, percentage: 29.4, avgValue: 1150 },
-    { province: 'อุบลราชธานี', count: 298, percentage: 23.9, avgValue: 1050 },
-    { province: 'มุกดาหาร', count: 234, percentage: 18.8, avgValue: 980 },
-    { province: 'บึงกาฬ', count: 189, percentage: 15.2, avgValue: 1200 },
-    { province: 'หนองคาย', count: 159, percentage: 12.7, avgValue: 1100 }
-  ],
-  seasonalPatterns: [
-    { season: 'ฤดูแล้ง (พ.ย.-เม.ย.)', avgCatch: 167, avgWeight: 4.2, bestSpecies: 'ปลาสร้อย' },
-    { season: 'ฤดูฝน (พ.ค.-ต.ค.)', avgCatch: 198, avgWeight: 3.1, bestSpecies: 'ปลากด' }
-  ],
-  topFishers: [
-    { name: 'สมชาย ประมงดี', catches: 45, totalWeight: 98.5, totalValue: 23450 },
-    { name: 'สมหญิง จับปลา', catches: 38, totalWeight: 87.3, totalValue: 19870 },
-    { name: 'สมศักดิ์ ลุงแม่น้ำ', catches: 32, totalWeight: 76.8, totalValue: 17650 }
-  ]
+const EMPTY_ANALYTICS = {
+  totalCatches: 0,
+  totalWeight: 0,
+  totalValue: 0,
+  averagePerCatch: 0,
 };
 
-const getMethodLabel = (method) => {
-  switch (method) {
-    case FISHING_METHODS.NET: return 'อวน';
-    case FISHING_METHODS.HOOK: return 'เบ็ด';
-    case FISHING_METHODS.TRAP: return 'กับดัก';
-    case FISHING_METHODS.SPEAR: return 'หอก';
-    case FISHING_METHODS.OTHER: return 'อื่นๆ';
-    default: return method;
-  }
+const EMPTY_CHARTS = {
+  monthlyTrends: [],
+  speciesDistribution: [],
+  catchByMethod: [],
+  catchByWaterSource: [],
+  rareFishByYear: [],
 };
 
-const getWaterSourceLabel = (source) => {
-  switch (source) {
-    case WATER_SOURCES.MAIN_RIVER: return 'แม่น้ำหลัก';
-    case WATER_SOURCES.TRIBUTARY: return 'ลำน้ำสาขา';
-    case WATER_SOURCES.POND: return 'บึง/หนอง';
-    case WATER_SOURCES.LAKE: return 'ทะเลสาบ';
-    default: return source;
-  }
-};
+const StatCard = ({ title, value, subtitle, icon: Icon, color = 'primary', trend, trendLabel }) => {
+  const hasTrend = trend !== null && trend !== undefined;
+  const TrendIcon = trend > 0 ? TrendingUp : trend < 0 ? TrendingDown : TrendingFlat;
+  const trendColor = trend > 0 ? 'success.main' : trend < 0 ? 'error.main' : 'text.secondary';
 
-const StatCard = ({ title, value, subtitle, icon: Icon, color = 'primary', trend }) => (
+  return (
   <Card>
     <CardContent>
       <Box display="flex" alignItems="center" gap={2}>
@@ -163,11 +118,11 @@ const StatCard = ({ title, value, subtitle, icon: Icon, color = 'primary', trend
               {subtitle}
             </Typography>
           )}
-          {trend && (
+          {hasTrend && (
             <Box display="flex" alignItems="center" gap={0.5} mt={0.5}>
-              <TrendingUp sx={{ fontSize: 16, color: trend > 0 ? 'success.main' : 'error.main' }} />
-              <Typography variant="caption" color={trend > 0 ? 'success.main' : 'error.main'}>
-                {trend > 0 ? '+' : ''}{trend}% จากเดือนที่แล้ว
+              <TrendIcon sx={{ fontSize: 16, color: trendColor }} />
+              <Typography variant="caption" color={trendColor}>
+                {trend > 0 ? '+' : ''}{trend}% {trendLabel}
               </Typography>
             </Box>
           )}
@@ -175,7 +130,8 @@ const StatCard = ({ title, value, subtitle, icon: Icon, color = 'primary', trend
       </Box>
     </CardContent>
   </Card>
-);
+  );
+};
 
 const THAI_MONTHS = [
   'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน',
@@ -183,31 +139,22 @@ const THAI_MONTHS = [
   'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
 ];
 
-// Returns { minDate?, maxDate? } as ISO strings for a given Buddhist Era month/year.
-// beYear = 0 → no date filter (all time)
-// month = 0 → entire year
-function getDateRange(month, beYear) {
-  if (beYear === 0) return {}; // all time — no date constraints
-  const ceYear = beYear - 543;
-  if (month === 0) {
-    return {
-      minDate: `${ceYear}-01-01`,
-      maxDate: `${ceYear + 1}-01-01`,
-    };
-  }
-  const start = new Date(ceYear, month - 1, 1);
-  const end = new Date(ceYear, month, 1); // first day of next month (exclusive)
-  return {
-    minDate: start.toISOString().split('T')[0],
-    maxDate: end.toISOString().split('T')[0],
-  };
-}
+const ChartDescription = ({ children }) => (
+  <Paper variant="outlined" sx={{ mt: 2, px: 2, py: 1.5, bgcolor: 'action.hover' }}>
+    <Typography variant="caption" fontWeight="bold" color="text.secondary" display="block" mb={0.5}>
+      คำอธิบายจากข้อมูลที่แสดง
+    </Typography>
+    <Typography variant="body2">{children}</Typography>
+  </Paper>
+);
 
 export default function FishingAnalyticsPage() {
-  const { userProfile, hasAnyRole } = useAuth();
+  const { hasAnyRole } = useAuth();
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [analytics, setAnalytics] = useState(mockAnalytics);
+  const [chartLoading, setChartLoading] = useState(true);
+  const [statsError, setStatsError] = useState(null);
+  const [chartsError, setChartsError] = useState(null);
+  const [analytics, setAnalytics] = useState(EMPTY_ANALYTICS);
 
   // Default: ทุกปี / แสดงทั้งหมด — ตรงกับ records page
   const nowCE = new Date();
@@ -215,44 +162,24 @@ export default function FishingAnalyticsPage() {
   const [selectedMonth, setSelectedMonth] = useState(0);
   const [selectedYear, setSelectedYear] = useState(0);
 
-  // Build year options: ทุกปี + 2568 → current BE year
+  // Build year options from the first year that has data.
   const yearOptions = [{ value: 0, label: 'ทุกปี' }];
-  for (let y = 2568; y <= currentBEYear; y++) yearOptions.push({ value: y, label: String(y) });
+  for (let y = ANALYTICS_START_BE_YEAR; y <= currentBEYear; y++) {
+    yearOptions.push({ value: y, label: String(y) });
+  }
 
   const periodLabel = selectedYear === 0
     ? 'ทุกปี'
     : selectedMonth === 0
       ? `ปี พ.ศ. ${selectedYear}`
       : `${THAI_MONTHS[selectedMonth - 1]} พ.ศ. ${selectedYear}`;
+  const trendLabel = selectedMonth === 0 ? 'จากปีที่แล้ว' : 'จากเดือนที่แล้ว';
 
   const [trends, setTrends] = useState(null); // null = ไม่มีข้อมูลเปรียบเทียบ
-  const [charts, setCharts] = useState({
-    monthlyTrends: [],
-    speciesDistribution: [],
-    catchByMethod: [],
-    catchByWaterSource: [],
-    rareFishByYear: [],
-  });
+  const [charts, setCharts] = useState(EMPTY_CHARTS);
 
   // Check permissions
   const canViewAnalytics = hasAnyRole([USER_ROLES.ADMIN, USER_ROLES.RESEARCHER]);
-
-  // Returns { minDate?, maxDate? } for the period BEFORE the selected one
-  function getPrevDateRange(month, beYear) {
-    if (beYear === 0) return null; // ทุกปี — ไม่มีช่วงเปรียบเทียบ
-    const ceYear = beYear - 543;
-    if (month === 0) {
-      // ช่วงก่อนหน้า = ปีก่อน
-      return { minDate: `${ceYear - 1}-01-01`, maxDate: `${ceYear}-01-01` };
-    }
-    // ช่วงก่อนหน้า = เดือนก่อน (อาจข้ามปีได้)
-    const prevStart = new Date(ceYear, month - 2, 1);
-    const prevEnd = new Date(ceYear, month - 1, 1);
-    return {
-      minDate: prevStart.toISOString().split('T')[0],
-      maxDate: prevEnd.toISOString().split('T')[0],
-    };
-  }
 
   function calcTrend(current, previous) {
     if (!previous || previous === 0) return null;
@@ -260,29 +187,36 @@ export default function FishingAnalyticsPage() {
   }
 
   useEffect(() => {
+    const controller = new AbortController();
     setLoading(true);
-    setError(null);
+    setStatsError(null);
     setTrends(null);
+    setAnalytics(EMPTY_ANALYTICS);
 
-    const { minDate, maxDate } = getDateRange(selectedMonth, selectedYear);
+    const { minDate, maxDate } = getAnalyticsDateRange(selectedMonth, selectedYear);
     const params = new URLSearchParams();
     if (minDate) params.set('minDate', minDate);
     if (maxDate) params.set('maxDate', maxDate);
     const query = params.toString() ? `?${params.toString()}` : '';
 
-    const prevRange = getPrevDateRange(selectedMonth, selectedYear);
+    const prevRange = getPreviousAnalyticsDateRange(selectedMonth, selectedYear);
     const prevQuery = prevRange
       ? `?minDate=${prevRange.minDate}&maxDate=${prevRange.maxDate}`
       : null;
 
-    const fetchCurrent = fetch(`/api/fishing-records/stats${query}`).then(r => r.json());
+    const parseResponse = async (response) => {
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.message || 'เกิดข้อผิดพลาด');
+      return data;
+    };
+    const fetchCurrent = fetch(`/api/fishing-records/stats${query}`, { signal: controller.signal })
+      .then(parseResponse);
     const fetchPrev = prevQuery
-      ? fetch(`/api/fishing-records/stats${prevQuery}`).then(r => r.json())
+      ? fetch(`/api/fishing-records/stats${prevQuery}`, { signal: controller.signal }).then(parseResponse)
       : Promise.resolve(null);
 
     Promise.all([fetchCurrent, fetchPrev])
       .then(([curr, prev]) => {
-        if (!curr.success) throw new Error(curr.message || 'เกิดข้อผิดพลาด');
         const { totalRecords = 0, totalWeight = 0, totalValue = 0 } = curr.stats;
         const avgPerCatch = totalRecords > 0 ? totalWeight / totalRecords : 0;
 
@@ -306,26 +240,41 @@ export default function FishingAnalyticsPage() {
         }
       })
       .catch((err) => {
-        setError(err.message || 'ไม่สามารถโหลดข้อมูลได้');
+        if (err.name !== 'AbortError') setStatsError(err.message || 'ไม่สามารถโหลดข้อมูลได้');
       })
       .finally(() => {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       });
+    return () => controller.abort();
   }, [selectedMonth, selectedYear]);
 
   // Fetch chart data whenever filter changes
   useEffect(() => {
-    const { minDate, maxDate } = getDateRange(selectedMonth, selectedYear);
+    const controller = new AbortController();
+    setChartLoading(true);
+    setChartsError(null);
+    setCharts(EMPTY_CHARTS);
+    const { minDate, maxDate } = getAnalyticsDateRange(selectedMonth, selectedYear);
     const params = new URLSearchParams();
     if (minDate) params.set('minDate', minDate);
     if (maxDate) params.set('maxDate', maxDate);
     const q = params.toString() ? `?${params.toString()}` : '';
-    fetch(`/api/fishing-records/charts${q}`)
-      .then(r => r.json())
-      .then(data => {
-        if (data.success) setCharts(data.charts);
+    fetch(`/api/fishing-records/charts${q}`, { signal: controller.signal })
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.message || 'ไม่สามารถโหลดข้อมูลกราฟได้');
+        return data;
       })
-      .catch(() => {});
+      .then(data => {
+        setCharts(data.charts);
+      })
+      .catch((err) => {
+        if (err.name !== 'AbortError') setChartsError(err.message || 'ไม่สามารถโหลดข้อมูลกราฟได้');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setChartLoading(false);
+      });
+    return () => controller.abort();
   }, [selectedMonth, selectedYear]);
 
   if (!canViewAnalytics) {
@@ -365,7 +314,7 @@ export default function FishingAnalyticsPage() {
               </Typography>
             </Box>
             <Box display="flex" gap={1}>
-              <FormControl size="small" sx={{ minWidth: 140 }}>
+              <FormControl size="small" sx={{ minWidth: 140 }} disabled={selectedYear === 0}>
                 <InputLabel>เดือน</InputLabel>
                 <Select
                   value={selectedMonth}
@@ -382,7 +331,11 @@ export default function FishingAnalyticsPage() {
                 <InputLabel>ปี พ.ศ.</InputLabel>
                 <Select
                   value={selectedYear}
-                  onChange={(e) => setSelectedYear(e.target.value)}
+                  onChange={(e) => {
+                    const nextYear = e.target.value;
+                    setSelectedYear(nextYear);
+                    if (nextYear === 0) setSelectedMonth(0);
+                  }}
                   label="ปี พ.ศ."
                 >
                   {yearOptions.map((opt) => (
@@ -395,9 +348,14 @@ export default function FishingAnalyticsPage() {
         </Box>
 
         {/* Error Alert */}
-        {error && (
+        {statsError && (
           <Alert severity="error" sx={{ mb: 2 }}>
-            {error}
+            ไม่สามารถโหลดข้อมูลสรุป: {statsError}
+          </Alert>
+        )}
+        {chartsError && (
+          <Alert severity="error" sx={{ mb: 2 }}>
+            ไม่สามารถโหลดข้อมูลกราฟ: {chartsError}
           </Alert>
         )}
 
@@ -411,6 +369,7 @@ export default function FishingAnalyticsPage() {
               icon={Agriculture}
               color="primary"
               trend={trends?.totalCatches ?? undefined}
+              trendLabel={trendLabel}
             />
           </Grid>
           <Grid item xs={12} sm={6} md={3}>
@@ -421,6 +380,7 @@ export default function FishingAnalyticsPage() {
               icon={Scale}
               color="success"
               trend={trends?.totalWeight ?? undefined}
+              trendLabel={trendLabel}
             />
           </Grid>
           <Grid item xs={12} sm={6} md={3}>
@@ -431,6 +391,7 @@ export default function FishingAnalyticsPage() {
               icon={AttachMoney}
               color="warning"
               trend={trends?.totalValue ?? undefined}
+              trendLabel={trendLabel}
             />
           </Grid>
           <Grid item xs={12} sm={6} md={3}>
@@ -441,10 +402,16 @@ export default function FishingAnalyticsPage() {
               icon={Assessment}
               color="info"
               trend={trends?.averagePerCatch ?? undefined}
+              trendLabel={trendLabel}
             />
           </Grid>
         </Grid>
 
+        {chartLoading ? (
+          <Box display="flex" justifyContent="center" p={4}>
+            <Typography color="text.secondary">กำลังโหลดข้อมูลกราฟ...</Typography>
+          </Box>
+        ) : (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {/* Monthly Trends Chart */}
           <Card>
@@ -503,6 +470,9 @@ export default function FishingAnalyticsPage() {
                     </LineChart>
                   </ResponsiveContainer>
                 )}
+                <ChartDescription>
+                  {describeMonthlyTrends(charts.monthlyTrends, periodLabel)}
+                </ChartDescription>
               </CardContent>
           </Card>
 
@@ -516,7 +486,7 @@ export default function FishingAnalyticsPage() {
                   </Typography>
                 </Box>
                 <ResponsiveContainer width="100%" height={480}>
-                  <BarChart layout="vertical" data={charts.speciesDistribution.filter(d => d.species !== 'กุ้งจ่ม')} margin={{ left: 16, right: 24 }}>
+                  <BarChart layout="vertical" data={charts.speciesDistribution} margin={{ left: 16, right: 24 }}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis type="number" />
                     <YAxis type="category" dataKey="species" width={110} tick={{ fontSize: 13 }} />
@@ -524,6 +494,9 @@ export default function FishingAnalyticsPage() {
                     <Bar dataKey="count" fill={CHART_COLORS.primary} name="จำนวน" />
                   </BarChart>
                 </ResponsiveContainer>
+                <ChartDescription>
+                  {describeSpeciesDistribution(charts.speciesDistribution, periodLabel)}
+                </ChartDescription>
               </CardContent>
           </Card>
 
@@ -545,6 +518,9 @@ export default function FishingAnalyticsPage() {
                     <Bar dataKey="count" fill={CHART_COLORS.secondary} name="จำนวนครั้ง" />
                   </BarChart>
                 </ResponsiveContainer>
+                <ChartDescription>
+                  {describeCatchByMethod(charts.catchByMethod, periodLabel)}
+                </ChartDescription>
               </CardContent>
           </Card>
 
@@ -566,6 +542,9 @@ export default function FishingAnalyticsPage() {
                     <Bar dataKey="count" fill={CHART_COLORS.teal} name="จำนวนครั้ง" />
                   </BarChart>
                 </ResponsiveContainer>
+                <ChartDescription>
+                  {describeCatchByWaterSource(charts.catchByWaterSource, periodLabel)}
+                </ChartDescription>
               </CardContent>
           </Card>
 
@@ -647,9 +626,13 @@ export default function FishingAnalyticsPage() {
                     </BarChart>
                   </ResponsiveContainer>
                 )}
+                <ChartDescription>
+                  {describeRareFish(charts.rareFishByYear, periodLabel)}
+                </ChartDescription>
               </CardContent>
           </Card>
         </Box>
+        )}
 
 
       </Box>

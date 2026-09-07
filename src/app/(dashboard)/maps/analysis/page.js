@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   Typography,
   Card,
@@ -10,7 +10,11 @@ import {
   Chip,
   CircularProgress,
   Paper,
-  Alert
+  Alert,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem
 } from '@mui/material';
 import {
   Water,
@@ -34,10 +38,11 @@ import {
 } from 'recharts';
 import { APIProvider, Map, AdvancedMarker } from '@vis.gl/react-google-maps';
 import DashboardLayout from '@/components/Layout/DashboardLayout';
+import AnimatedMekongCatchFlow from '@/components/maps/AnimatedMekongCatchFlow';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, orderBy, query, limit } from 'firebase/firestore';
-import { isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
 import { getCachedFishingRecordsDocs } from '@/lib/fishing-records-cache';
+import { aggregateSpeciesByFishingSpot, buildCatchMonthOptions } from '@/lib/maps-analysis';
 
 const CRITICAL_LEVEL = 16.0;
 const WARNING_LEVEL = 14.0;
@@ -62,10 +67,9 @@ function getLevelStatus(level) {
 export default function SpatialAnalysisPage() {
   const [waterLevels, setWaterLevels] = useState([]);
   const [wisdomEntries, setWisdomEntries] = useState([]);
-  // fishingSpots: all spots from Firestore (for map + cards)
-  // spotSpeciesMap: { spotName -> [{ name, count }, ...] } top-3 per spot
-  const [fishingSpots, setFishingSpots] = useState([]);
-  const [spotSpeciesMap, setSpotSpeciesMap] = useState({});
+  const [allFishingSpots, setAllFishingSpots] = useState([]);
+  const [fishingRecords, setFishingRecords] = useState([]);
+  const [selectedCatchMonth, setSelectedCatchMonth] = useState('all');
   const [mrcStation, setMrcStation] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selectedMarker, setSelectedMarker] = useState(null);
@@ -108,36 +112,8 @@ export default function SpatialAnalysisPage() {
           });
         });
 
-        // ── Species aggregation from fishingRecords ──────────────────────
-        // Build: { spotName -> { speciesName -> totalCount } }
-        const agg = {};
-        recordsSnap.forEach(doc => {
-          const d = doc.data();
-          const spotName = d.location?.spotName?.trim();
-          if (!spotName) return;
-          const fishList = d.fishList || [];
-          fishList.forEach(fish => {
-            const species = (fish.name || fish.commonName || '').trim();
-            if (isExcludedOrPlaceholder(species)) return;
-            if (!agg[spotName]) agg[spotName] = {};
-            agg[spotName][species] = (agg[spotName][species] || 0) + (Number(fish.count) || 1);
-          });
-        });
-
-        // Convert to sorted top-3 array per spot
-        const speciesMap = {};
-        Object.entries(agg).forEach(([spotName, counts]) => {
-          speciesMap[spotName] = Object.entries(counts)
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, 3)
-            .map(([name, count]) => ({ name, count }));
-        });
-
-        // Only keep spots that appear in speciesMap (have actual catch data)
-        const spotsWithData = allSpots.filter(s => speciesMap[s.spotName]);
-
-        setFishingSpots(spotsWithData);
-        setSpotSpeciesMap(speciesMap);
+        setAllFishingSpots(allSpots);
+        setFishingRecords(recordsSnap.map(recordDoc => ({ id: recordDoc.id, ...recordDoc.data() })));
 
         // ── MRC station ──────────────────────────────────────────────────
         if (mrcRes.ok) {
@@ -153,6 +129,22 @@ export default function SpatialAnalysisPage() {
 
     loadAll();
   }, []);
+
+  const catchMonthOptions = useMemo(
+    () => buildCatchMonthOptions(fishingRecords),
+    [fishingRecords]
+  );
+  const { spotsWithData: fishingSpots, speciesMap: spotSpeciesMap } = useMemo(
+    () => aggregateSpeciesByFishingSpot(allFishingSpots, fishingRecords, selectedCatchMonth),
+    [allFishingSpots, fishingRecords, selectedCatchMonth]
+  );
+  const selectedCatchPeriodLabel = selectedCatchMonth === 'all'
+    ? 'ทุกเดือน'
+    : catchMonthOptions.find(option => option.key === selectedCatchMonth)?.label || selectedCatchMonth;
+
+  useEffect(() => {
+    setSelectedMarker(null);
+  }, [selectedCatchMonth]);
 
   // Derived summary values
   const latestWL = waterLevels[0];
@@ -276,41 +268,46 @@ export default function SpatialAnalysisPage() {
           </Grid>
         </Grid>
 
-        {/* ── Section 1b: Top Fish per Spot ── */}
-        {fishingSpots.length > 0 && (
-          <Card sx={{ mb: 3 }}>
-            <CardContent>
-              <Typography variant="h6" fontWeight={600} gutterBottom>
-                ปลาที่จับได้มากที่สุดต่อจุด ({fishingSpots.length} จุด)
-              </Typography>
-              <Grid container spacing={1.5}>
-                {fishingSpots.map(spot => {
-                    const top = spotSpeciesMap[spot.spotName] || [];
-                    return (
-                      <Grid item xs={12} sm={6} md={4} key={spot.id}>
-                        <Paper variant="outlined" sx={{ p: 1.5 }}>
-                          <Box display="flex" alignItems="center" gap={0.5} mb={0.75}>
-                            <LocationOn sx={{ fontSize: 15, color: 'success.main' }} />
-                            <Typography variant="subtitle2" fontWeight={600} noWrap>{spot.spotName}</Typography>
-                          </Box>
-                          <Box display="flex" flexDirection="column" gap={0.4}>
-                            {top.map((f, i) => (
-                              <Box key={f.name} display="flex" justifyContent="space-between" alignItems="center">
-                                <Typography variant="body2" sx={{ color: i === 0 ? 'success.dark' : 'text.primary', fontWeight: i === 0 ? 600 : 400 }}>
-                                  {`${i + 1}. `}{f.name}
-                                </Typography>
-                                <Chip label={`${f.count} ตัว`} size="small" variant="outlined" color={i === 0 ? 'success' : 'default'} />
-                              </Box>
-                            ))}
-                          </Box>
-                        </Paper>
-                      </Grid>
-                    );
-                  })}
-                </Grid>
-              </CardContent>
-            </Card>
-        )}
+        {/* ── Section 1b: Animated catch flow by fishing spot ── */}
+        <Card sx={{ mb: 3 }}>
+          <CardContent>
+            <Box
+              display="flex"
+              justifyContent="space-between"
+              alignItems={{ xs: 'stretch', sm: 'center' }}
+              flexDirection={{ xs: 'column', sm: 'row' }}
+              gap={1.5}
+              mb={2}
+            >
+              <Box>
+                <Typography variant="h6" fontWeight={600}>
+                  ปลาที่จับได้มากที่สุดต่อจุด ({fishingSpots.length} จุด)
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  แสดง 3 ชนิดที่พบมากที่สุดบริเวณแต่ละจุดจับปลา
+                </Typography>
+              </Box>
+              <FormControl size="small" sx={{ minWidth: 220 }}>
+                <InputLabel>ช่วงเวลา</InputLabel>
+                <Select
+                  value={selectedCatchMonth}
+                  label="ช่วงเวลา"
+                  onChange={(event) => setSelectedCatchMonth(event.target.value)}
+                >
+                  <MenuItem value="all">ทุกเดือน</MenuItem>
+                  {catchMonthOptions.map(option => (
+                    <MenuItem key={option.key} value={option.key}>{option.label}</MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Box>
+            <AnimatedMekongCatchFlow
+              spots={fishingSpots}
+              speciesMap={spotSpeciesMap}
+              periodLabel={selectedCatchPeriodLabel}
+            />
+          </CardContent>
+        </Card>
 
         {/* ── Section 2: Map ── */}
         <Box mb={3}>
@@ -380,7 +377,7 @@ export default function SpatialAnalysisPage() {
                     </Box>
                   ) : (() => {
                     const spot = selectedMarker.data;
-                    const topFish = spotSpeciesMap[spot.spotName] || [];
+                    const topFish = spotSpeciesMap[spot.id] || [];
                     return (
                       <Box>
                         <Box display="flex" alignItems="center" gap={0.5} mb={0.5}>
