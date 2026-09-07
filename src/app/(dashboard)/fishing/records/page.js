@@ -56,6 +56,7 @@ import {
   HourglassEmpty
 } from '@mui/icons-material';
 import Link from 'next/link';
+import RecordsTrashDialog from '@/components/Fishing/RecordsTrashDialog';
 import DashboardLayout from '@/components/Layout/DashboardLayout';
 import { FISH_CATEGORIES, WATER_SOURCES, FISHING_METHODS, USER_ROLES } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
@@ -170,6 +171,7 @@ const FishingRecordsPage = () => {
   const [rowsPerPage, setRowsPerPage] = useState(50);
   const [selectedRecord, setSelectedRecord] = useState(null);
   const [openDialog, setOpenDialog] = useState(false);
+  const [openTrash, setOpenTrash] = useState(false);
   const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
   const [deletingRecord, setDeletingRecord] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
@@ -725,7 +727,10 @@ const FishingRecordsPage = () => {
         waterLevel: editFormData.waterLevel || '',
         method: editFormData.method || '',
         notes: editFormData.notes || '',
-        location: editFormData.location || {},
+        location: Object.fromEntries(
+          ['spotName', 'waterSource'].filter(key => editFormData.location?.[key] !== editingRecord.location?.[key])
+            .map(key => [key, editFormData.location[key]])
+        ),
         waterSource: editFormData.location?.waterSource || '', // Mobile App reads waterSource at root level
         fishingGear: editFormData.fishingGear || {},
         startTime: editFormData.startTime || '',
@@ -934,8 +939,7 @@ const FishingRecordsPage = () => {
     setDeleteLoading(true);
 
     try {
-      // Delete via API — server deletes the Firestore doc and any associated
-      // Storage images (see /api/fishing-records/[id] DELETE handler)
+      // Archive atomically; images remain available for restore.
       const response = await authFetch(`/api/fishing-records/${deletingRecord.id}`, {
         method: 'DELETE'
       });
@@ -950,10 +954,11 @@ const FishingRecordsPage = () => {
       }
 
       // Refresh records list and stats
-      fetchRecords();
+      if (records.length === 1 && page > 0) setPage(page - 1);
+      else fetchRecords();
       fetchStats();
       handleCloseDeleteDialog();
-      alert('ลบรายการการจับปลาสำเร็จ');
+      alert('ย้ายรายการไปถังขยะแล้ว สามารถกู้คืนได้จากปุ่มถังขยะ');
     } catch (error) {
       console.error('Error deleting record:', error);
       alert('เกิดข้อผิดพลาดในการลบข้อมูล: ' + error.message);
@@ -1217,6 +1222,9 @@ const FishingRecordsPage = () => {
             </Grid>
           </CardContent>
         </Card>
+
+        {canManageRecords && <Box sx={{ mb: 2 }}><Button variant="outlined" onClick={() => setOpenTrash(true)}>ถังขยะ</Button></Box>}
+        {canManageRecords && <RecordsTrashDialog open={openTrash} onClose={() => setOpenTrash(false)} onRestored={() => { fetchRecords(); fetchStats(); }} />}
 
         {/* Records Table */}
         <Card>
@@ -1685,14 +1693,14 @@ const FishingRecordsPage = () => {
         {/* Delete Confirmation Dialog */}
         <Dialog
           open={openDeleteDialog}
-          onClose={handleCloseDeleteDialog}
+          onClose={deleteLoading ? undefined : handleCloseDeleteDialog}
           maxWidth="sm"
           fullWidth
         >
-          <DialogTitle>ยืนยันการลบ</DialogTitle>
+          <DialogTitle>ย้ายรายการไปถังขยะ</DialogTitle>
           <DialogContent>
             <Alert severity="warning" sx={{ mb: 2 }}>
-              คุณกำลังจะลบรายการการจับปลานี้ การดำเนินการนี้ไม่สามารถย้อนกลับได้
+              รายการนี้จะไม่รวมในสถิติและรายงาน ข้อมูลและรูปภาพยังเก็บไว้และสามารถกู้คืนได้
             </Alert>
             {deletingRecord && (
               <Box>
@@ -1724,7 +1732,7 @@ const FishingRecordsPage = () => {
               variant="contained"
               disabled={deleteLoading}
             >
-              {deleteLoading ? 'กำลังลบ...' : 'ลบ'}
+              {deleteLoading ? 'กำลังย้าย...' : 'ย้ายไปถังขยะ'}
             </Button>
           </DialogActions>
         </Dialog>
@@ -2508,7 +2516,10 @@ const FishingRecordsPage = () => {
                 </Grid>
               </Grid>
 
-              {/* Records Table */}
+              {canManageRecords && <Box sx={{ mb: 2 }}><Button variant="outlined" onClick={() => setOpenTrash(true)}>ถังขยะ</Button></Box>}
+        {canManageRecords && <RecordsTrashDialog open={openTrash} onClose={() => setOpenTrash(false)} onRestored={() => { fetchRecords(); fetchStats(); }} />}
+
+        {/* Records Table */}
               <TableContainer>
                 <Table size="small">
                   <TableHead>

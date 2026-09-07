@@ -1,15 +1,14 @@
 import { NextResponse } from 'next/server';
-import { db, storage } from '@/lib/firebase';
+import { db } from '@/lib/firebase';
 import { adminDb, admin } from '@/lib/firebase-admin';
-import { requireAuth, requireAdminOrResearcher } from '@/lib/api-auth';
+import { requireAdminOrResearcher } from '@/lib/api-auth';
 // GET ยังใช้ Client SDK ได้ เพราะกฎ Firestore เปิดให้ read
 // แต่ PUT/PATCH/DELETE ต้องใช้ Admin SDK — API route รันบนเซิร์ฟเวอร์ที่ไม่มีผู้ใช้
 // ล็อกอิน (request.auth == null) เมื่อกฎ stage 1 เปลี่ยน update/delete เป็น
 // isAdminOrResearcher() การเขียนผ่าน Client SDK จะถูกปฏิเสธทันที
 // การตรวจสิทธิ์ผู้เรียกทำไปแล้วที่ requireAdminOrResearcher() ต้นแต่ละ handler
 import { doc, getDoc } from 'firebase/firestore';
-import { ref, deleteObject } from 'firebase/storage';
-import { logger } from '@/lib/logger';
+import { archiveFishingRecord, mergeRecordLocation } from '@/lib/fishing-record-lifecycle';
 
 const Timestamp = admin.firestore.Timestamp;
 
@@ -44,6 +43,9 @@ async function commitGenericUpdate(docRef, { fieldUpdates, incomingFishList, has
     const current = snap.data();
 
     const updateData = { ...fieldUpdates, updatedAt: Timestamp.now() };
+    if (Object.hasOwn(fieldUpdates, 'location')) {
+      updateData.location = mergeRecordLocation(current.location, fieldUpdates.location);
+    }
 
     if (hasFishList) {
       // Merge verification metadata from the IN-TRANSACTION snapshot (source of
@@ -150,7 +152,7 @@ export async function PUT(request, { params }) {
     });
 
     // Handle location object separately
-    if (body.location && typeof body.location === 'object') {
+    if (Object.hasOwn(body, 'location')) {
       fieldUpdates.location = body.location;
     }
 
@@ -308,79 +310,16 @@ export async function DELETE(request, { params }) {
   try {
     const { id } = await params;
 
-    // Firestore ใช้ Admin SDK — ส่วน Storage ยังใช้ Client SDK เพราะกฎ Storage
-    // แยกกันคนละชุดและไม่ได้ถูกแก้ในการ deploy ครั้งนี้
-    const docRef = adminDb.collection('fishingRecords').doc(id);
-
-    // Admin SDK: exists เป็น property ไม่ใช่ฟังก์ชัน
-    const docSnap = await docRef.get();
-    if (!docSnap.exists) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Record not found'
-        },
-        { status: 404 }
-      );
-    }
-
-    // Get document data to find associated images
-    const data = docSnap.data();
-    const deletedImages = [];
-    const failedImages = [];
-
-    // Delete associated images from Storage
-    if (data.fishList && Array.isArray(data.fishList)) {
-      for (const fish of data.fishList) {
-        if (fish.photo) {
-          try {
-            // Check if it's a Firebase Storage URL
-            if (fish.photo.startsWith('gs://') || fish.photo.includes('firebasestorage.googleapis.com')) {
-              let storagePath;
-
-              if (fish.photo.startsWith('gs://')) {
-                // Extract path from gs:// URL
-                storagePath = fish.photo.replace(/^gs:\/\/[^/]+\//, '');
-              } else if (fish.photo.includes('firebasestorage.googleapis.com')) {
-                // Extract path from HTTPS URL
-                const urlParts = fish.photo.split('/o/');
-                if (urlParts.length > 1) {
-                  storagePath = decodeURIComponent(urlParts[1].split('?')[0]);
-                }
-              }
-
-              if (storagePath) {
-                const imageRef = ref(storage, storagePath);
-                await deleteObject(imageRef);
-                deletedImages.push(storagePath);
-                logger.debug('✓ Deleted image:', storagePath);
-              }
-            }
-          } catch (imageError) {
-            // Log error but continue (image might already be deleted or not exist)
-            console.warn('Failed to delete image:', fish.photo, imageError.message);
-            failedImages.push(fish.photo);
-          }
-        }
-      }
-    }
-
-    // Delete document from Firestore using Admin SDK
-    await docRef.delete();
-
+    await archiveFishingRecord(adminDb, Timestamp, id, auth);
     return NextResponse.json({
       success: true,
-      message: 'Record deleted successfully',
       id,
-      imagesDeleted: deletedImages.length,
-      imagesFailed: failedImages.length,
-      details: {
-        deletedImages,
-        failedImages
-      }
+      recoverable: true,
+      message: 'ย้ายรายการไปถังขยะแล้ว ข้อมูลและรูปภาพยังสามารถกู้คืนได้',
     });
 
   } catch (error) {
+    if (error.statusCode) return NextResponse.json({ success: false, error: error.message }, { status: error.statusCode });
     console.error('Error deleting fishing record:', error);
     return NextResponse.json(
       {
