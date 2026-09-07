@@ -128,7 +128,7 @@ export default function LandingPage() {
     totalRecords: 0,
     totalWeight: 0,
     verifiedCount: 0,
-    totalUsers: 0
+    totalFishers: 0
   });
 
   const [visitorCount, setVisitorCount] = useState(0);
@@ -194,7 +194,7 @@ export default function LandingPage() {
           totalRecords: json.stats?.totalRecords || 0,
           totalWeight: json.stats?.totalWeight || 0,
           verifiedCount: json.stats?.verifiedCount || 0,
-          totalUsers: json.stats?.totalUsers || 0,
+          totalFishers: json.stats?.totalFishers || 0,
         });
         if (json.dateRange?.earliest) {
           setDateRange({
@@ -370,20 +370,32 @@ export default function LandingPage() {
     return colors[status] || colors['DD'];
   };
 
+  const galleryFishByName = new Map(
+    fishGallery.map(fish => [(fish.thai_name || '').trim(), fish])
+  );
+
   const iucnFishPhotoMap = Object.fromEntries(
     ['CR', 'EN', 'VU'].map(code => [
       code,
       // Species with a real photo sort before placeholder-only species;
       // within each group, sort by Thai name for a stable display order.
-      sortIucnSpeciesForDisplay(iucnSpeciesAll[code]).map(s => ({
-        id: s.thai_name,
-        thai_name: s.thai_name,
-        scientific_name: s.scientific_name || '-',
-        local_name: s.local_name || null,
-        // image_url is resolved server-side: latest fishingRecords photo → catalog → icon
-        imageUrl: s.image_url || null,
-        hasPhoto: Boolean(s.hasPhoto),
-      }))
+      sortIucnSpeciesForDisplay(iucnSpeciesAll[code]).map(s => {
+        const galleryFish = galleryFishByName.get((s.thai_name || '').trim());
+        return {
+          id: s.thai_name,
+          thai_name: s.thai_name,
+          scientific_name: s.scientific_name || galleryFish?.scientific_name || '-',
+          local_name: s.local_name || galleryFish?.local_name || null,
+          family_thai: galleryFish?.family_thai || '-',
+          iucn_status: code,
+          totalQuantity: galleryFish?.totalQuantity ?? null,
+          totalWeight: galleryFish?.totalWeight ?? null,
+          isEconomicFish: Boolean(galleryFish?.isEconomicFish),
+          // image_url is resolved server-side: latest fishingRecords photo → catalog → icon
+          imageUrl: s.image_url || null,
+          hasPhoto: Boolean(s.hasPhoto),
+        };
+      })
     ])
   );
 
@@ -1354,14 +1366,24 @@ export default function LandingPage() {
                   />
                 )}
               </Box>
-              <Box sx={{ display: 'flex', gap: 3, mt: 1 }}>
-                <Typography variant="body2" color="grey.400">
-                  จำนวน: <strong style={{ color: 'white' }}>{lightbox.fish.totalQuantity} ตัว</strong>
+              {(lightbox.fish.totalQuantity != null || lightbox.fish.totalWeight != null) ? (
+                <Box sx={{ display: 'flex', gap: 3, mt: 1 }}>
+                  {lightbox.fish.totalQuantity != null && (
+                    <Typography variant="body2" color="grey.400">
+                      จำนวน: <strong style={{ color: 'white' }}>{lightbox.fish.totalQuantity} ตัว</strong>
+                    </Typography>
+                  )}
+                  {lightbox.fish.totalWeight != null && (
+                    <Typography variant="body2" color="grey.400">
+                      น้ำหนัก: <strong style={{ color: 'white' }}>{lightbox.fish.totalWeight} กก.</strong>
+                    </Typography>
+                  )}
+                </Box>
+              ) : (
+                <Typography variant="body2" color="grey.400" sx={{ mt: 1 }}>
+                  ยังไม่มีข้อมูลจำนวนและน้ำหนักจากบันทึกการจับ
                 </Typography>
-                <Typography variant="body2" color="grey.400">
-                  น้ำหนัก: <strong style={{ color: 'white' }}>{lightbox.fish.totalWeight} กก.</strong>
-                </Typography>
-              </Box>
+              )}
             </Box>
           </DialogContent>
         )}
@@ -1988,7 +2010,7 @@ export default function LandingPage() {
                         </Avatar>
                         <Box>
                           <Typography variant="h5" fontWeight="bold" color="white">
-                            {stats.totalUsers}
+                            {stats.totalFishers}
                           </Typography>
                           <Typography variant="body2" sx={{ opacity: 0.8, color: 'white' }}>
                             จำนวนชาวประมง

@@ -1,8 +1,16 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
-import { doc, getDoc, setDoc, increment, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
+import { admin, adminDb } from '@/lib/firebase-admin';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { withCors, corsPreflightResponse } from '@/lib/cors';
+import {
+  VISITOR_COOKIE_NAME,
+  hashVisitorId,
+  isValidVisitorId,
+  resolveVisitorId,
+  visitorCookieOptions,
+} from '@/lib/visitor-tracking';
 
 export async function OPTIONS() {
   return corsPreflightResponse('*', ['GET', 'POST', 'OPTIONS']);
@@ -10,6 +18,7 @@ export async function OPTIONS() {
 
 const VISITOR_STATS_DOC = 'stats';
 const VISITORS_COLLECTION = 'siteVisitors';
+const VISITOR_KEYS_COLLECTION = 'siteVisitorKeys';
 
 // GET - ดึงจำนวนผู้เข้าชมทั้งหมด
 export async function GET(request) {
@@ -22,19 +31,13 @@ export async function GET(request) {
     if (docSnap.exists()) {
       const data = docSnap.data();
       return withCors(NextResponse.json({
-        totalVisitors: data.totalVisitors || 0,
-        lastUpdated: data.lastUpdated?.toDate?.() || null
+        totalVisitors: data.totalUniqueVisitors || 0,
+        lastUpdated: data.uniqueVisitorsUpdatedAt?.toDate?.() || null
       }));
     } else {
-      // ถ้ายังไม่มีข้อมูล ให้สร้างเอกสารใหม่
-      await setDoc(docRef, {
-        totalVisitors: 0,
-        lastUpdated: serverTimestamp()
-      });
-
       return withCors(NextResponse.json({
         totalVisitors: 0,
-        lastUpdated: new Date()
+        lastUpdated: null
       }));
     }
   } catch (error) {
@@ -51,33 +54,53 @@ export async function POST(request) {
   const rl = rateLimit(request, { ...RATE_LIMITS.PUBLIC, key: 'site-visitors-post' });
   if (rl.limited) return tooManyRequests(rl);
   try {
-    const docRef = doc(db, VISITORS_COLLECTION, VISITOR_STATS_DOC);
-
-    // ตรวจสอบว่ามีเอกสารอยู่แล้วหรือไม่
-    const docSnap = await getDoc(docRef);
-
-    if (docSnap.exists()) {
-      // ถ้ามีอยู่แล้ว ให้ increment
-      await setDoc(docRef, {
-        totalVisitors: increment(1),
-        lastUpdated: serverTimestamp()
-      }, { merge: true });
-    } else {
-      // ถ้ายังไม่มี ให้สร้างใหม่
-      await setDoc(docRef, {
-        totalVisitors: 1,
-        lastUpdated: serverTimestamp()
-      });
+    if (!adminDb) {
+      return withCors(NextResponse.json(
+        { error: 'Visitor tracking is temporarily unavailable' },
+        { status: 503 }
+      ));
     }
 
-    // ดึงข้อมูลล่าสุดหลังจากอัปเดต
-    const updatedDocSnap = await getDoc(docRef);
-    const data = updatedDocSnap.data();
+    const cookieValue = request.cookies.get(VISITOR_COOKIE_NAME)?.value;
+    const visitorId = resolveVisitorId(cookieValue);
+    const shouldSetCookie = !isValidVisitorId(cookieValue);
+    const visitorKey = hashVisitorId(visitorId);
+    const statsRef = adminDb.collection(VISITORS_COLLECTION).doc(VISITOR_STATS_DOC);
+    const markerRef = adminDb.collection(VISITOR_KEYS_COLLECTION).doc(visitorKey);
 
-    return withCors(NextResponse.json({
-      totalVisitors: data.totalVisitors || 1,
-      lastUpdated: data.lastUpdated?.toDate?.() || new Date()
-    }));
+    const result = await adminDb.runTransaction(async transaction => {
+      const [markerSnap, statsSnap] = await Promise.all([
+        transaction.get(markerRef),
+        transaction.get(statsRef),
+      ]);
+      const previousTotal = statsSnap.exists
+        ? Number(statsSnap.data()?.totalUniqueVisitors) || 0
+        : 0;
+
+      if (markerSnap.exists) {
+        return {
+          counted: false,
+          totalVisitors: previousTotal,
+          lastUpdated: statsSnap.data()?.uniqueVisitorsUpdatedAt?.toDate?.() || null,
+        };
+      }
+
+      const totalVisitors = previousTotal + 1;
+      const serverTimestamp = admin.firestore.FieldValue.serverTimestamp();
+      transaction.create(markerRef, { firstSeenAt: serverTimestamp });
+      transaction.set(statsRef, {
+        totalUniqueVisitors: totalVisitors,
+        uniqueVisitorsUpdatedAt: serverTimestamp,
+      }, { merge: true });
+
+      return { counted: true, totalVisitors, lastUpdated: new Date() };
+    });
+
+    const response = withCors(NextResponse.json(result));
+    if (shouldSetCookie) {
+      response.cookies.set(VISITOR_COOKIE_NAME, visitorId, visitorCookieOptions());
+    }
+    return response;
   } catch (error) {
     console.error('Error incrementing visitor count:', error);
     return withCors(NextResponse.json(

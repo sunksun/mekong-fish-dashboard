@@ -150,11 +150,15 @@ service cloud.firestore {
       allow write: if isAdminOrResearcher();
     }
 
-    // Site visitors collection — Public visitor tracking (อ่านได้ทุกคน, เขียนได้แค่ create เพื่อ track visit)
+    // Visitor totals are public to read but server-only to write.
     match /siteVisitors/{statsId} {
       allow read: if true;
-      allow create, update: if true;
-      allow delete: if isAdmin();
+      allow write: if false;
+    }
+
+    // Anonymous visitor deduplication keys are private and server-only.
+    match /siteVisitorKeys/{visitorKey} {
+      allow read, write: if false;
     }
 
     // News articles collection — Web Dashboard + Public landing page

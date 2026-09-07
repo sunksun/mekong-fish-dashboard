@@ -13,15 +13,19 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
 import {
-  collection, getDocs, query, orderBy, limit as fbLimit, getCountFromServer,
+  collection, getDocs, query, where, orderBy, limit as fbLimit, getCountFromServer,
 } from 'firebase/firestore';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { withCors, corsPreflightResponse } from '@/lib/cors';
 import { getCachedFishingRecordsDocs } from '@/lib/fishing-records-cache';
 import { buildWaterAlerts } from '@/lib/water-alerts';
 import { formatThaiShort } from '@/lib/date-format';
-import { fishItemValue } from '@/lib/fish-value';
-import { isVerified } from '@/lib/firestore-helpers';
+import { getRecordDate, isVerified } from '@/lib/firestore-helpers';
+import {
+  aggregateFishGalleryData,
+  economicQuantityThreshold,
+  isEconomicGallerySpecies,
+} from '@/lib/fish-gallery';
 import {
   IUCN_BOOK_COUNTS,
   normalizeIucnStatus,
@@ -37,10 +41,6 @@ export async function OPTIONS() {
   return corsPreflightResponse();
 }
 
-// จำนวน fishingRecords สูงสุดที่จะดึงมาประมวลผลใน gallery
-// (ก่อนเปลี่ยน: ดึงทั้งหมด 1,150+ docs)
-const RECORDS_LIMIT = 300;
-
 export async function GET(request) {
   const rl = rateLimit(request, { ...RATE_LIMITS.PUBLIC, key: 'landing-data' });
   if (rl.limited) return tooManyRequests(rl);
@@ -49,22 +49,22 @@ export async function GET(request) {
     const [
       featuredSnap,
       speciesSnap,
-      recordsSnap,
+      fullRecordsSnap,
       waterSnap,
       newsSnap,
       wisdomSnap,
       knowledgeSnap,
-      usersCountSnap,
+      fishersCountSnap,
     ] = await Promise.all([
       getDocs(collection(db, 'featuredFishPhotos')),
       getDocs(collection(db, 'fish_species')),
-      // limit fishingRecords + เรียงตามวันที่ใหม่ก่อน
-      getDocs(query(collection(db, 'fishingRecords'), orderBy('catchDate', 'desc'), fbLimit(RECORDS_LIMIT))),
+      // Shared full-collection cache also feeds stats and threatened-fish alerts.
+      getCachedFishingRecordsDocs(),
       getDocs(query(collection(db, 'waterLevels'), orderBy('date', 'desc'), orderBy('time', 'desc'), fbLimit(30))),
       getDocs(query(collection(db, 'newsArticles'), orderBy('publishedAt', 'desc'), fbLimit(10))),
       getDocs(query(collection(db, 'fishingWisdom'), orderBy('createdAt', 'desc'), fbLimit(3))),
       getDocs(query(collection(db, 'knowledgeArticles'), orderBy('createdAt', 'desc'), fbLimit(3))),
-      getCountFromServer(collection(db, 'users')),
+      getCountFromServer(query(collection(db, 'users'), where('role', '==', 'fisher'))),
     ]);
 
     // ── Featured fish photos ─────────────────────────────────
@@ -155,74 +155,23 @@ export async function GET(request) {
 
     // ── Fishing records → gallery + stats ────────────────────
     const allRecords = [];
-    recordsSnap.forEach(doc => allRecords.push({ id: doc.id, ...doc.data() }));
+    fullRecordsSnap.forEach(doc => allRecords.push({ id: doc.id, ...doc.data() }));
 
     const verifiedRecords = allRecords.filter(r => r.verified === true);
-    const fishDataMap = new Map();
-    let totalWeight = 0;
-    let totalValue = 0;
+    const allSpecies = aggregateFishGalleryData(verifiedRecords, speciesLookup);
+    const totalValue = verifiedRecords.reduce(
+      (sum, record) => sum + (Number(record.totalValue) || 0),
+      0
+    );
     let earliestDate = null;
     let latestDate = null;
-
-    verifiedRecords.forEach(record => {
-      const rawDate = record.catchDate || record.date;
-      let date = null;
-      if (rawDate) {
-        date = rawDate.toDate ? rawDate.toDate() : new Date(rawDate);
-        if (!earliestDate || date < earliestDate) earliestDate = date;
-        if (!latestDate || date > latestDate) latestDate = date;
-      }
-      totalWeight += Number(record.totalWeight) || 0;
-      totalValue += Number(record.totalValue) || 0;
-
-      const fishList = record.fishData || record.fishList || [];
-      if (!Array.isArray(fishList)) return;
-
-      fishList.forEach(fish => {
-        const speciesName = (fish.species || fish.name || 'Unknown').trim();
-        const photo = fish.photo || null;
-        if (!photo || speciesName === 'Unknown') return;
-
-        const speciesInfo = speciesLookup[speciesName] || {};
-        const family = speciesInfo.group || 'วงศ์อื่นๆ';
-        const recordCatchDate = date ? date.toISOString() : null;
-
-        if (!fishDataMap.has(speciesName)) {
-          fishDataMap.set(speciesName, {
-            species: speciesName,
-            local_name: speciesInfo.local_name || null,
-            scientific_name: speciesInfo.scientific_name || null,
-            photosWithDates: [{ url: photo, date: recordCatchDate }],
-            quantity: Number(fish.quantity || fish.count) || 0,
-            weight: Number(fish.weight) || 0,
-            estimatedValue: Number(fish.estimatedValue) || fishItemValue(fish.price, fish.weight),
-            family,
-            iucn_status: speciesInfo.iucn_status || 'DD',
-            latestCatchDate: recordCatchDate,
-          });
-        } else {
-          const existing = fishDataMap.get(speciesName);
-          if (!existing.photosWithDates.some(p => p.url === photo)) {
-            existing.photosWithDates.push({ url: photo, date: recordCatchDate });
-          }
-          existing.quantity += Number(fish.quantity || fish.count) || 0;
-          existing.weight += Number(fish.weight) || 0;
-          existing.estimatedValue += Number(fish.estimatedValue) || fishItemValue(fish.price, fish.weight);
-          if (recordCatchDate && (!existing.latestCatchDate || new Date(recordCatchDate) > new Date(existing.latestCatchDate))) {
-            existing.latestCatchDate = recordCatchDate;
-          }
-        }
-      });
-    });
 
     // ── Enrich threatened species with their LATEST photo from fishingRecords ──
     // Priority for the IUCN photo strips: newest catch photo → catalog photo → icon (null).
     //
-    // Note: the main `recordsSnap` above is capped at RECORDS_LIMIT (300 most-recent
-    // by catchDate) for gallery performance. Threatened species are rare and are often
-    // caught in older records that fall outside that window, so we do a dedicated
-    // FULL-collection scan here that extracts only threatened-species photos. This
-    // keeps every CR/EN/VU photo discoverable regardless of when it was recorded.
+    // The same full-collection snapshot feeds the gallery, headline stats, and this
+    // threatened-species pass, so rare CR/EN/VU photos remain discoverable regardless
+    // of when their records were created.
     const threatenedNames = new Set(
       [...iucnAllSpecies.CR, ...iucnAllSpecies.EN, ...iucnAllSpecies.VU].map(s => s.thai_name)
     );
@@ -239,7 +188,6 @@ export async function GET(request) {
     // long ago fall outside the 300-record window) AND for the headline stats
     // (total records / weight / verified count) which must reflect the WHOLE dataset,
     // not just the 300 most-recent gallery records.
-    const fullRecordsSnap = await getCachedFishingRecordsDocs();
     let fullTotalRecords = 0;
     let fullVerifiedCount = 0;
     let fullTotalWeight = 0;
@@ -253,6 +201,14 @@ export async function GET(request) {
       if (verified) fullVerifiedCount++;
       // Threatened-species photos only come from verified records
       if (!verified) return;
+      // The landing-page date range represents the complete verified dataset,
+      // not the 300-record gallery window. getRecordDate supports both the web
+      // (`catchDate`) and mobile (`date`) schemas, plus the legacy `timestamp`.
+      const recordDate = getRecordDate(record);
+      if (recordDate) {
+        if (!earliestDate || recordDate < earliestDate) earliestDate = recordDate;
+        if (!latestDate || recordDate > latestDate) latestDate = recordDate;
+      }
       // fishData is the dashboard's field name, fishList is the mobile app's —
       // exactly one is populated per doc, never both, so this fallback is safe.
       const fishList = record.fishData || record.fishList || [];
@@ -317,16 +273,10 @@ export async function GET(request) {
     };
 
     // ── Economic-fish threshold (top 20% by quantity) ────────
-    const allSpecies = Array.from(fishDataMap.values());
-    // Reserved for future percentage-based economic-fish metrics.
-    const totalQuantityAllSpecies = allSpecies.reduce((sum, f) => sum + (f.quantity || 0), 0);
-    // Quantities sorted high → low; threshold is the quantity at the top-20% boundary.
-    const sorted = allSpecies.map(f => f.quantity || 0).sort((a, b) => b - a);
-    const top20Index = Math.max(0, Math.ceil(sorted.length * 0.2) - 1);
-    const quantityThreshold = sorted[top20Index] || 0;
+    const gallerySpecies = allSpecies.filter(f => f.photosWithDates.length > 0);
+    const quantityThreshold = economicQuantityThreshold(gallerySpecies);
 
-    const fishGallery = allSpecies
-      .filter(f => f.photosWithDates.length > 0)
+    const fishGallery = gallerySpecies
       .sort((a, b) => {
         const dA = a.latestCatchDate ? new Date(a.latestCatchDate) : new Date(0);
         const dB = b.latestCatchDate ? new Date(b.latestCatchDate) : new Date(0);
@@ -336,7 +286,7 @@ export async function GET(request) {
         const featuredPhoto = featuredPhotos[fish.species];
         const displayPhoto = featuredPhoto || fish.photosWithDates[0]?.url;
         const displayPhotoEntry = featuredPhoto
-          ? fish.photosWithDates[0]
+          ? null
           : fish.photosWithDates.find(p => p.url === displayPhoto);
         return {
           id: index + 1,
@@ -352,7 +302,7 @@ export async function GET(request) {
           // Economic fish:
           // top 20% by quantity
           // and estimatedValue > 0
-          isEconomicFish: fish.quantity >= quantityThreshold && fish.estimatedValue > 0,
+          isEconomicFish: isEconomicGallerySpecies(fish, quantityThreshold),
           photoCount: fish.photosWithDates.length,
           photos: fish.photosWithDates.map(p => p.url),
           photosWithDates: fish.photosWithDates,
@@ -492,7 +442,7 @@ export async function GET(request) {
         totalWeight: parseFloat(fullTotalWeight.toFixed(1)),
         totalValue: parseFloat(totalValue.toFixed(1)),
         verifiedCount: fullVerifiedCount,
-        totalUsers: usersCountSnap.data().count,
+        totalFishers: fishersCountSnap.data().count,
       },
       dateRange: {
         earliest: earliestDate?.toISOString() || null,
