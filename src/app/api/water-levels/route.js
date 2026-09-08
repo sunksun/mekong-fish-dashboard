@@ -15,12 +15,21 @@ export const revalidate = 300;
  */
 function mapWaterLevelDoc(doc) {
   const fields = doc.fields || {};
+  const number = (field) => {
+    if (!field) return null;
+    const raw = field.doubleValue ?? field.integerValue;
+    if (raw === undefined || raw === null || raw === '') return null;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) ? parsed : null;
+  };
   return {
     id: doc.name.split('/').pop(),
     date: fields.date?.stringValue || '',
     time: fields.time?.stringValue || '',
-    waterLevel: fields.waterLevel?.doubleValue || fields.waterLevel?.integerValue || 0,
-    waterChange: fields.waterChange?.doubleValue || fields.waterChange?.integerValue || 0,
+    waterLevel: number(fields.currentLevel) ?? number(fields.waterLevel),
+    waterChange: number(fields.change) ?? number(fields.waterChange),
+    rainfall: number(fields.rainfall),
+    station: fields.station?.stringValue || '',
     location: fields.location?.stringValue || ''
   };
 }

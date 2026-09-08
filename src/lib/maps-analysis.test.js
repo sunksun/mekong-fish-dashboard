@@ -4,7 +4,19 @@ import {
   aggregateSpeciesByFishingSpot,
   buildCatchMonthOptions,
   getFishingRecordMonthKey,
+  orderMekongFlowSpots,
 } from './maps-analysis.js';
+
+test('horizontal Mekong flow keeps the specified 11-point sequence for right-to-left rendering', () => {
+  const names = [
+    'บ้านหาดเบี้ย', 'แก่งคุดคู้', 'หาดขวาง', 'แก่งวัดใหญ่', 'กลุ่มแพประมงพื้นบ้าน', 'ห้วยแม่แพง',
+    'คกคำ', 'ดอนไข่', 'ดอนเลย', 'ปากเลย', 'บ้านคกมาด',
+  ];
+  const shuffled = [names[10], names[5], names[0], names[8], names[2], names[7], names[1], names[9], names[4], names[3], names[6]]
+    .map((spotName) => ({ id: spotName, spotName }));
+  const ordered = orderMekongFlowSpots(shuffled);
+  assert.deepEqual(ordered.map((spot) => spot.spotName), names);
+});
 
 const spots = [
   { id: 'spot-a', spotName: 'วังปลา' },

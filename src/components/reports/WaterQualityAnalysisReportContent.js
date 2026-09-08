@@ -49,7 +49,7 @@ export default function WaterQualityAnalysisReportContent() {
         <Box>
           <Typography variant="h5" fontWeight="bold">วิเคราะห์คุณภาพน้ำเชิงลึก</Typography>
           <Typography variant="body2" color="text.secondary">
-            WQI · เทียบมาตรฐาน MRC · Correlation · Anomaly · เชียงคาน จ.เลย
+            Project WQI · เกณฑ์ MRC และเกณฑ์คัดกรองของโครงการ · Correlation · Anomaly · เชียงคาน จ.เลย
           </Typography>
         </Box>
       </Box>
@@ -62,10 +62,19 @@ export default function WaterQualityAnalysisReportContent() {
         <>
           <OverviewCards data={data} />
 
+          <Alert severity="info" sx={{ mb: 2 }}>
+            Project WQI เป็นดัชนีคัดกรองที่ระบบคำนวณขึ้นจากข้อมูล 6 พารามิเตอร์ ไม่ใช่ดัชนี WQI ทางการของ MRC และผล correlation ใช้ข้อมูลการจับรวมทุกจุด จึงใช้เพื่อสำรวจสมมติฐานเท่านั้น
+          </Alert>
+          {(data.waterQualityAudit?.excludedMalformedRows > 0 || data.waterQualityAudit?.emptyMeasurementRows > 0 || data.fishingQuality?.unmatchedSpecies > 0 || data.fishingQuality?.fractionalCounts > 0) && (
+            <Alert severity="warning" sx={{ mb: 2 }}>
+              ตรวจสอบคุณภาพข้อมูล: ตัดแถวน้ำที่รูปแบบไม่ถูกต้อง {data.waterQualityAudit?.excludedMalformedRows || 0} แถว · แถวที่ไม่มีค่าตรวจวัดทั้ง 6 พารามิเตอร์ {data.waterQualityAudit?.emptyMeasurementRows || 0} แถว · รายการปลาที่จับคู่ catalog ไม่ได้ {data.fishingQuality?.unmatchedSpecies || 0} · จำนวนปลาเป็นทศนิยม {data.fishingQuality?.fractionalCounts || 0} รายการ
+            </Alert>
+          )}
+
           <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2 }}>
-            <Tab label="WQI Timeline" />
+            <Tab label="Project WQI Timeline" />
             <Tab label="พารามิเตอร์รายเดือน" />
-            <Tab label="เทียบมาตรฐาน MRC" />
+            <Tab label="เทียบเกณฑ์" />
             <Tab label="Correlation กับปลา" />
             <Tab label="Anomaly Detection" />
           </Tabs>
@@ -86,12 +95,13 @@ function OverviewCards({ data }) {
   const cards = data.waterbodies.map(wb => {
     const s = data.overallStats[wb];
     const monthlyData = data.monthlySummary[wb] || [];
-    const avgWqi = monthlyData.length ? monthlyData.reduce((sum, m) => sum + (m.wqi || 0), 0) / monthlyData.length : 0;
+    const knownWqi = monthlyData.map(m => m.wqi).filter(value => value != null);
+    const avgWqi = knownWqi.length ? knownWqi.reduce((sum, value) => sum + value, 0) / knownWqi.length : null;
     return {
       wb,
       n: s.n,
       dateRange: s.dateRange,
-      avgWqi: Math.round(avgWqi * 10) / 10,
+      avgWqi: avgWqi == null ? null : Math.round(avgWqi * 10) / 10,
       avgDO: s.avg.dissolvedOxygen,
       avgTemp: s.avg.temperature,
     };
@@ -100,7 +110,7 @@ function OverviewCards({ data }) {
   return (
     <Grid container spacing={2} mb={3}>
       {cards.map(c => (
-        <Grid item xs={12} md={6} key={c.wb}>
+        <Grid size={{ xs: 12, md: 6 }} key={c.wb}>
           <Card sx={{ borderLeft: `4px solid ${WATERBODY_COLORS[c.wb]}` }}>
             <CardContent>
               <Typography variant="h6" fontWeight="bold" sx={{ color: WATERBODY_COLORS[c.wb] }}>
@@ -110,15 +120,15 @@ function OverviewCards({ data }) {
                 {c.n} records · {c.dateRange?.start} → {c.dateRange?.end}
               </Typography>
               <Grid container spacing={1} mt={1}>
-                <Grid item xs={4}>
-                  <Typography variant="caption" color="text.secondary">WQI เฉลี่ย</Typography>
-                  <Typography variant="h5" fontWeight="bold">{c.avgWqi || '-'}</Typography>
+                <Grid size={{ xs: 4 }}>
+                  <Typography variant="caption" color="text.secondary">Project WQI เฉลี่ย</Typography>
+                  <Typography variant="h5" fontWeight="bold">{c.avgWqi ?? '-'}</Typography>
                 </Grid>
-                <Grid item xs={4}>
+                <Grid size={{ xs: 4 }}>
                   <Typography variant="caption" color="text.secondary">DO เฉลี่ย (mg/L)</Typography>
                   <Typography variant="h5" fontWeight="bold">{c.avgDO?.toFixed(2) || '-'}</Typography>
                 </Grid>
-                <Grid item xs={4}>
+                <Grid size={{ xs: 4 }}>
                   <Typography variant="caption" color="text.secondary">อุณหภูมิเฉลี่ย (°C)</Typography>
                   <Typography variant="h5" fontWeight="bold">{c.avgTemp?.toFixed(1) || '-'}</Typography>
                 </Grid>
@@ -142,7 +152,7 @@ function WqiTimelineTab({ data }) {
       const row = { period: thaiFormatYearMonth(ym), ym };
       for (const wb of data.waterbodies) {
         const m = (data.monthlySummary[wb] || []).find(x => x.period === ym);
-        row[wb] = m?.wqi || null;
+        row[wb] = m?.wqi ?? null;
       }
       return row;
     });
@@ -152,10 +162,10 @@ function WqiTimelineTab({ data }) {
     <Card>
       <CardContent>
         <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
-          Water Quality Index (WQI) รายเดือน
+          Project Water Quality Index รายเดือน
         </Typography>
         <Alert severity="info" icon={<InfoOutlined />} sx={{ mb: 2 }}>
-          WQI คำนวณจาก DO (30%), pH (15%), TSS (15%), Temperature (15%), EC (10%), As (15%){' '}
+          ดัชนีคัดกรองของโครงการคำนวณจาก DO (30%), pH (15%), TSS (15%), Temperature (15%), EC (10%), As (15%){' '}
           — ระดับ: <b>90-100 ดีมาก · 70-89 ดี · 50-69 ปานกลาง · 30-49 แย่ · &lt;30 แย่มาก</b>
         </Alert>
         <ResponsiveContainer width="100%" height={400}>
@@ -208,7 +218,7 @@ function ParametersTab({ data }) {
                 <Typography variant="subtitle1" fontWeight="bold">{PARAM_LABELS[p]}</Typography>
                 {std && (
                   <Chip size="small" label={
-                    `มาตรฐาน MRC: ${std.min != null ? `≥${std.min}` : ''}${std.min != null && std.max != null ? ' และ ' : ''}${std.max != null ? `≤${std.max}` : ''} ${std.unit}`
+                    `${std.source === 'MRC aquatic life' ? 'MRC aquatic life' : 'เกณฑ์คัดกรองโครงการ'}: ${std.min != null ? `${std.exclusiveMin ? '>' : '≥'}${std.min}` : ''}${std.min != null && std.max != null ? ' และ ' : ''}${std.max != null ? `≤${std.max}` : ''} ${std.unit}`
                   } />
                 )}
               </Box>
@@ -243,7 +253,8 @@ function ComplianceTab({ data }) {
           param: p,
           label: PARAM_LABELS[p],
           ...c,
-          passRate: c.total > 0 ? Math.round((c.pass / c.total) * 100) : 0,
+          validTotal: c.total - c.unknown,
+          passRate: c.total - c.unknown > 0 ? Math.round((c.pass / (c.total - c.unknown)) * 100) : null,
         }));
         return (
           <Card key={wb}>
@@ -259,6 +270,7 @@ function ComplianceTab({ data }) {
                       <TableCell align="center">ผ่าน</TableCell>
                       <TableCell align="center">เตือน</TableCell>
                       <TableCell align="center">วิกฤต</TableCell>
+                      <TableCell align="center">ไม่มีข้อมูล</TableCell>
                       <TableCell align="center">% ผ่านมาตรฐาน</TableCell>
                     </TableRow>
                   </TableHead>
@@ -269,12 +281,13 @@ function ComplianceTab({ data }) {
                         <TableCell align="center" sx={{ color: '#2e7d32' }}>{r.pass}</TableCell>
                         <TableCell align="center" sx={{ color: '#ef6c00' }}>{r.warning}</TableCell>
                         <TableCell align="center" sx={{ color: '#c62828' }}>{r.critical}</TableCell>
+                        <TableCell align="center">{r.unknown}</TableCell>
                         <TableCell align="center">
                           <Chip
                             size="small"
-                            label={`${r.passRate}%`}
+                            label={r.passRate == null ? '—' : `${r.passRate}%`}
                             sx={{
-                              bgcolor: r.passRate >= 90 ? '#c8e6c9' : r.passRate >= 70 ? '#fff9c4' : '#ffcdd2',
+                              bgcolor: r.passRate == null ? '#eeeeee' : r.passRate >= 90 ? '#c8e6c9' : r.passRate >= 70 ? '#fff9c4' : '#ffcdd2',
                               fontWeight: 'bold',
                             }}
                           />
@@ -299,8 +312,8 @@ function CorrelationTab({ data }) {
 
   const chartData = params.map(p => ({
     param: PARAM_LABELS[p],
-    fishCount: corr.vsFishCount[p] ?? 0,
-    speciesRichness: corr.vsSpeciesRichness[p] ?? 0,
+    fishCount: corr.vsFishCount[p] ?? null,
+    speciesRichness: corr.vsSpeciesRichness[p] ?? null,
   }));
 
   const interpret = (r) => {
@@ -315,7 +328,7 @@ function CorrelationTab({ data }) {
   return (
     <Stack spacing={2}>
       <Alert severity="info">
-        Pearson correlation coefficient (r) — {corr.note} · n = {corr.n}
+        Pearson correlation coefficient (r) — {corr.note} · จำนวนคู่ข้อมูลของแต่ละพารามิเตอร์แสดงในตาราง
       </Alert>
 
       <Card>
@@ -350,6 +363,7 @@ function CorrelationTab({ data }) {
                   <TableCell>ระดับ</TableCell>
                   <TableCell align="right">r (vs Species Richness)</TableCell>
                   <TableCell>ระดับ</TableCell>
+                  <TableCell align="right">n</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -365,6 +379,7 @@ function CorrelationTab({ data }) {
                       <TableCell><Chip size="small" label={i1.label} sx={{ bgcolor: i1.color + '20', color: i1.color, fontWeight: 'bold' }} /></TableCell>
                       <TableCell align="right">{r2?.toFixed(3) ?? '-'}</TableCell>
                       <TableCell><Chip size="small" label={i2.label} sx={{ bgcolor: i2.color + '20', color: i2.color, fontWeight: 'bold' }} /></TableCell>
+                      <TableCell align="right">{corr.nByParameter?.[p] ?? '-'}</TableCell>
                     </TableRow>
                   );
                 })}

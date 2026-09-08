@@ -1,25 +1,28 @@
 /**
  * Water Quality Analysis helpers
  * - Water Quality Index (WQI) — สูตรอย่างง่ายสำหรับปลาน้ำจืด
- * - MRC standards comparison
+ * - MRC aquatic-life criteria and project screening thresholds
  * - Correlation utilities
  * - Anomaly detection (Z-score)
  */
 
+import { bangkokMonthKey } from './research-report-helpers.js';
+
 // ─────────────────────────────────────────────────────────
-// MRC ค่ามาตรฐานคุณภาพน้ำผิวดิน (ประเภท 2 - อยู่อาศัย/แหล่งประมง)
+// เกณฑ์ MRC สำหรับสิ่งมีชีวิตน้ำ และค่าเฝ้าระวังภายในโครงการ
 // ─────────────────────────────────────────────────────────
 export const MRC_STANDARDS = {
-  pH: { min: 5.0, max: 9.0, label: 'pH', unit: '-' },
-  dissolvedOxygen: { min: 6.0, max: null, label: 'DO', unit: 'mg/L' },
-  tss: { min: null, max: 25.0, label: 'TSS', unit: 'mg/L' },
-  arsenic: { min: null, max: 0.01, label: 'As', unit: 'mg/L' },
-  temperature: { min: 20, max: 32, label: 'อุณหภูมิ', unit: '°C' }, // fish comfort zone
-  ec: { min: null, max: 800, label: 'EC', unit: 'µS/cm' }, // ballpark
+  pH: { min: 6.0, max: 9.0, label: 'pH', unit: '-', source: 'MRC aquatic life' },
+  dissolvedOxygen: { min: 5.0, max: null, exclusiveMin: true, label: 'DO', unit: 'mg/L', source: 'MRC aquatic life' },
+  arsenic: { min: null, max: 0.01, label: 'As', unit: 'mg/L', source: 'MRC aquatic life' },
+  // These three are project screening thresholds, not MRC aquatic-life criteria.
+  tss: { min: null, max: 25.0, label: 'TSS', unit: 'mg/L', source: 'project screening' },
+  temperature: { min: 20, max: 32, label: 'อุณหภูมิ', unit: '°C', source: 'project screening' },
+  ec: { min: null, max: 800, label: 'EC', unit: 'µS/cm', source: 'project screening' },
 };
 
 /**
- * ตรวจว่าค่า parameter เกินมาตรฐาน MRC ไหม
+ * ตรวจว่าค่า parameter ผ่านเกณฑ์ที่ระบุไว้หรือไม่
  * @returns { pass: boolean, level: 'pass'|'warning'|'critical' }
  */
 export function checkStandard(param, value) {
@@ -27,7 +30,7 @@ export function checkStandard(param, value) {
   const std = MRC_STANDARDS[param];
   if (!std) return { pass: true, level: 'pass' };
 
-  const belowMin = std.min != null && value < std.min;
+  const belowMin = std.min != null && (std.exclusiveMin ? value <= std.min : value < std.min);
   const aboveMax = std.max != null && value > std.max;
 
   if (belowMin || aboveMax) {
@@ -198,7 +201,8 @@ export function groupByMonth(records) {
     if (!r.measuredDate) continue;
     const d = r.measuredDate instanceof Date ? r.measuredDate : new Date(r.measuredDate);
     if (isNaN(d.getTime())) continue;
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const key = bangkokMonthKey(d);
+    if (!key) continue;
     if (!byMonth[key]) byMonth[key] = [];
     byMonth[key].push(r);
   }

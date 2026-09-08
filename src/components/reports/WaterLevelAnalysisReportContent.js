@@ -54,6 +54,12 @@ export default function WaterLevelAnalysisReportContent() {
         <>
           <OverviewCards data={data} />
 
+          {(data.quality?.exactDuplicatesRemoved > 0 || data.quality?.ambiguousRainDays > 0 || data.quality?.missingLevelDays > 0) && (
+            <Alert severity="warning" sx={{ mb: 2 }}>
+              ตรวจสอบคุณภาพข้อมูล: ตัดรายการซ้ำ {data.quality.exactDuplicatesRemoved} แถว · วันที่ฝนมีค่าขัดแย้ง {data.quality.ambiguousRainDays} วัน · วันที่ไม่มีระดับน้ำ {data.quality.missingLevelDays} วัน
+            </Alert>
+          )}
+
           <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2 }}>
             <Tab label="Timeline" />
             <Tab label="Flood Risk" />
@@ -80,7 +86,7 @@ function OverviewCards({ data }) {
   const s = data.stats;
   return (
     <Grid container spacing={2} mb={3}>
-      <Grid item xs={12} md={3}>
+      <Grid size={{ xs: 12, md: 3 }}>
         <Card sx={{ borderLeft: '4px solid #1976d2' }}>
           <CardContent>
             <Typography variant="caption" color="text.secondary">ระดับน้ำเฉลี่ย</Typography>
@@ -89,7 +95,7 @@ function OverviewCards({ data }) {
           </CardContent>
         </Card>
       </Grid>
-      <Grid item xs={12} md={3}>
+      <Grid size={{ xs: 12, md: 3 }}>
         <Card sx={{ borderLeft: '4px solid #c62828' }}>
           <CardContent>
             <Typography variant="caption" color="text.secondary">เกินตลิ่งวิกฤต</Typography>
@@ -98,16 +104,16 @@ function OverviewCards({ data }) {
           </CardContent>
         </Card>
       </Grid>
-      <Grid item xs={12} md={3}>
+      <Grid size={{ xs: 12, md: 3 }}>
         <Card sx={{ borderLeft: '4px solid #0288d1' }}>
           <CardContent>
             <Typography variant="caption" color="text.secondary">ฝนตกทั้งหมด</Typography>
-            <Typography variant="h4" fontWeight="bold">{s.rainfall.total?.toFixed(0)}</Typography>
-            <Typography variant="caption">มม. · {s.rainfall.rainyDays} วัน (ฝนหนัก {s.rainfall.heavyDays})</Typography>
+            <Typography variant="h4" fontWeight="bold">{s.rainfall.total == null ? '—' : s.rainfall.total.toFixed(0)}</Typography>
+            <Typography variant="caption">มม. · มีข้อมูล {s.rainfall.observedDays} วัน · ฝนตก {s.rainfall.rainyDays} วัน (ฝนหนัก {s.rainfall.heavyDays})</Typography>
           </CardContent>
         </Card>
       </Grid>
-      <Grid item xs={12} md={3}>
+      <Grid size={{ xs: 12, md: 3 }}>
         <Card sx={{ borderLeft: '4px solid #388e3c' }}>
           <CardContent>
             <Typography variant="caption" color="text.secondary">ข้อมูลทั้งหมด</Typography>
@@ -122,11 +128,8 @@ function OverviewCards({ data }) {
 
 // ─────────────────────────────────────────────────────────
 function TimelineTab({ data }) {
-  // Downsample สำหรับกราฟใหญ่ — เหลือ ~200 จุด
-  const chartData = useMemo(() => {
-    const step = Math.max(1, Math.floor(data.dailySeries.length / 300));
-    return data.dailySeries.filter((_, i) => i % step === 0);
-  }, [data]);
+  // ใช้ข้อมูลรายวันครบทุกจุด เพื่อไม่ให้ค่าสูงสุด/ต่ำสุดหายจากการสุ่มลดจุด
+  const chartData = data.dailySeries;
 
   return (
     <Card>
@@ -142,8 +145,8 @@ function TimelineTab({ data }) {
             <YAxis yAxisId="right" orientation="right" label={{ value: 'ฝน (มม.)', angle: 90, position: 'insideRight' }} />
             <ReTooltip />
             <Legend />
-            <ReferenceLine yAxisId="left" y={data.stats.thresholds.CRITICAL_LEVEL} stroke="#c62828" strokeDasharray="5 5" label={{ value: 'วิกฤต 16.0 ม.', position: 'right', fontSize: 10 }} />
-            <ReferenceLine yAxisId="left" y={data.stats.thresholds.WARNING_LEVEL} stroke="#ef6c00" strokeDasharray="5 5" label={{ value: 'เตือน 14.0 ม.', position: 'right', fontSize: 10 }} />
+            <ReferenceLine yAxisId="left" y={data.stats.thresholds.FLOOD_LEVEL} stroke="#c62828" strokeDasharray="5 5" label={{ value: 'Flood 16.0 ม.', position: 'right', fontSize: 10 }} />
+            <ReferenceLine yAxisId="left" y={data.stats.thresholds.ALARM_LEVEL} stroke="#ef6c00" strokeDasharray="5 5" label={{ value: 'Alarm 14.5 ม.', position: 'right', fontSize: 10 }} />
             <Bar yAxisId="right" dataKey="rainfall" fill="#0288d1" opacity={0.6} name="ฝน (มม.)" />
             <Line yAxisId="left" type="monotone" dataKey="level" stroke="#1976d2" strokeWidth={2} dot={false} name="ระดับน้ำ (ม.)" />
           </ComposedChart>
@@ -158,7 +161,7 @@ function FloodRiskTab({ data }) {
   return (
     <Stack spacing={2}>
       <Alert severity="warning" icon={<WarningAmber />}>
-        เกณฑ์: ≥14 ม. = เตือน · ≥16 ม. = วิกฤต (น้ำท่วมล้นตลิ่ง)
+        เกณฑ์สถานีเชียงคาน: ≥14.5 ม. = Alarm · ≥16 ม. = Flood ตามเกณฑ์สถานี MRC
       </Alert>
 
       <Card>
@@ -270,14 +273,16 @@ function RainfallTab({ data }) {
 function CorrelationTab({ data }) {
   const chartData = Object.entries(data.rainfallLagCorr).map(([k, v]) => ({
     lag: k.replace('lag', 'lag '),
-    r: v ?? 0,
+    r: v,
+    n: data.rainfallLagN?.[k] || 0,
   }));
-  const bestLag = chartData.reduce((best, cur) => Math.abs(cur.r) > Math.abs(best.r) ? cur : best, chartData[0]);
+  const valid = chartData.filter(row => row.r !== null);
+  const bestLag = valid.reduce((best, cur) => Math.abs(cur.r) > Math.abs(best.r) ? cur : best, valid[0]);
 
   return (
     <Stack spacing={2}>
       <Alert severity="info">
-        Pearson r: ฝนวันที่ t → ระดับน้ำวันที่ t+lag · <b>Lag ที่มี r สูงสุด: {bestLag?.lag} (r = {bestLag?.r?.toFixed(3)})</b>
+        Pearson r จับคู่ตามวันปฏิทิน: ฝนวันที่ t → ระดับน้ำวันที่ t+lag · <b>{bestLag ? `Lag สูงสุด ${bestLag.lag} (r = ${bestLag.r.toFixed(3)}, n = ${bestLag.n})` : 'ข้อมูลไม่เพียงพอ'}</b>
       </Alert>
       <Card>
         <CardContent>
@@ -289,7 +294,7 @@ function CorrelationTab({ data }) {
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="lag" tick={{ fontSize: 12 }} />
               <YAxis domain={[-1, 1]} tick={{ fontSize: 12 }} />
-              <ReTooltip formatter={(v) => v?.toFixed(3)} />
+              <ReTooltip formatter={(v) => v == null ? 'ไม่มีข้อมูล' : v.toFixed(3)} />
               <ReferenceLine y={0} stroke="#000" />
               <Bar dataKey="r" fill="#1976d2" name="Pearson r" />
             </BarChart>
@@ -362,7 +367,7 @@ function YearlyTab({ data }) {
                   <TableCell><b>{y.thaiYear}</b></TableCell>
                   <TableCell align="right">{y.n}</TableCell>
                   <TableCell align="right">{y.avgLevel?.toFixed(2)}</TableCell>
-                  <TableCell align="right" sx={{ color: y.maxLevel >= 16 ? '#c62828' : y.maxLevel >= 14 ? '#ef6c00' : 'inherit' }}>
+                  <TableCell align="right" sx={{ color: y.maxLevel >= 16 ? '#c62828' : y.maxLevel >= 14.5 ? '#ef6c00' : 'inherit' }}>
                     {y.maxLevel?.toFixed(2)}
                   </TableCell>
                   <TableCell align="right">{y.minLevel?.toFixed(2)}</TableCell>

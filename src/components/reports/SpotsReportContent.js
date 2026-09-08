@@ -12,12 +12,12 @@ import {
   Tooltip as ReTooltip, Legend, ResponsiveContainer
 } from 'recharts';
 import { LocationOn, ExpandMore, ExpandLess, Phishing } from '@mui/icons-material';
-import { getCachedFishingRecordsDocs } from '@/lib/fishing-records-cache';
-import { getRecordDate, getFishName, getFishCount, isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
+import { getFishName, isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
+import { authFetch } from '@/lib/api-client';
+import { bangkokMonthKey, bangkokYear, numberOrNull } from '@/lib/research-report-helpers';
 import { toThaiYear } from '@/lib/date-format';
 
-const CURRENT_YEAR = new Date().getFullYear();
-const CURRENT_MONTH = new Date().getMonth() + 1;
+const CURRENT_YEAR = Number(bangkokYear(new Date()));
 
 const MONTH_LABELS = [
   'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
@@ -103,27 +103,31 @@ export default function SpotsReportContent() {
   const [error, setError] = useState(null);
   const [selectedYear, setSelectedYear] = useState(String(CURRENT_YEAR));
   const [selectedMonth, setSelectedMonth] = useState('all');
+  const [quality, setQuality] = useState(null);
 
-  const yearOptions = Array.from({ length: 5 }, (_, i) => CURRENT_YEAR - i);
+  const yearOptions = useMemo(() => {
+    const years = [...new Set(allRecords.map(record => record.year))].sort((a, b) => b - a);
+    return years.length ? years : [CURRENT_YEAR];
+  }, [allRecords]);
 
   useEffect(() => {
     setLoading(true);
-    getCachedFishingRecordsDocs()
-      .then(docs => {
-        const records = [];
-        docs.forEach(doc => {
-          const d = doc.data();
-          const ts = getRecordDate(d);
-          if (!ts) return;
-          const spotName = d.location?.spotName || d.location?.address?.province || 'ไม่ระบุจุด';
-          records.push({
-            spotName,
-            year: ts.getFullYear(),
-            month: ts.getMonth() + 1,
-            fishList: d.fishList || [],
-          });
-        });
+    authFetch('/api/fishing-records/summary')
+      .then(async response => {
+        const body = await response.json();
+        if (!response.ok || !body.success) throw new Error(body.error || 'โหลดข้อมูลไม่สำเร็จ');
+        return body;
+      })
+      .then(body => {
+        const records = (body.data || []).map(d => ({
+          spotId: d.spotId,
+          spotName: d.spotName || 'ไม่ระบุจุด',
+          year: Number(d.month?.slice(0, 4)),
+          month: Number(d.month?.slice(5, 7)),
+          fishList: d.fishList || [],
+        }));
         setAllRecords(records);
+        setQuality(body.quality || null);
       })
       .catch(e => setError(e.message))
       .finally(() => setLoading(false));
@@ -142,27 +146,29 @@ export default function SpotsReportContent() {
   const spotsData = useMemo(() => {
     const spotMap = {};
     filtered.forEach(r => {
-      if (!spotMap[r.spotName]) {
-        spotMap[r.spotName] = { spotName: r.spotName, speciesMap: {}, recordCount: 0 };
+      const spotKey = r.spotId || `unknown:${r.spotName}`;
+      if (!spotMap[spotKey]) {
+        spotMap[spotKey] = { spotId: r.spotId, spotName: r.spotName, speciesMap: {}, recordCount: 0 };
       }
-      const entry = spotMap[r.spotName];
+      const entry = spotMap[spotKey];
       entry.recordCount += 1;
       r.fishList.forEach(f => {
         const name = getFishName(f);
         if (isExcludedOrPlaceholder(name)) return; // ตัดกุ้งและปลาไม่ทราบชื่อ/placeholder ออกจากรายงาน
-        const count = getFishCount(f);
-        const weight = parseFloat(f.weight) || 0;
-        if (!entry.speciesMap[name]) entry.speciesMap[name] = { count: 0, weight: 0 };
-        entry.speciesMap[name].count += count;
-        entry.speciesMap[name].weight += weight;
+        const speciesKey = f.speciesId || `name:${name}`;
+        const count = numberOrNull(f.count) ?? 0;
+        const weight = numberOrNull(f.weight) ?? 0;
+        if (!entry.speciesMap[speciesKey]) entry.speciesMap[speciesKey] = { name, count: 0, weight: 0 };
+        entry.speciesMap[speciesKey].count += count;
+        entry.speciesMap[speciesKey].weight += weight;
       });
     });
 
     return Object.values(spotMap)
       .map(s => {
-        const species = Object.entries(s.speciesMap)
-          .sort(([, a], [, b]) => b.count - a.count)
-          .map(([name, v]) => ({ name, count: v.count, weight: Math.round(v.weight * 100) / 100 }));
+        const species = Object.values(s.speciesMap)
+          .sort((a, b) => b.count - a.count)
+          .map(v => ({ name: v.name, count: v.count, weight: Math.round(v.weight * 100) / 100 }));
         const totalCount = species.reduce((a, b) => a + b.count, 0);
         return {
           spotName: s.spotName,
@@ -187,6 +193,9 @@ export default function SpotsReportContent() {
   const periodLabel = selectedMonth === 'all'
     ? `ปี ${toThaiYear(selectedYear)} (ทุกเดือน)`
     : `${MONTH_LABELS[parseInt(selectedMonth) - 1]} ${toThaiYear(selectedYear)}`;
+  const selectedIncludesPartialMonth = quality?.coverage?.currentMonthPartial
+    && Number(selectedYear) === CURRENT_YEAR
+    && (selectedMonth === 'all' || Number(selectedMonth) === Number(bangkokMonthKey(new Date()).slice(5, 7)));
 
   return (
     <Container maxWidth="xl" sx={{ py: 3 }}>
@@ -233,6 +242,13 @@ export default function SpotsReportContent() {
       </Box>
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      {quality && (quality.missingSpot > 0 || quality.unmatchedSpecies > 0 || quality.fractionalCounts > 0 || selectedIncludesPartialMonth) && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          ใช้เฉพาะรายการยืนยันแล้ว · ไม่พบจุดจับ {quality.missingSpot} รายการ · รายการปลาที่จับคู่ catalog ไม่ได้ {quality.unmatchedSpecies}
+          {quality.fractionalCounts ? ` · จำนวนปลาเป็นทศนิยม ${quality.fractionalCounts} รายการ` : ''}
+          {selectedIncludesPartialMonth ? ' · เดือนปัจจุบันยังเก็บข้อมูลไม่ครบ' : ''}
+        </Alert>
+      )}
 
       {loading ? (
         <Box display="flex" justifyContent="center" py={8}><CircularProgress /></Box>
@@ -248,7 +264,7 @@ export default function SpotsReportContent() {
               { label: 'รวมจำนวนตัวที่จับ', value: spotsData.reduce((a, b) => a + b.totalCount, 0).toLocaleString(), unit: 'ตัว', color: '#f57c00' },
               { label: 'รวมบันทึก', value: filtered.length, unit: 'ครั้ง', color: '#7b1fa2' },
             ].map(c => (
-              <Grid item xs={6} sm={3} key={c.label}>
+              <Grid size={{ xs: 6, sm: 3 }} key={c.label}>
                 <Card sx={{ borderTop: `4px solid ${c.color}` }}>
                   <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
                     <Typography variant="caption" color="text.secondary">{c.label}</Typography>
@@ -285,9 +301,9 @@ export default function SpotsReportContent() {
                   <strong>การอ่านกราฟ:</strong> เปรียบเทียบ 10 จุดจับปลาที่มีผลผลิตสูงสุด —
                   แท่งฟ้า (แกนซ้าย) = จำนวนตัวที่จับ, แท่งเขียว (แกนขวา) = จำนวนชนิดที่พบ
                   <br />
-                  <strong>การตีความ:</strong> จุดที่ทั้ง 2 ค่าสูง = แหล่งที่อุดมสมบูรณ์และหลากหลาย ควรอนุรักษ์
-                  จุดที่ <strong>จำนวนตัวสูงแต่ชนิดต่ำ</strong> = อาจมีปลาเฉพาะกลุ่มเด่นเพียงไม่กี่ชนิด
-                  จุดที่ <strong>ชนิดสูงแต่จำนวนต่ำ</strong> = หลากหลายแต่ประชากรเบาบาง อาจต้องเฝ้าระวัง
+                  <strong>การตีความ:</strong> จุดที่ทั้ง 2 ค่าสูงคือจุดที่มีจำนวนและชนิดในบันทึกสูงในช่วงที่เลือก
+                  จุดที่ <strong>จำนวนตัวสูงแต่ชนิดต่ำ</strong> อาจมีปลาเพียงไม่กี่ชนิดเป็นสัดส่วนหลัก
+                  จุดที่ <strong>ชนิดสูงแต่จำนวนต่ำ</strong> พบหลายชนิดแต่จำนวนต่อชนิดต่ำ ควรเทียบกับจำนวนเที่ยวและเครื่องมือจับก่อนสรุปเชิงนิเวศ
                 </Typography>
               </Box>
             </CardContent>
@@ -325,8 +341,8 @@ export default function SpotsReportContent() {
                   <br />
                   <strong>คลิกที่แถว</strong> เพื่อขยายดูรายชนิดปลาที่จับได้ในจุดนั้น พร้อมจำนวน น้ำหนัก และสัดส่วน
                   <br />
-                  <strong>ประโยชน์:</strong> ใช้ระบุพื้นที่สำคัญทางนิเวศ (hotspot) ที่ควรจัดการเพื่ออนุรักษ์
-                  หรือพัฒนาเป็นพื้นที่ตัวอย่างสำหรับการศึกษาวิจัย และจัดสรรการประมงให้ยั่งยืน
+                  <strong>ประโยชน์:</strong> ใช้คัดเลือกจุดที่ควรศึกษาต่อจากความถี่และความหลากหลายในบันทึก
+                  โดยต้องพิจารณาความพยายามจับ ฤดูกาล และความครบถ้วนของข้อมูลร่วมด้วย
                 </Typography>
               </Box>
             </CardContent>

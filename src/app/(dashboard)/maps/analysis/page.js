@@ -6,10 +6,7 @@ import {
   Card,
   CardContent,
   Box,
-  Grid,
-  Chip,
   CircularProgress,
-  Paper,
   Alert,
   FormControl,
   InputLabel,
@@ -20,72 +17,37 @@ import {
   Water,
   Cloud,
   Warning,
-  Psychology,
-  LocationOn
+  Psychology
 } from '@mui/icons-material';
-import {
-  LineChart,
-  Line,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-  Cell
-} from 'recharts';
-import { APIProvider, Map, AdvancedMarker } from '@vis.gl/react-google-maps';
 import DashboardLayout from '@/components/Layout/DashboardLayout';
+import MonthlyGisMap from '@/components/maps/MonthlyGisMap';
+import { authFetch } from '@/lib/api-client';
 import AnimatedMekongCatchFlow from '@/components/maps/AnimatedMekongCatchFlow';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, orderBy, query, limit } from 'firebase/firestore';
-import { getCachedFishingRecordsDocs } from '@/lib/fishing-records-cache';
-import { aggregateSpeciesByFishingSpot, buildCatchMonthOptions } from '@/lib/maps-analysis';
 
-const CRITICAL_LEVEL = 16.0;
-const WARNING_LEVEL = 14.0;
-
-const CATEGORY_COLORS = {
-  'เครื่องมือประมง': '#1976d2',
-  'วิธีการจับปลา': '#2e7d32',
-  'แหล่งที่อยู่ปลา': '#0288d1',
-  'เวลาและฤดูกาล': '#ed6c02',
-  'การดูลักษณะธรรมชาติ': '#7b1fa2',
-  'การถนอมปลา': '#c62828',
-  'การใช้เหยื่อ': '#558b2f',
-  'อื่นๆ': '#757575'
-};
-
-function getLevelStatus(level) {
-  if (level >= CRITICAL_LEVEL) return { label: 'วิกฤติ', color: 'error' };
-  if (level >= WARNING_LEVEL) return { label: 'เฝ้าระวัง', color: 'warning' };
-  return { label: 'ปกติ', color: 'success' };
-}
+import {
+  orderMekongFlowSpots,
+} from '@/lib/maps-analysis';
 
 export default function SpatialAnalysisPage() {
   const [waterLevels, setWaterLevels] = useState([]);
   const [wisdomEntries, setWisdomEntries] = useState([]);
-  const [allFishingSpots, setAllFishingSpots] = useState([]);
-  const [fishingRecords, setFishingRecords] = useState([]);
   const [selectedCatchMonth, setSelectedCatchMonth] = useState('all');
-  const [mrcStation, setMrcStation] = useState(null);
+  const [gisData, setGisData] = useState(null);
+  const [gisError, setGisError] = useState('');
+  const [gisLoading, setGisLoading] = useState(true);
+  const [verifiedFilter, setVerifiedFilter] = useState('verified');
+  const [speciesFilter, setSpeciesFilter] = useState('all');
+  const [retry, setRetry] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [selectedMarker, setSelectedMarker] = useState(null);
 
   useEffect(() => {
     const loadAll = async () => {
       try {
-        // Fetch everything in parallel — fishingSpots and fishingRecords come
-        // directly from Firestore so the join is done in local variables with
-        // no state-timing issues.
-        const [wlSnap, wisdomSnap, spotsSnap, recordsSnap, mrcRes] = await Promise.all([
+        const [wlSnap, wisdomSnap] = await Promise.all([
           getDocs(query(collection(db, 'waterLevels'), orderBy('date', 'desc'), limit(30))),
-          getDocs(query(collection(db, 'fishingWisdom'), limit(100))),
-          getDocs(query(collection(db, 'fishingSpots'), orderBy('createdAt', 'desc'), limit(500))),
-          getCachedFishingRecordsDocs(),
-          fetch('/api/mekong-water-level')
+          getDocs(query(collection(db, 'fishingWisdom'), limit(100)))
         ]);
 
         // ── Water levels ──────────────────────────────────────────────────
@@ -97,29 +59,6 @@ export default function SpatialAnalysisPage() {
         const wisdomData = [];
         wisdomSnap.forEach(doc => wisdomData.push({ id: doc.id, ...doc.data() }));
         setWisdomEntries(wisdomData);
-
-        // ── Fishing spots (all) ──────────────────────────────────────────
-        const allSpots = [];
-        spotsSnap.forEach(doc => {
-          const d = doc.data();
-          allSpots.push({
-            id: doc.id,
-            spotName: d.spotName || '',
-            location: d.location || '',
-            latitude: d.latitude ?? null,
-            longitude: d.longitude ?? null,
-            status: d.status || 'active',
-          });
-        });
-
-        setAllFishingSpots(allSpots);
-        setFishingRecords(recordsSnap.map(recordDoc => ({ id: recordDoc.id, ...recordDoc.data() })));
-
-        // ── MRC station ──────────────────────────────────────────────────
-        if (mrcRes.ok) {
-          const mrcJson = await mrcRes.json();
-          setMrcStation(mrcJson);
-        }
       } catch (err) {
         console.error('Error loading analysis data:', err);
       } finally {
@@ -130,57 +69,40 @@ export default function SpatialAnalysisPage() {
     loadAll();
   }, []);
 
-  const catchMonthOptions = useMemo(
-    () => buildCatchMonthOptions(fishingRecords),
-    [fishingRecords]
-  );
-  const { spotsWithData: fishingSpots, speciesMap: spotSpeciesMap } = useMemo(
-    () => aggregateSpeciesByFishingSpot(allFishingSpots, fishingRecords, selectedCatchMonth),
-    [allFishingSpots, fishingRecords, selectedCatchMonth]
-  );
+  useEffect(() => {
+    const controller = new AbortController();
+    setGisLoading(true); setGisError('');
+    const params = new URLSearchParams({ month: selectedCatchMonth, verified: verifiedFilter, species: speciesFilter });
+    authFetch(`/api/maps/analysis?${params}`, { signal: controller.signal })
+      .then(async response => {
+        if (response.status === 401) throw new Error('ยืนยันการเข้าสู่ระบบไม่สำเร็จ กรุณาเข้าสู่ระบบใหม่แล้วลองอีกครั้ง');
+        if (response.status === 403) throw new Error('บัญชีนี้ไม่มีสิทธิ์ดูข้อมูล GIS ต้องใช้บัญชีผู้ดูแลระบบหรือนักวิจัย');
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.error || 'โหลดข้อมูล GIS ไม่สำเร็จ');
+        return body;
+      })
+      .then(body => { if (!controller.signal.aborted) setGisData(body); })
+      .catch(error => { if (!controller.signal.aborted) setGisError(error.message || 'โหลดข้อมูล GIS ไม่สำเร็จ'); })
+      .finally(() => { if (!controller.signal.aborted) setGisLoading(false); });
+    return () => controller.abort();
+  }, [selectedCatchMonth, verifiedFilter, speciesFilter, retry]);
+  const catchMonthOptions = (gisData?.months || []).map(key => ({ key, label: new Date(`${key}-01T12:00:00+07:00`).toLocaleDateString('th-TH', { month: 'long', year: 'numeric', timeZone: 'Asia/Bangkok' }) }));
+  const fishingSpots = useMemo(() => orderMekongFlowSpots((gisData?.fish.features || []).map(f => ({ id: f.id, spotName: f.properties.name, longitude: f.geometry?.coordinates[0], latitude: f.geometry?.coordinates[1] }))), [gisData]);
+  const spotSpeciesMap = Object.fromEntries((gisData?.fish.features || []).map(f => [f.id, f.properties.topFish]));
   const selectedCatchPeriodLabel = selectedCatchMonth === 'all'
     ? 'ทุกเดือน'
     : catchMonthOptions.find(option => option.key === selectedCatchMonth)?.label || selectedCatchMonth;
 
-  useEffect(() => {
-    setSelectedMarker(null);
-  }, [selectedCatchMonth]);
-
   // Derived summary values
   const latestWL = waterLevels[0];
-  const latestLevel = latestWL ? (Number(latestWL.currentLevel ?? latestWL.waterLevel) || null) : null;
-  const latestRainfall = Number(latestWL?.rainfall) || 0;
-  const levelStatus = latestLevel !== null ? getLevelStatus(latestLevel) : null;
+  const rawLevel = latestWL?.currentLevel ?? latestWL?.waterLevel;
+  const latestLevel = rawLevel == null || rawLevel === '' || !Number.isFinite(Number(rawLevel)) ? null : Number(rawLevel);
+  const latestRainfall = latestWL?.rainfall == null || latestWL.rainfall === '' ? null : Number(latestWL.rainfall);
   const alertCount = waterLevels.filter(r => {
-    const lv = Number(r.currentLevel ?? r.waterLevel) || 0;
-    return lv >= WARNING_LEVEL;
+    const raw = r.currentLevel ?? r.waterLevel;
+    const lv = raw == null || raw === '' ? NaN : Number(raw);
+    return Number.isFinite(lv);
   }).length;
-
-  // Chart data: sorted ascending for timeline
-  const chartData = [...waterLevels].reverse().map(r => {
-    const dateObj = new Date(r.date);
-    return {
-      date: `${dateObj.getDate()}/${dateObj.getMonth() + 1}`,
-      level: r.currentLevel ?? r.waterLevel ?? null,
-      rainfall: r.rainfall ?? 0
-    };
-  });
-
-  // Seasonal wisdom aggregation
-  const seasonMap = {};
-  wisdomEntries.forEach(w => {
-    const season = w.season?.trim() || 'ไม่ระบุ';
-    const cat = w.category || 'อื่นๆ';
-    if (!seasonMap[season]) seasonMap[season] = {};
-    seasonMap[season][cat] = (seasonMap[season][cat] || 0) + 1;
-  });
-  const wisdomChartData = Object.entries(seasonMap)
-    .map(([season, cats]) => ({ season, ...cats, total: Object.values(cats).reduce((a, b) => a + b, 0) }))
-    .sort((a, b) => b.total - a.total)
-    .slice(0, 8);
-  const wisdomCategories = [...new Set(wisdomEntries.map(w => w.category).filter(Boolean))];
-
-  const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
 
   if (loading) {
     return (
@@ -203,9 +125,20 @@ export default function SpatialAnalysisPage() {
         </Typography>
 
         {/* ── Section 1: Summary Cards ── */}
-        <Grid container spacing={2} mb={3}>
-          <Grid item xs={12} sm={6} md={3}>
-            <Card>
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: {
+              xs: 'minmax(0, 1fr)',
+              sm: 'repeat(2, minmax(0, 1fr))',
+              lg: 'repeat(4, minmax(0, 1fr))'
+            },
+            gap: 2,
+            mb: 3
+          }}
+        >
+          <Box sx={{ minWidth: 0 }}>
+            <Card sx={{ height: '100%' }}>
               <CardContent>
                 <Box display="flex" alignItems="center" gap={2}>
                   <Water sx={{ fontSize: 40, color: 'primary.main' }} />
@@ -214,47 +147,45 @@ export default function SpatialAnalysisPage() {
                       {latestLevel !== null ? `${latestLevel.toFixed(2)} ม.` : '—'}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">ระดับน้ำล่าสุด</Typography>
-                    {levelStatus && (
-                      <Chip label={levelStatus.label} color={levelStatus.color} size="small" sx={{ mt: 0.5 }} />
-                    )}
+
                   </Box>
                 </Box>
               </CardContent>
             </Card>
-          </Grid>
+          </Box>
 
-          <Grid item xs={12} sm={6} md={3}>
-            <Card>
+          <Box sx={{ minWidth: 0 }}>
+            <Card sx={{ height: '100%' }}>
               <CardContent>
                 <Box display="flex" alignItems="center" gap={2}>
                   <Cloud sx={{ fontSize: 40, color: 'info.main' }} />
                   <Box>
                     <Typography variant="h4" fontWeight="bold">
-                      {latestRainfall.toFixed(1)} มม.
+                      {Number.isFinite(latestRainfall) ? `${latestRainfall.toFixed(1)} มม.` : 'ไม่มีข้อมูล'}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">ปริมาณน้ำฝนล่าสุด</Typography>
                   </Box>
                 </Box>
               </CardContent>
             </Card>
-          </Grid>
+          </Box>
 
-          <Grid item xs={12} sm={6} md={3}>
-            <Card>
+          <Box sx={{ minWidth: 0 }}>
+            <Card sx={{ height: '100%' }}>
               <CardContent>
                 <Box display="flex" alignItems="center" gap={2}>
                   <Warning sx={{ fontSize: 40, color: alertCount > 0 ? 'warning.main' : 'success.main' }} />
                   <Box>
                     <Typography variant="h4" fontWeight="bold">{alertCount}</Typography>
-                    <Typography variant="body2" color="text.secondary">รายการเฝ้าระวัง (30 วัน)</Typography>
+                    <Typography variant="body2" color="text.secondary">รายการระดับน้ำที่โหลด (สูงสุด 30)</Typography>
                   </Box>
                 </Box>
               </CardContent>
             </Card>
-          </Grid>
+          </Box>
 
-          <Grid item xs={12} sm={6} md={3}>
-            <Card>
+          <Box sx={{ minWidth: 0 }}>
+            <Card sx={{ height: '100%' }}>
               <CardContent>
                 <Box display="flex" alignItems="center" gap={2}>
                   <Psychology sx={{ fontSize: 40, color: 'secondary.main' }} />
@@ -265,8 +196,8 @@ export default function SpatialAnalysisPage() {
                 </Box>
               </CardContent>
             </Card>
-          </Grid>
-        </Grid>
+          </Box>
+        </Box>
 
         {/* ── Section 1b: Animated catch flow by fishing spot ── */}
         <Card sx={{ mb: 3 }}>
@@ -277,6 +208,7 @@ export default function SpatialAnalysisPage() {
               alignItems={{ xs: 'stretch', sm: 'center' }}
               flexDirection={{ xs: 'column', sm: 'row' }}
               gap={1.5}
+              flexWrap="wrap"
               mb={2}
             >
               <Box>
@@ -284,9 +216,11 @@ export default function SpatialAnalysisPage() {
                   ปลาที่จับได้มากที่สุดต่อจุด ({fishingSpots.length} จุด)
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
-                  แสดง 3 ชนิดที่พบมากที่สุดบริเวณแต่ละจุดจับปลา
+                  เรียงจากขวาไปซ้าย: บ้านหาดเบี้ยถึงบ้านคกมาด · เลื่อนแนวนอนเพื่อดูทุกจุด
                 </Typography>
               </Box>
+              <FormControl size="small" sx={{ minWidth: 160 }}><InputLabel>สถานะข้อมูล</InputLabel><Select label="สถานะข้อมูล" value={verifiedFilter} onChange={e => setVerifiedFilter(e.target.value)}><MenuItem value="verified">ยืนยันแล้ว</MenuItem><MenuItem value="all">ทั้งหมด</MenuItem></Select></FormControl>
+              <FormControl size="small" sx={{ minWidth: 160, maxWidth: 250 }}><InputLabel>ชนิดปลา</InputLabel><Select label="ชนิดปลา" value={speciesFilter} onChange={e => setSpeciesFilter(e.target.value)}><MenuItem value="all">ทุกชนิด</MenuItem>{(gisData?.species || []).map(s => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}</Select></FormControl>
               <FormControl size="small" sx={{ minWidth: 220 }}>
                 <InputLabel>ช่วงเวลา</InputLabel>
                 <Select
@@ -301,220 +235,19 @@ export default function SpatialAnalysisPage() {
                 </Select>
               </FormControl>
             </Box>
-            <AnimatedMekongCatchFlow
+            {gisLoading ? <Typography>กำลังโหลดข้อมูลรายเดือน...</Typography> : gisError ? <Alert severity="error">{gisError}</Alert> : <AnimatedMekongCatchFlow
               spots={fishingSpots}
               speciesMap={spotSpeciesMap}
               periodLabel={selectedCatchPeriodLabel}
-            />
+            />}
           </CardContent>
         </Card>
 
-        {/* ── Section 2: Map ── */}
-        <Box mb={3}>
-          <Card>
-            <CardContent>
-              <Typography variant="h6" fontWeight={600} gutterBottom>
-                แผนที่สถานีและจุดจับปลา
-              </Typography>
-              {!apiKey || apiKey === 'YOUR_GOOGLE_MAPS_API_KEY_HERE' ? (
-                <Alert severity="warning">
-                  กรุณาตั้งค่า NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ในไฟล์ .env.local
-                </Alert>
-              ) : (
-                <Box sx={{ height: 420, borderRadius: 1, overflow: 'hidden' }}>
-                  <APIProvider apiKey={apiKey}>
-                    <Map
-                      style={{ width: '100%', height: '100%' }}
-                      defaultCenter={{ lat: 17.9, lng: 102.5 }}
-                      defaultZoom={7}
-                      gestureHandling="greedy"
-                      mapId="mekong-analysis-map"
-                    >
-                      {mrcStation && (
-                        <AdvancedMarker
-                          position={{ lat: 17.9031, lng: 101.6619 }}
-                          onClick={() => setSelectedMarker({ type: 'station', data: mrcStation })}
-                          title="สถานีเชียงคาน"
-                        >
-                          <Box
-                            sx={{
-                              width: 36, height: 36, borderRadius: '50%',
-                              bgcolor: 'primary.main', border: '3px solid white',
-                              boxShadow: 2, display: 'flex', alignItems: 'center',
-                              justifyContent: 'center', cursor: 'pointer'
-                            }}
-                          >
-                            <Water sx={{ color: 'white', fontSize: 18 }} />
-                          </Box>
-                        </AdvancedMarker>
-                      )}
-                      {fishingSpots.filter(s => s.latitude && s.longitude).map(spot => (
-                        <AdvancedMarker
-                          key={spot.id}
-                          position={{ lat: spot.latitude, lng: spot.longitude }}
-                          onClick={() => setSelectedMarker({ type: 'spot', data: spot })}
-                          title={spot.spotName}
-                        >
-                          <img
-                            src="/icons/fishing-spot-marker.svg"
-                            alt={spot.spotName}
-                            style={{ width: 32, height: 32, cursor: 'pointer' }}
-                          />
-                        </AdvancedMarker>
-                      ))}
-                    </Map>
-                  </APIProvider>
-                </Box>
-              )}
-              {selectedMarker && (
-                <Paper sx={{ mt: 1.5, p: 1.5, bgcolor: 'grey.50' }} elevation={0}>
-                  {selectedMarker.type === 'station' ? (
-                    <Box>
-                      <Typography variant="subtitle2" fontWeight={600}>สถานีเชียงคาน</Typography>
-                      <Typography variant="body2">
-                        ระดับน้ำ: {selectedMarker.data?.data?.currentLevel ?? '—'} ม.
-                      </Typography>
-                    </Box>
-                  ) : (() => {
-                    const spot = selectedMarker.data;
-                    const topFish = spotSpeciesMap[spot.id] || [];
-                    return (
-                      <Box>
-                        <Box display="flex" alignItems="center" gap={0.5} mb={0.5}>
-                          <LocationOn sx={{ fontSize: 16, color: 'success.main' }} />
-                          <Typography variant="subtitle2" fontWeight={600}>{spot.spotName}</Typography>
-                        </Box>
-                        {spot.location && (
-                          <Typography variant="caption" color="text.secondary" display="block" mb={0.5}>
-                            {spot.location}
-                          </Typography>
-                        )}
-                        {topFish.length > 0 ? (
-                          <Box>
-                            <Typography variant="caption" color="text.secondary">ปลาที่จับได้มากที่สุด:</Typography>
-                            <Box display="flex" flexWrap="wrap" gap={0.5} mt={0.5}>
-                              {topFish.map((f, i) => (
-                                <Chip
-                                  key={f.name}
-                                  label={i === 0 ? `1. ${f.name} (${f.count})` : `${f.name} (${f.count})`}
-                                  size="small"
-                                  color={i === 0 ? 'success' : 'default'}
-                                  variant={i === 0 ? 'filled' : 'outlined'}
-                                />
-                              ))}
-                            </Box>
-                          </Box>
-                        ) : (
-                          <Typography variant="caption" color="text.secondary">ยังไม่มีข้อมูลการจับปลา</Typography>
-                        )}
-                      </Box>
-                    );
-                  })()}
-                </Paper>
-              )}
-              <Box display="flex" gap={2} mt={1.5}>
-                <Box display="flex" alignItems="center" gap={0.5}>
-                  <Box sx={{ width: 14, height: 14, borderRadius: '50%', bgcolor: 'primary.main' }} />
-                  <Typography variant="caption">สถานีวัดน้ำ</Typography>
-                </Box>
-                <Box display="flex" alignItems="center" gap={0.5}>
-                  <Box sx={{ width: 14, height: 14, borderRadius: '50%', bgcolor: 'success.main' }} />
-                  <Typography variant="caption">จุดจับปลา ({fishingSpots.filter(s => s.latitude && s.longitude).length})</Typography>
-                </Box>
-              </Box>
-            </CardContent>
-          </Card>
-        </Box>
+        <Card sx={{ mb: 3 }}><CardContent>
+          <Typography variant="h6" gutterBottom>แผนที่ GIS น้ำ ฝน และการจับปลา — {selectedCatchPeriodLabel}</Typography>
+          <MonthlyGisMap data={gisData} loading={gisLoading} error={gisError} onRetry={() => setRetry(value => value + 1)} />
+        </CardContent></Card>
 
-        {/* ── Section 3: Rainfall vs Water Level Chart ── */}
-        <Box mb={3}>
-          <Card>
-            <CardContent>
-              <Typography variant="h6" fontWeight={600} gutterBottom>
-                ความสัมพันธ์ระดับน้ำและปริมาณน้ำฝน
-              </Typography>
-              {chartData.length === 0 ? (
-                <Alert severity="info">ไม่พบข้อมูล</Alert>
-              ) : (
-                <ResponsiveContainer width="100%" height={300}>
-                  <LineChart data={chartData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="date" tick={{ fontSize: 11 }} angle={-35} textAnchor="end" height={60} />
-                    <YAxis
-                      yAxisId="left"
-                      label={{ value: 'ระดับน้ำ (ม.)', angle: -90, position: 'insideLeft', style: { fontSize: 11 } }}
-                      domain={['auto', 'auto']}
-                      tick={{ fontSize: 11 }}
-                    />
-                    <YAxis
-                      yAxisId="right"
-                      orientation="right"
-                      label={{ value: 'น้ำฝน (มม.)', angle: 90, position: 'insideRight', style: { fontSize: 11 } }}
-                      domain={[0, 'auto']}
-                      tick={{ fontSize: 11 }}
-                    />
-                    <Tooltip />
-                    <Legend />
-                    <Line
-                      yAxisId="left"
-                      type="monotone"
-                      dataKey="level"
-                      stroke="#1976d2"
-                      strokeWidth={2}
-                      name="ระดับน้ำ (ม.)"
-                      dot={{ r: 3 }}
-                      activeDot={{ r: 5 }}
-                    />
-                    <Line
-                      yAxisId="right"
-                      type="monotone"
-                      dataKey="rainfall"
-                      stroke="#74c0fc"
-                      strokeWidth={2}
-                      strokeDasharray="4 2"
-                      name="น้ำฝน (มม.)"
-                      dot={{ r: 2 }}
-                      activeDot={{ r: 4 }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              )}
-            </CardContent>
-          </Card>
-        </Box>
-
-        {/* ── Section 4: Seasonal Wisdom Chart ── */}
-        <Box mb={3}>
-          <Card>
-            <CardContent>
-              <Typography variant="h6" fontWeight={600} gutterBottom>
-                ภูมิปัญญาตามฤดูกาล
-              </Typography>
-              {wisdomChartData.length === 0 ? (
-                <Alert severity="info">ไม่พบข้อมูลภูมิปัญญา</Alert>
-              ) : (
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={wisdomChartData} layout="vertical">
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis type="number" tick={{ fontSize: 11 }} allowDecimals={false} />
-                    <YAxis dataKey="season" type="category" width={90} tick={{ fontSize: 11 }} />
-                    <Tooltip />
-                    <Legend />
-                    {wisdomCategories.map(cat => (
-                      <Bar
-                        key={cat}
-                        dataKey={cat}
-                        stackId="a"
-                        fill={CATEGORY_COLORS[cat] || '#9e9e9e'}
-                        name={cat}
-                      />
-                    ))}
-                  </BarChart>
-                </ResponsiveContainer>
-              )}
-            </CardContent>
-          </Card>
-        </Box>
       </Box>
     </DashboardLayout>
   );

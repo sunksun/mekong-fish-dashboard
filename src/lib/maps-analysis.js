@@ -13,6 +13,37 @@ const THAI_MONTHS = [
 
 const normalizeSpotName = (value) => String(value || '').trim().toLocaleLowerCase('th');
 
+export const MEKONG_FLOW_SPOT_ORDER = [
+  'บ้านหาดเบี้ย',
+  'แก่งคุดคู้',
+  'หาดขวาง',
+  'แก่งวัดใหญ่',
+  'กลุ่มแพประมงพื้นบ้าน',
+  'ห้วยแม่แพง',
+  'คกคำ',
+  'ดอนไข่',
+  'ดอนเลย',
+  'ปากเลย',
+  'บ้านคกมาด',
+];
+
+export function orderMekongFlowSpots(spots) {
+  return (spots || [])
+    .map((spot, index) => ({ spot, index, name: normalizeSpotName(spot.spotName) }))
+    .sort((a, b) => {
+      const rank = (item) => {
+        const orderedIndex = MEKONG_FLOW_SPOT_ORDER.findIndex(
+          (orderedName) => item.name === orderedName || item.name.includes(orderedName)
+        );
+        const endIndex = MEKONG_FLOW_SPOT_ORDER.length - 1;
+        if (orderedIndex === endIndex) return Number.MAX_SAFE_INTEGER;
+        return orderedIndex === -1 ? endIndex + item.index / 1000 : orderedIndex;
+      };
+      return rank(a) - rank(b) || a.index - b.index;
+    })
+    .map(({ spot }) => spot);
+}
+
 export function getFishingRecordMonthKey(record) {
   const parts = bangkokYearMonthParts(getRecordDate(record));
   if (!parts) return null;

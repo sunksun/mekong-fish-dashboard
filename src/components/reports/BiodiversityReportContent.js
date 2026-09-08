@@ -12,11 +12,11 @@ import {
   Tooltip as ReTooltip, Legend, ResponsiveContainer
 } from 'recharts';
 import { Science, InfoOutlined } from '@mui/icons-material';
-import { useAuth } from '@/contexts/AuthContext';
 import { authFetch } from '@/lib/api-client';
+import { bangkokMonthKey, bangkokYear } from '@/lib/research-report-helpers';
 import { toThaiYear, thaiFormatYearMonth } from '@/lib/date-format';
 
-const CURRENT_YEAR = new Date().getFullYear();
+const CURRENT_YEAR = Number(bangkokYear(new Date()));
 const YEAR_OPTIONS = Array.from({ length: 5 }, (_, i) => CURRENT_YEAR - i);
 
 const metricInfo = {
@@ -57,12 +57,12 @@ function StatCard({ label, value, unit, color, desc }) {
 }
 
 export default function BiodiversityReportContent() {
-  const { userProfile } = useAuth();
   const [mode, setMode] = useState('monthly');
   const [year, setYear] = useState(String(CURRENT_YEAR));
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [quality, setQuality] = useState(null);
 
   useEffect(() => {
     setLoading(true);
@@ -74,11 +74,13 @@ export default function BiodiversityReportContent() {
           // แปลง period เป็นรูปแบบไทย เช่น "2026-06" → "มิ.ย. 2569", "2026" → "2569"
           const transformed = res.data.map(row => ({
             ...row,
+            rawPeriod: row.period,
             period: row.period.includes('-')
               ? thaiFormatYearMonth(row.period)
               : String(toThaiYear(row.period)),
           }));
           setData(transformed);
+          setQuality(res.quality || null);
         } else setError(res.error);
       })
       .catch(e => setError(e.message))
@@ -88,9 +90,10 @@ export default function BiodiversityReportContent() {
   // Latest period summary
   const latest = data[data.length - 1];
   const prev = data[data.length - 2];
+  const latestIsPartial = mode === 'monthly' && latest?.rawPeriod === bangkokMonthKey(new Date());
 
   const delta = (key) => {
-    if (!latest || !prev) return null;
+    if (!latest || !prev || latestIsPartial) return null;
     const d = latest[key] - prev[key];
     return d > 0 ? `+${d.toFixed(3)}` : d.toFixed(3);
   };
@@ -142,6 +145,16 @@ export default function BiodiversityReportContent() {
       </Box>
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      {mode === 'monthly' && quality?.coverage?.currentMonthPartial && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          เดือนปัจจุบันยังเก็บข้อมูลไม่ครบ จึงไม่ควรเปรียบเทียบค่าล่าสุดกับเดือนเต็มโดยตรง · พบข้อมูล {quality.coverage.observedMonths}/{quality.coverage.expectedMonths} เดือนในช่วงที่มีข้อมูล
+        </Alert>
+      )}
+      {quality && (quality.unverified > 0 || quality.invalidDate > 0 || quality.unmatchedSpecies > 0 || quality.fractionalCounts > 0) && (
+        <Alert severity="info" sx={{ mb: 2 }}>
+          ใช้เฉพาะรายการยืนยันแล้ว · ไม่รวมยังไม่ยืนยัน {quality.unverified} รายการ · วันที่ไม่สมบูรณ์ {quality.invalidDate} รายการ · รายการปลาที่จับคู่ catalog ไม่ได้ {quality.unmatchedSpecies} · จำนวนปลาเป็นทศนิยม {quality.fractionalCounts} รายการ
+        </Alert>
+      )}
 
       {loading ? (
         <Box display="flex" justifyContent="center" py={8}>
@@ -154,7 +167,7 @@ export default function BiodiversityReportContent() {
           {/* Summary Cards */}
           <Grid container spacing={2} mb={3}>
             {Object.entries(metricInfo).map(([key, info]) => (
-              <Grid item xs={12} sm={4} key={key}>
+              <Grid size={{ xs: 12, sm: 4 }} key={key}>
                 <StatCard
                   label={info.label}
                   value={latest?.[key]}
@@ -204,11 +217,11 @@ export default function BiodiversityReportContent() {
               <Box sx={{ mt: 2, p: 2, bgcolor: '#f5f7fa', borderRadius: 1, borderLeft: `4px solid ${metricInfo.H.color}` }}>
                 <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.8 }}>
                   <strong>การอ่านกราฟ:</strong> เส้นกราฟแสดงการเปลี่ยนแปลงของดัชนีความหลากหลาย 2 ตัวตามช่วงเวลา
-                  เพื่อประเมินสุขภาพของระบบนิเวศปลาในแม่น้ำโขง
+                  ค่าที่เปลี่ยนไปสะท้อนองค์ประกอบของปลาที่บันทึกว่าจับได้ในแต่ละช่วง
                   <br />
                   <Box component="span" sx={{ color: metricInfo.H.color, fontWeight: 'bold' }}>● H&apos; (Shannon-Wiener):</Box>{' '}
                   คำนึงทั้งจำนวนชนิดและความสม่ำเสมอของการกระจาย — ค่ายิ่งสูง = ความหลากหลายสูง
-                  ทั่วไประบบนิเวศที่สมบูรณ์มักอยู่ในช่วง 1.5–3.5 (ค่าล่าสุด: <strong>{latest?.H ?? '-'}</strong>)
+                  ค่า H&apos; ต้องตีความเทียบกับพื้นที่ วิธีเก็บ และความพยายามจับเดียวกัน (ค่าล่าสุด: <strong>{latest?.H ?? '-'}</strong>)
                   <br />
                   <Box component="span" sx={{ color: metricInfo.D.color, fontWeight: 'bold' }}>● 1-D (Simpson):</Box>{' '}
                   ความน่าจะเป็นที่ปลา 2 ตัวสุ่มมาจะเป็นคนละชนิด (0–1) — ใกล้ 1 = หลากหลายมาก ใกล้ 0 = ถูกครอบงำโดยชนิดเดียว
@@ -234,7 +247,7 @@ export default function BiodiversityReportContent() {
           <Card sx={{ mb: 3 }}>
             <CardContent>
               <Typography variant="subtitle1" fontWeight="bold" mb={2}>
-                ความอุดมสมบูรณ์ของชนิดพันธุ์ (S) และจำนวนตัวที่จับได้
+                จำนวนชนิดที่พบ (S) และจำนวนตัวที่จับได้
               </Typography>
               <ResponsiveContainer width="100%" height={280}>
                 <BarChart data={data} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
@@ -264,8 +277,8 @@ export default function BiodiversityReportContent() {
                   (ค่าล่าสุด: <strong>{(latest?.totalIndividuals ?? 0).toLocaleString()} ตัว</strong>)
                   <br />
                   <strong>การตีความ:</strong>{' '}
-                  หาก <strong>จำนวนตัวสูง แต่ S ต่ำ</strong> = ระบบนิเวศถูกครอบงำโดยปลาไม่กี่ชนิด (เสี่ยงต่อความหลากหลายลดลง)
-                  หาก <strong>S สูง แต่จำนวนตัวต่ำ</strong> = ระบบนิเวศหลากหลายแต่ประชากรเบาบาง
+                  หาก <strong>จำนวนตัวสูง แต่ S ต่ำ</strong> แปลว่าในบันทึกช่วงนั้นมีปลาไม่กี่ชนิดเป็นสัดส่วนหลัก
+                  หาก <strong>S สูง แต่จำนวนตัวต่ำ</strong> แปลว่าพบหลายชนิดแต่จำนวนที่บันทึกต่อชนิดต่ำ จึงควรตรวจร่วมกับจำนวนเที่ยวและเครื่องมือจับ
                   หากทั้ง 2 ค่าสูงสม่ำเสมอ = ระบบนิเวศสมบูรณ์
                 </Typography>
               </Box>

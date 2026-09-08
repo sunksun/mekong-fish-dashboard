@@ -12,10 +12,11 @@ import {
 } from 'recharts';
 import { TrendingUp } from '@mui/icons-material';
 import { authFetch } from '@/lib/api-client';
-import { getRecordDate, getFishCount, getFishName, isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
+import { getFishCount, getFishName, isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
 import { toThaiYear } from '@/lib/date-format';
+import { bangkokMonthKey, bangkokYear } from '@/lib/research-report-helpers';
 
-const CURRENT_YEAR = new Date().getFullYear();
+const CURRENT_YEAR = Number(bangkokYear(new Date()));
 const YEAR_OPTIONS = Array.from({ length: 5 }, (_, i) => CURRENT_YEAR - i);
 
 const MONTH_LABELS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
@@ -28,6 +29,7 @@ export default function TrendsReportContent() {
   const [rawData, setRawData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [quality, setQuality] = useState(null);
 
   useEffect(() => {
     setLoading(true);
@@ -46,11 +48,10 @@ export default function TrendsReportContent() {
         const speciesMonthly = {}; // species -> { month -> count } for seasonal
 
         (res.data || []).forEach(d => {
-          const ts = getRecordDate(d);
-          if (!ts) return;
-          const y = ts.getFullYear();
-          const mo = ts.getMonth(); // 0-based
-          const monthKey = `${y}-${String(mo + 1).padStart(2, '0')}`;
+          const monthKey = d.month;
+          if (!monthKey) return;
+          const y = Number(monthKey.slice(0, 4));
+          const mo = Number(monthKey.slice(5, 7)) - 1;
           const yearKey = String(y);
 
           if (!byMonth[monthKey]) byMonth[monthKey] = {};
@@ -68,6 +69,7 @@ export default function TrendsReportContent() {
         });
 
         setRawData({ byMonth, byYear, speciesMonthly });
+        setQuality(res.quality || null);
       })
       .catch(e => setError(e.message))
       .finally(() => setLoading(false));
@@ -110,11 +112,11 @@ export default function TrendsReportContent() {
     return MONTH_LABELS.map((label, i) => {
       const mo = String(i + 1).padStart(2, '0');
       const key = `${year}-${mo}`;
-      const speciesMap = rawData.byMonth[key] || {};
-      const total = Object.values(speciesMap).reduce((a, b) => a + b, 0);
+      const speciesMap = rawData.byMonth[key];
+      const total = speciesMap ? Object.values(speciesMap).reduce((a, b) => a + b, 0) : null;
       const row = { month: label, total };
       topSpecies.forEach(sp => {
-        row[sp] = speciesMap[sp] || 0;
+        row[sp] = speciesMap ? (speciesMap[sp] || 0) : null;
       });
       return row;
     });
@@ -124,15 +126,12 @@ export default function TrendsReportContent() {
   const seasonalPattern = useMemo(() => {
     if (!rawData) return [];
     return MONTH_LABELS.map((label, i) => {
-      const totalPerMonth = Object.keys(rawData.byYear).length || 1;
-      let sum = 0;
-      Object.keys(rawData.byYear).forEach(yr => {
-        const mo = String(i + 1).padStart(2, '0');
-        const key = `${yr}-${mo}`;
-        const speciesMap = rawData.byMonth[key] || {};
-        sum += Object.values(speciesMap).reduce((a, b) => a + b, 0);
-      });
-      return { month: label, avgCatch: Math.round(sum / totalPerMonth) };
+      const suffix = `-${String(i + 1).padStart(2, '0')}`;
+      const currentMonth = bangkokMonthKey(new Date());
+      const observed = Object.entries(rawData.byMonth)
+        .filter(([key]) => key.endsWith(suffix) && key !== currentMonth)
+        .map(([, speciesMap]) => Object.values(speciesMap).reduce((a, b) => a + b, 0));
+      return { month: label, avgCatch: observed.length ? Math.round(observed.reduce((a, b) => a + b, 0) / observed.length) : null, n: observed.length };
     });
   }, [rawData]);
 
@@ -142,7 +141,7 @@ export default function TrendsReportContent() {
       <Box display="flex" alignItems="center" gap={2} mb={3}>
         <TrendingUp sx={{ fontSize: 36, color: 'primary.main' }} />
         <Box>
-          <Typography variant="h5" fontWeight="bold">แนวโน้มประชากรปลา</Typography>
+          <Typography variant="h5" fontWeight="bold">แนวโน้มข้อมูลการจับปลา</Typography>
           <Typography variant="body2" color="text.secondary">
             การเปลี่ยนแปลงองค์ประกอบชนิดพันธุ์และรูปแบบฤดูกาล
           </Typography>
@@ -168,6 +167,10 @@ export default function TrendsReportContent() {
       </Box>
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      <Alert severity="info" sx={{ mb: 2 }}>
+        กราฟแสดงจำนวนที่บันทึกว่าจับได้ ไม่ใช่ขนาดประชากรปลา และยังไม่ได้ปรับด้วยความพยายามจับ (CPUE)
+        {quality?.coverage?.currentMonthPartial ? ' เดือนปัจจุบันเป็นข้อมูลบางส่วนและถูกตัดออกจากค่าเฉลี่ยฤดูกาล' : ''}
+      </Alert>
 
       {loading ? (
         <Box display="flex" justifyContent="center" py={8}><CircularProgress /></Box>
@@ -205,7 +208,7 @@ export default function TrendsReportContent() {
                       ในการจับแต่ละปี — ความสูงรวมของแท่ง = จำนวนตัวที่จับทั้งหมด, สีแต่ละชั้น = ชนิดที่แตกต่างกัน
                       <br />
                       <strong>การตีความ:</strong> หากชั้นสีใดสีหนึ่งหนาขึ้นเรื่อยๆ = ชนิดนั้นถูกจับมากขึ้น
-                      หากบางชั้นหายไป = ชนิดนั้นจับได้ลดลงหรือสูญหายจากระบบนิเวศ —
+                      หากบางชั้นหายไป = ไม่มีการบันทึกชนิดนั้นในช่วงดังกล่าว —
                       เป็นข้อมูลสำคัญในการตามดูการเปลี่ยนแปลงองค์ประกอบของชนิดพันธุ์
                     </Typography>
                   </Box>
@@ -238,9 +241,8 @@ export default function TrendsReportContent() {
                       <strong>การอ่านกราฟ:</strong> เส้นแต่ละสีแสดงแนวโน้มของปลาแต่ละชนิดตามปี
                       ทำให้เห็นได้ว่าชนิดใดเพิ่มขึ้น/ลดลง/คงที่ตามเวลา
                       <br />
-                      <strong>การตีความ:</strong> เส้นที่ลดลงต่อเนื่องอาจบ่งบอกถึงปัญหา (เช่น overfishing,
-                      การเปลี่ยนแปลงระบบนิเวศ) ส่วนเส้นที่เพิ่มขึ้นอาจมาจากการอนุรักษ์หรือสภาพแวดล้อมที่เหมาะ
-                      — เมื่อเปรียบเทียบเส้นต่างๆ จะเห็นการเปลี่ยนแปลงความสมดุลของชุมชนสัตว์น้ำ
+                      <strong>การตีความ:</strong> เส้นที่เพิ่มหรือลดสะท้อนทั้งการจับ การบันทึก จำนวนเที่ยว เครื่องมือ และสภาพแวดล้อม
+                      จึงควรใช้ตั้งสมมติฐานและตรวจร่วมกับ CPUE ก่อนสรุปการเปลี่ยนแปลงของประชากร
                     </Typography>
                   </Box>
                 </CardContent>
@@ -313,7 +315,7 @@ export default function TrendsReportContent() {
                       <strong>การอ่านกราฟ:</strong> แต่ละแท่งคือ 1 เดือน — สูงเท่ากับจำนวนรวม สีแต่ละชั้น = ชนิดที่ต่างกัน
                       <br />
                       <strong>การตีความ:</strong> เดือนที่แท่งสูง = ฤดูจับปลาดี (มักตรงกับฤดูน้ำหลาก พ.ค.–ต.ค.)
-                      เดือนที่แท่งเตี้ย = ช่วงน้ำน้อย/ปลาเข้าออกจำกัด — ใช้วางแผนการประมงและการจัดการประมงประจำปี
+                      เดือนที่ไม่มีแท่งคือไม่มีข้อมูลบันทึก ส่วนแท่งเตี้ยหมายถึงจำนวนที่บันทึกต่ำและยังบอกสาเหตุไม่ได้
                     </Typography>
                   </Box>
                 </CardContent>
@@ -340,7 +342,8 @@ export default function TrendsReportContent() {
                       <strong>การอ่านกราฟ:</strong> Area chart นี้คำนวณจาก<strong>ค่าเฉลี่ยทุกปี</strong>
                       ที่มีในฐานข้อมูล — แสดงรูปแบบฤดูกาลโดยรวมของการจับปลา
                       <br />
-                      <strong>การตีความ:</strong> ช่วงที่พื้นที่ใต้เส้นกว้าง = ฤดูกาลที่ปลาชุกชุมและจับได้สม่ำเสมอ
+                      <strong>การตีความ:</strong> ช่วงที่พื้นที่ใต้เส้นสูงคือเดือนที่ค่าเฉลี่ยจากบันทึกการจับสูง
+                      แต่ยังไม่เท่ากับความชุกชุมของประชากรปลา เพราะจำนวนเที่ยวและเครื่องมือจับอาจต่างกัน
                       ช่วงที่แคบ = ฤดูที่ปลาน้อย — ช่วยให้ชาวประมงและผู้กำหนดนโยบายเห็นภาพ
                       ฤดูชีวภาพของแม่น้ำโขงตอนบนได้ชัดเจน
                     </Typography>

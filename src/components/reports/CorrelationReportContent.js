@@ -12,15 +12,16 @@ import {
 } from 'recharts';
 import { Waves, InfoOutlined } from '@mui/icons-material';
 import { authFetch } from '@/lib/api-client';
-import { getRecordDate, getFishName, getFishCount, isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
+import { getFishName, getFishCount, isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
+import { bangkokYear } from '@/lib/research-report-helpers';
 import { toThaiYear } from '@/lib/date-format';
 
-const CURRENT_YEAR = new Date().getFullYear();
+const CURRENT_YEAR = Number(bangkokYear(new Date()));
 const YEAR_OPTIONS = Array.from({ length: 5 }, (_, i) => CURRENT_YEAR - i);
 
 function pearsonR(xs, ys) {
   const n = xs.length;
-  if (n < 2) return null;
+  if (n < 3) return null;
   const mx = xs.reduce((a, b) => a + b, 0) / n;
   const my = ys.reduce((a, b) => a + b, 0) / n;
   const num = xs.reduce((s, x, i) => s + (x - mx) * (ys[i] - my), 0);
@@ -28,7 +29,7 @@ function pearsonR(xs, ys) {
     xs.reduce((s, x) => s + (x - mx) ** 2, 0) *
     ys.reduce((s, y) => s + (y - my) ** 2, 0)
   );
-  return den === 0 ? 0 : Math.round((num / den) * 1000) / 1000;
+  return den === 0 ? null : Math.round((num / den) * 1000) / 1000;
 }
 
 function rInterpretation(r) {
@@ -47,6 +48,7 @@ export default function CorrelationReportContent() {
   const [waterData, setWaterData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [quality, setQuality] = useState(null);
 
   useEffect(() => {
     setLoading(true);
@@ -57,16 +59,16 @@ export default function CorrelationReportContent() {
       // แทน query fishingRecords ตรงด้วย client SDK — endpoint ส่งเฉพาะ
       // { date, fishList:[{name,count,weight}] } ไม่มี PII หลุดลง browser
       authFetch(`/api/fishing-records/summary?year=${encodeURIComponent(year)}`).then(r => r.json()),
-      fetch(`/api/water-levels?year=${year}`).then(r => r.json()),
+      authFetch('/api/reports/water-level-analysis').then(r => r.json()),
     ])
       .then(([fishRes, waterRes]) => {
         if (!fishRes.success) throw new Error(fishRes.error || 'โหลดข้อมูลการจับปลาไม่สำเร็จ');
+        if (!waterRes.success) throw new Error(waterRes.error || 'โหลดข้อมูลระดับน้ำไม่สำเร็จ');
         // Aggregate fishing by month (server already filtered to ?year=)
         const monthMap = {};
         (fishRes.data || []).forEach(d => {
-          const ts = getRecordDate(d);
-          if (!ts) return;
-          const key = `${ts.getFullYear()}-${String(ts.getMonth() + 1).padStart(2, '0')}`;
+          const key = d.month;
+          if (!key) return;
           if (!monthMap[key]) monthMap[key] = { totalCount: 0, totalWeight: 0, records: 0 };
           (d.fishList || []).forEach(f => {
             if (isExcludedOrPlaceholder(getFishName(f))) return; // ตัดกุ้งและปลาไม่ทราบชื่อ/placeholder ออกจากรายงาน
@@ -76,17 +78,19 @@ export default function CorrelationReportContent() {
           monthMap[key].records += 1;
         });
         setFishingData(monthMap);
+        setQuality(fishRes.quality || null);
 
         // Average water level by month
         if (waterRes.success) {
           const wMap = {};
-          waterRes.data.forEach(r => {
+          (waterRes.dailySeries || []).filter(r => r.date?.startsWith(`${year}-`)).forEach(r => {
             if (!r.date) return;
             // Server already filters to the requested year (?year=)
             const [y, m] = r.date.split('-');
             const key = `${y}-${m}`;
             if (!wMap[key]) wMap[key] = { sum: 0, count: 0 };
-            wMap[key].sum += parseFloat(r.waterLevel) || 0;
+            if (r.level == null || !Number.isFinite(Number(r.level))) return;
+            wMap[key].sum += Number(r.level);
             wMap[key].count += 1;
           });
           setWaterData(wMap);
@@ -104,21 +108,22 @@ export default function CorrelationReportContent() {
       const water = waterData[key] || {};
       const avgRaw = water.count > 0 ? water.sum / water.count : null;
       const avgWater = avgRaw !== null && Number.isFinite(avgRaw) ? Math.round(avgRaw * 10) / 10 : null;
+      const hasFishingRecords = (fish.records || 0) > 0;
       return {
         period: `${m}/${String(toThaiYear(year)).slice(2)}`,
         waterLevel: avgWater,
-        fishCount: fish.totalCount || 0,
-        fishWeight: Math.round((fish.totalWeight || 0) * 10) / 10,
+        fishCount: hasFishingRecords ? (fish.totalCount || 0) : null,
+        fishWeight: hasFishingRecords ? Math.round((fish.totalWeight || 0) * 10) / 10 : null,
         records: fish.records || 0,
       };
     });
     return months;
   }, [fishingData, waterData, year]);
 
-  const scatterPoints = combined.filter(d => d.waterLevel !== null && d.fishCount > 0);
+  const scatterPoints = combined.filter(d => d.waterLevel !== null && d.records > 0);
 
   const r = useMemo(() => {
-    if (scatterPoints.length < 2) return null;
+    if (scatterPoints.length < 3) return null;
     return pearsonR(
       scatterPoints.map(d => d.waterLevel),
       scatterPoints.map(d => d.fishCount)
@@ -133,7 +138,7 @@ export default function CorrelationReportContent() {
         <Box>
           <Typography variant="h5" fontWeight="bold">ความสัมพันธ์สิ่งแวดล้อม</Typography>
           <Typography variant="body2" color="text.secondary">
-            ระดับน้ำแม่น้ำโขง vs จำนวนปลาที่จับได้รายเดือน
+            ระดับน้ำแม่น้ำโขง vs จำนวนปลาที่บันทึกว่าจับได้รายเดือน
           </Typography>
         </Box>
       </Box>
@@ -159,6 +164,12 @@ export default function CorrelationReportContent() {
       </Box>
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      {Number(year) === CURRENT_YEAR && quality?.coverage?.currentMonthPartial && (
+        <Alert severity="warning" sx={{ mb: 2 }}>เดือนปัจจุบันยังเก็บข้อมูลไม่ครบ และไม่ควรเปรียบเทียบกับเดือนเต็มโดยตรง</Alert>
+      )}
+      <Alert severity="info" sx={{ mb: 2 }}>
+        วิเคราะห์เฉพาะเดือนที่มีทั้งระดับน้ำและบันทึกการจับปลา (n = {scatterPoints.length}) ผลเป็นความสัมพันธ์เชิงสำรวจและไม่แสดงเหตุ–ผล เพราะยังไม่ได้ปรับด้วยความพยายามจับ (CPUE)
+      </Alert>
 
       {loading ? (
         <Box display="flex" justifyContent="center" py={8}><CircularProgress /></Box>
@@ -170,7 +181,7 @@ export default function CorrelationReportContent() {
               <Typography variant="subtitle1" fontWeight="bold" mb={2}>
                 แนวโน้มระดับน้ำ (ม.) และจำนวนปลาที่จับได้ (ตัว) รายเดือน {toThaiYear(year)}
               </Typography>
-              {combined.every(d => d.fishCount === 0) ? (
+              {combined.every(d => d.records === 0) ? (
                 <Alert severity="info">ไม่พบข้อมูลการจับปลาในปี {toThaiYear(year)}</Alert>
               ) : (
                 <ResponsiveContainer width="100%" height={320}>
@@ -193,17 +204,16 @@ export default function CorrelationReportContent() {
                   <strong>การอ่านกราฟ:</strong> กราฟแสดงความสัมพันธ์ระหว่างระดับน้ำแม่น้ำโขง (เส้นน้ำเงิน, แกนซ้าย)
                   กับจำนวนปลาที่จับได้ (แท่งฟ้า, แกนขวา) ในแต่ละเดือน
                   <br />
-                  <strong>การตีความ:</strong> หากเส้นน้ำเงินสูง = น้ำมาก (ฤดูน้ำหลาก) มักพบว่าจำนวนปลาที่จับได้
-                  เปลี่ยนแปลงตาม — เป็นข้อมูลพื้นฐานสำคัญในการเข้าใจวงจรชีวภาพและฤดูจับปลา
+                  <strong>การตีความ:</strong> ใช้ดูว่าระดับน้ำและจำนวนที่บันทึกว่าจับได้เปลี่ยนไปในช่วงเวลาเดียวกันหรือไม่
                   {r !== null && (
                     <>
                       <br />
                       <strong>สรุป:</strong> {rInterpretation(r)} —{' '}
                       {Math.abs(r) >= 0.6
-                        ? 'ระดับน้ำเป็นปัจจัยสำคัญที่อธิบายการเปลี่ยนแปลงของจำนวนปลา'
+                        ? 'พบรูปแบบร่วมกันค่อนข้างชัด แต่ยังสรุปไม่ได้ว่าระดับน้ำเป็นสาเหตุ'
                         : Math.abs(r) >= 0.4
-                        ? 'มีอิทธิพลพอสมควร แต่ยังมีปัจจัยอื่นร่วม'
-                        : 'อาจมีปัจจัยอื่น (ฤดูกาล วิธีจับ ฯลฯ) มีอิทธิพลมากกว่า'}
+                        ? 'พบความสัมพันธ์ระดับปานกลาง แต่ยังบอกเหตุและผลไม่ได้'
+                        : 'ยังไม่พบความสัมพันธ์เชิงเส้นชัดเจนจากชุดข้อมูลนี้'}
                     </>
                   )}
                 </Typography>
@@ -217,8 +227,8 @@ export default function CorrelationReportContent() {
               <Typography variant="subtitle1" fontWeight="bold" mb={2}>
                 Scatter Plot — ระดับน้ำ vs จำนวนปลา
               </Typography>
-              {scatterPoints.length < 2 ? (
-                <Alert severity="info">ข้อมูลไม่เพียงพอสำหรับ scatter plot (ต้องการอย่างน้อย 2 เดือนที่มีทั้งระดับน้ำและการจับปลา)</Alert>
+              {scatterPoints.length < 3 ? (
+                <Alert severity="info">ข้อมูลไม่เพียงพอสำหรับคำนวณความสัมพันธ์ (ต้องการอย่างน้อย 3 เดือนที่มีทั้งระดับน้ำและการจับปลา)</Alert>
               ) : (
                 <ResponsiveContainer width="100%" height={300}>
                   <ScatterChart margin={{ top: 10, right: 20, bottom: 20, left: 0 }}>

@@ -5,16 +5,16 @@
  */
 
 import { NextResponse } from 'next/server';
-import { db } from '@/lib/firebase';
-import { collection, getDocs, query, orderBy } from 'firebase/firestore';
+import { adminDb } from '@/lib/firebase-admin';
 import {
   computeWQI, classifyWQI, checkStandard, MRC_STANDARDS,
   mean, pearson, detectAnomalies, monthlySummary, groupByMonth,
 } from '@/lib/water-quality-helpers';
-import { getRecordDate, getFishCount, getFishName, isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
+import { getRecordDate, getFishName, isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { withCors, corsPreflightResponse } from '@/lib/cors';
 import { requireAuth } from '@/lib/api-auth';
+import { bangkokDayKey, bangkokMonthKey, buildSpeciesResolver, numberOrNull } from '@/lib/research-report-helpers';
 
 export const revalidate = 300;
 export async function OPTIONS() { return corsPreflightResponse(); }
@@ -28,10 +28,6 @@ function toDate(v) {
   return isNaN(d.getTime()) ? null : d;
 }
 
-function toMonthKey(d) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-}
-
 export async function GET(request) {
   const rl = rateLimit(request, { ...RATE_LIMITS.PUBLIC, key: 'water-quality-analysis' });
   if (rl.limited) return tooManyRequests(rl);
@@ -39,31 +35,35 @@ export async function GET(request) {
   if (auth instanceof NextResponse) return auth;
 
   try {
-    // 1) ดึง waterQuality + fishingRecords parallel
-    const [wqSnap, fishSnap] = await Promise.all([
-      getDocs(collection(db, 'waterQuality')),
-      getDocs(collection(db, 'fishingRecords')),
+    if (!adminDb) throw new Error('Server not configured for data access');
+    const [wqSnap, fishSnap, speciesSnap] = await Promise.all([
+      adminDb.collection('waterQuality').get(),
+      adminDb.collection('fishingRecords').get(),
+      adminDb.collection('fish_species').get(),
     ]);
+    const resolveSpecies = buildSpeciesResolver(speciesSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
 
     // 2) Parse waterQuality
     const records = [];
+    let invalidWaterQualityRows = 0, emptyMeasurementRows = 0;
     wqSnap.forEach(doc => {
       const d = doc.data();
       const dt = toDate(d.measuredDate);
-      if (!dt) return;
-      if (!KNOWN_WATERBODIES.includes(d.waterbody)) return;
-      records.push({
+      if (!dt || !KNOWN_WATERBODIES.includes(d.waterbody)) { invalidWaterQualityRows++; return; }
+      const parsed = {
         id: doc.id,
         waterbody: d.waterbody,
         stationName: d.stationName || '',
         measuredDate: dt,
-        temperature: d.temperature ?? null,
-        pH: d.pH ?? null,
-        tss: d.tss ?? null,
-        ec: d.ec ?? null,
-        dissolvedOxygen: d.dissolvedOxygen ?? null,
-        arsenic: d.arsenic ?? null,
-      });
+        temperature: numberOrNull(d.temperature),
+        pH: numberOrNull(d.pH),
+        tss: numberOrNull(d.tss),
+        ec: numberOrNull(d.ec),
+        dissolvedOxygen: numberOrNull(d.dissolvedOxygen),
+        arsenic: numberOrNull(d.arsenic),
+      };
+      if (['temperature', 'pH', 'tss', 'ec', 'dissolvedOxygen', 'arsenic'].every(p => parsed[p] === null)) emptyMeasurementRows++;
+      records.push(parsed);
     });
     records.sort((a, b) => a.measuredDate - b.measuredDate);
 
@@ -99,10 +99,10 @@ export async function GET(request) {
         const detected = detectAnomalies(values, 2.5);
         anomalies[wb][p] = detected
           .map((info, i) => info.isAnomaly ? {
-            date: toMonthKey(wbRecs[i].measuredDate),
+            date: bangkokMonthKey(wbRecs[i].measuredDate),
             value: info.value,
             zscore: info.zscore,
-            fullDate: wbRecs[i].measuredDate.toISOString().split('T')[0],
+            fullDate: bangkokDayKey(wbRecs[i].measuredDate),
           } : null)
           .filter(Boolean);
       }
@@ -128,47 +128,61 @@ export async function GET(request) {
 
     // 7) Fishing aggregation (monthly)
     const fishingByMonth = {}; // ym -> { totalCount, speciesSet, records }
+    let unverifiedRecords = 0, invalidFishingDates = 0, unmatchedSpecies = 0, invalidFishCounts = 0, fractionalFishCounts = 0;
     fishSnap.forEach(doc => {
       const d = doc.data();
+      if (d.verified !== true) { unverifiedRecords++; return; }
       const dt = getRecordDate(d);
-      if (!dt) return;
-      const key = toMonthKey(dt);
+      if (!dt) { invalidFishingDates++; return; }
+      const key = bangkokMonthKey(dt);
       if (!fishingByMonth[key]) fishingByMonth[key] = { totalCount: 0, species: new Set(), records: 0 };
       fishingByMonth[key].records++;
       (d.fishList || []).forEach(fish => {
-        const name = getFishName(fish);
+        const rawName = getFishName(fish);
+        const resolved = resolveSpecies(fish);
+        const name = resolved.name || rawName;
         if (isExcludedOrPlaceholder(name)) return;
-        fishingByMonth[key].totalCount += getFishCount(fish);
+        if (!resolved.speciesId) unmatchedSpecies++;
+        const count = numberOrNull(fish.count ?? fish.quantity);
+        if (count === null || count < 0) { invalidFishCounts++; return; }
+        if (!Number.isInteger(count)) fractionalFishCounts++;
+        fishingByMonth[key].totalCount += count;
         fishingByMonth[key].species.add(name);
       });
     });
 
     // 8) Correlation ระหว่าง water quality (โขง) กับ fishing
     // เลือกใช้ waterbody = แม่น้ำโขง เพราะเป็นแหล่งหลัก
-    const commonMonths = Object.keys(wqByMonth)
+    const candidateMonths = Object.keys(wqByMonth)
       .filter(m => fishingByMonth[m])
       .sort();
 
     const corrArr = { temperature: [], pH: [], dissolvedOxygen: [], tss: [], ec: [], arsenic: [] };
     const fishCountArr = [];
     const speciesRichnessArr = [];
-    for (const m of commonMonths) {
+    const commonMonths = [];
+    for (const m of candidateMonths) {
       const wq = wqByMonth[m]['แม่น้ำโขง'];
       if (!wq) continue;
+      commonMonths.push(m);
       for (const p of Object.keys(corrArr)) corrArr[p].push(wq[p]);
       fishCountArr.push(fishingByMonth[m].totalCount);
       speciesRichnessArr.push(fishingByMonth[m].species.size);
     }
 
     const correlations = {
-      note: `${commonMonths.length} เดือนที่มีข้อมูลตรงกัน (แม่น้ำโขง)`,
+      note: `${commonMonths.length} เดือนที่มีข้อมูลตรงกัน; ข้อมูลการจับรวมทุกจุดจึงเป็นการวิเคราะห์เชิงสำรวจ`,
       n: commonMonths.length,
+      nByParameter: {},
       vsFishCount: {},
       vsSpeciesRichness: {},
     };
     for (const p of Object.keys(corrArr)) {
       correlations.vsFishCount[p] = pearson(corrArr[p], fishCountArr);
       correlations.vsSpeciesRichness[p] = pearson(corrArr[p], speciesRichnessArr);
+      correlations.nByParameter[p] = corrArr[p].filter((value, index) =>
+        value != null && !isNaN(value) && fishCountArr[index] != null
+      ).length;
     }
 
     // 9) Overall stats
@@ -178,8 +192,8 @@ export async function GET(request) {
       overallStats[wb] = {
         n: wbRecs.length,
         dateRange: wbRecs.length > 0 ? {
-          start: wbRecs[0].measuredDate.toISOString().split('T')[0],
-          end: wbRecs[wbRecs.length - 1].measuredDate.toISOString().split('T')[0],
+          start: bangkokDayKey(wbRecs[0].measuredDate),
+          end: bangkokDayKey(wbRecs[wbRecs.length - 1].measuredDate),
         } : null,
         avg: {},
       };
@@ -200,11 +214,26 @@ export async function GET(request) {
       anomalies,
       correlations,
       commonMonths,
+      waterQualityAudit: {
+        sourceRows: wqSnap.size,
+        includedRows: records.length,
+        excludedMalformedRows: invalidWaterQualityRows,
+        emptyMeasurementRows,
+      },
+      fishingQuality: {
+        sourceRecords: fishSnap.size,
+        includedVerifiedRecords: fishSnap.size - unverifiedRecords - invalidFishingDates,
+        unverifiedRecords,
+        invalidDates: invalidFishingDates,
+        unmatchedSpecies,
+        invalidCounts: invalidFishCounts,
+        fractionalCounts: fractionalFishCounts,
+      },
     }));
   } catch (error) {
     console.error('water-quality-analysis error:', error);
     return withCors(NextResponse.json(
-      { success: false, error: error.message },
+      { success: false, error: 'ไม่สามารถวิเคราะห์คุณภาพน้ำได้' },
       { status: 500 }
     ));
   }
