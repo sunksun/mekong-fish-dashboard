@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, query, orderBy, limit } from 'firebase/firestore';
+import { collection, getDocs } from 'firebase/firestore';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { withCors, corsPreflightResponse } from '@/lib/cors';
+import { recordMatchesResearchDataset } from '@/lib/research-period';
 
 export async function OPTIONS() {
   return corsPreflightResponse();
@@ -20,17 +21,9 @@ export async function GET(request) {
   const rl = rateLimit(request, { ...RATE_LIMITS.PUBLIC, key: 'fish-distribution' });
   if (rl.limited) return tooManyRequests(rl);
   try {
-    const { searchParams } = new URL(request.url);
-    // Default 2000 เพื่อให้แสดงข้อมูลทั้งหมดที่มีพิกัด GPS
-    // (records ปัจจุบัน ~1,100; เผื่อโตในอนาคต)
-    const limitRecords = parseInt(searchParams.get('limit')) || 2000;
-
-    // ดึงข้อมูลจาก fishingRecords
-    const recordsRef = collection(db, 'fishingRecords');
-    // Try to order by 'date' field (from mobile app) instead of 'createdAt'
-    const q = query(recordsRef, orderBy('date', 'desc'), limit(limitRecords));
-
-    const querySnapshot = await getDocs(q);
+    // Read the complete collection, then apply the shared study-period rule.
+    // This avoids silently truncating GIS markers once the primary dataset exceeds a fixed cap.
+    const querySnapshot = await getDocs(collection(db, 'fishingRecords'));
 
     let fishData = [];
     let totalFishCount = 0;
@@ -38,6 +31,7 @@ export async function GET(request) {
 
     querySnapshot.forEach((doc) => {
       const record = doc.data();
+      if (!recordMatchesResearchDataset(record)) return;
 
       // ตรวจสอบว่ามี fishList และ coordinates (location.latitude format from mobile app)
       if (record.fishList && record.fishList.length > 0 &&
@@ -104,7 +98,7 @@ export async function GET(request) {
     // Calculate stats
     const stats = {
       total: fishData.length,
-      totalRecords: querySnapshot.size,
+      totalRecords: new Set(fishData.map(item => item.recordId)).size,
       totalFishCount: totalFishCount,
       uniqueSpecies: speciesSet.size,
       speciesList: Array.from(speciesSet).sort()

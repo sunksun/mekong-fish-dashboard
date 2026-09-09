@@ -11,6 +11,7 @@ import {
   orderBy,
   Timestamp,
 } from 'firebase/firestore';
+import { normalizeResearchDataset, recordMatchesResearchDataset } from '@/lib/research-period';
 
 export { matchesFishingRecordSearch };
 
@@ -32,6 +33,7 @@ export async function queryFishingRecords({
   verifiedStatus = 'all',
   dateFilter = 'all',
   minDate = null,
+  dataset = 'primary',
   userId = null,
   page = 0,
   pageSize = 10,
@@ -92,7 +94,10 @@ export async function queryFishingRecords({
   const querySnapshot = await getDocs(q);
 
   // Collect all unique user IDs from ALL docs (before pagination)
-  const allDocs = querySnapshot.docs;
+  const normalizedDataset = normalizeResearchDataset(dataset);
+  const allDocs = querySnapshot.docs.filter((docSnapshot) =>
+    recordMatchesResearchDataset(docSnapshot.data(), normalizedDataset)
+  );
   const userIds = new Set();
   allDocs.forEach((docSnapshot) => {
     const data = docSnapshot.data();

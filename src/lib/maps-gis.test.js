@@ -35,3 +35,22 @@ test('species filter excludes other fish and unknown counts are not invented',()
 test('simulated water is excluded from GIS observations',()=>{
  assert.equal(buildGisData({...base,water:[{date:'2026-02-01',source:'Simulated Data',currentLevel:10}]}).water.features.length,0);
 });
+
+test('nominal gillnet index uses ratio of catch sums to deployed-length sums',()=>{
+ const first={...record,fishList:[{speciesId:'s',name:'ปลาบึก',count:25,weight:2.4,minLength:'16',maxLength:'20'}],fishingGear:{name:'มอง',details:{length:'280',quantity:'2',meshSize:'7,18'}}};
+ const second={...record,fishList:[{speciesId:'s',name:'ปลาบึก',count:5,weight:3.6,minLength:'21',maxLength:'30'}],fishingGear:{name:'มอง',details:{length:'220'}}};
+ const p=buildGisData({...base,records:[first,second]}).fish.features[0].properties;
+ assert.equal(p.countPer100mDay,6);
+ assert.equal(p.kgPer100mDay,1.2);
+ assert.equal(p.nominalEligibleRecords,2);
+ assert.equal(p.minLength,16);
+ assert.equal(p.maxLength,30);
+ assert.equal(p.sizeRangeEntries,2);
+});
+
+test('gear filter keeps comparable gear families separate',()=>{
+ const gillnet={...record,fishList:[{speciesId:'s',name:'ปลาบึก',count:2}],fishingGear:{name:'มอง',details:{length:100}}};
+ const hook={...record,fishList:[{speciesId:'s',name:'ปลาบึก',count:9}],fishingGear:{name:'เบ็ด'}};
+ assert.equal(buildGisData({...base,records:[gillnet,hook],gearFamily:'gillnet'}).fish.features[0].properties.count,2);
+ assert.equal(buildGisData({...base,records:[gillnet,hook],gearFamily:'other'}).fish.features[0].properties.count,9);
+});

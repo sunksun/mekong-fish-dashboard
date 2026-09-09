@@ -11,6 +11,22 @@ import { loadAllChunks } from './vector-store';
 
 export const DEFAULT_TOP_K = Number(process.env.RETRIEVER_TOP_K || 5);
 
+const PRIMARY_FISH_STATS_IDS = new Set([
+  'overall', 'top-by-count', 'top-by-weight', 'top-by-records',
+  'by-gear', 'by-location', 'yearly', 'monthly',
+]);
+
+function isPrimaryResearchChunk(chunk) {
+  if (chunk.source === 'fishingRecords') {
+    return String(chunk.metadata?.date || '').startsWith('2026-')
+      && chunk.metadata?.studyDataset !== 'historical';
+  }
+  if (chunk.source === 'stats' && PRIMARY_FISH_STATS_IDS.has(chunk.sourceDocId)) {
+    return Number(chunk.metadata?.studyYear) === 2026;
+  }
+  return true;
+}
+
 /**
  * @param {string} query
  * @param {{ k?: number, sourceFilter?: string[], minScore?: number }} opts
@@ -29,6 +45,7 @@ export async function retrieve(query, opts = {}) {
   const scored = [];
   for (const c of chunks) {
     if (!c.embedding) continue;
+    if (opts.researchScope === 'primary' && !isPrimaryResearchChunk(c)) continue;
     if (sourceFilter && !sourceFilter.includes(c.source)) continue;
     const rawScore = cosineSimilarity(qVec, c.embedding);
     // Guard: cosine(any, zero-vector) = NaN, breaks sort and downstream logging

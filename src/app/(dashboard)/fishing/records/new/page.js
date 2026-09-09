@@ -37,8 +37,11 @@ import {
   MIN_FISHING_RECORD_DATE,
   buildFishSpeciesOptions,
   getThailandTodayDateKey,
+  parseFishLengthRange,
   parseThailandCatchDate,
+  validateFishingRecordDataset,
 } from '@/lib/fishing-record-create';
+import { RESEARCH_DATASET } from '@/lib/research-period';
 
 // แหล่งที่มาของข้อมูลการจับปลา (ไม่ใช่การจับภาคสนามผ่านมือถือ)
 // ค่าที่ส่งต้องตรงกับ WEB_SOURCE_MAP ใน POST /api/fishing-records
@@ -56,6 +59,8 @@ const emptyFishRow = () => ({
   localName: '',
   count: '',
   weight: '',
+  minLength: '',
+  maxLength: '',
   price: '',
   photoFile: null,
   photoPreview: '',
@@ -76,6 +81,7 @@ export default function NewFishingRecordPage() {
 
   const [form, setForm] = useState({
     date: '',
+    studyDataset: RESEARCH_DATASET.PRIMARY,
     sampleSource: '',
     waterSource: '',
     gearName: '',
@@ -186,6 +192,8 @@ export default function NewFishingRecordPage() {
   // ตรวจ client-side ให้ตรงกับ server (name ไม่ว่าง, ห้ามติดลบ, ต้องมี count หรือ weight >0)
   const validate = () => {
     if (!form.date) return 'กรุณาระบุวันที่จับปลา';
+    const datasetValidation = validateFishingRecordDataset(form.date, form.studyDataset);
+    if (!datasetValidation.ok) return datasetValidation.error;
     if (!SAMPLE_SOURCE_OPTIONS.some(o => o.value === form.sampleSource)) {
       return 'กรุณาเลือกแหล่งที่มา';
     }
@@ -197,13 +205,15 @@ export default function NewFishingRecordPage() {
     for (const fish of fishList) {
       const name = (fish.name || '').trim();
       // ข้ามแถวว่างสนิท (ไม่กรอกอะไรเลย) เพื่อให้ผู้ใช้เผลอเพิ่มแถวได้
-      const isEmpty = !fish.speciesId && !name && !fish.count && !fish.weight && !fish.price;
+      const isEmpty = !fish.speciesId && !name && !fish.count && !fish.weight && !fish.minLength && !fish.maxLength && !fish.price;
       if (isEmpty) continue;
 
       if (!fish.speciesId || !name) return 'กรุณาเลือกชื่อปลาจากฐานข้อมูล';
       const count = parseInt(fish.count) || 0;
       const weight = parseFloat(fish.weight) || 0;
       const price = parseFloat(fish.price) || 0;
+      const lengthRange = parseFishLengthRange(fish.minLength, fish.maxLength);
+      if (!lengthRange.ok) return `รายการ "${name}": ${lengthRange.error}`;
       if (count < 0 || weight < 0 || price < 0) {
         return `รายการ "${name}" มีค่าติดลบไม่ได้`;
       }
@@ -217,6 +227,8 @@ export default function NewFishingRecordPage() {
         localName: (fish.localName || '').trim(),
         count,
         weight,
+        minLength: lengthRange.minLength,
+        maxLength: lengthRange.maxLength,
         price,
         photoFile: fish.photoFile || null,
       });
@@ -250,7 +262,7 @@ export default function NewFishingRecordPage() {
       await Promise.allSettled(uploadedRefs.map(storageRef => deleteObject(storageRef)));
     };
 
-    const payload = { recordId, date: form.date, sampleSource: form.sampleSource };
+    const payload = { recordId, date: form.date, sampleSource: form.sampleSource, studyDataset: form.studyDataset };
     payload.waterSource = form.waterSource;
     if (form.gearName.trim()) payload.fishingGear = { name: form.gearName.trim() };
     if (form.fisherName.trim()) payload.fisherInfo = { name: form.fisherName.trim() };
@@ -278,12 +290,14 @@ export default function NewFishingRecordPage() {
         throw new Error(`แนบรูปไม่สำเร็จ: ${failedUpload.reason?.message || 'ไม่สามารถอัปโหลดรูปได้'}`);
       }
 
-      payload.fishList = result.cleaned.map(({ speciesId, name, localName, count, weight, price }, index) => ({
+      payload.fishList = result.cleaned.map(({ speciesId, name, localName, count, weight, minLength, maxLength, price }, index) => ({
         speciesId,
         name,
         ...(localName ? { localName } : {}),
         count,
         weight,
+        ...(minLength !== null ? { minLength } : {}),
+        ...(maxLength !== null ? { maxLength } : {}),
         price,
         ...(uploadResults[index]?.value ? { photo: uploadResults[index].value } : {}),
       }));
@@ -369,6 +383,21 @@ export default function NewFishingRecordPage() {
                 </Grid>
 
                 <Grid size={{ xs: 12, md: 6 }}>
+                  <FormControl fullWidth required>
+                    <InputLabel>ชุดข้อมูลการวิจัย</InputLabel>
+                    <Select
+                      value={form.studyDataset}
+                      label="ชุดข้อมูลการวิจัย"
+                      onChange={handleField('studyDataset')}
+                    >
+                      <MenuItem value={RESEARCH_DATASET.PRIMARY}>ข้อมูลหลักปี 2569</MenuItem>
+                      <MenuItem value={RESEARCH_DATASET.HISTORICAL}>ข้อมูลย้อนหลังเพื่ออ้างอิง</MenuItem>
+                    </Select>
+                    <FormHelperText>ข้อมูลย้อนหลังจะไม่ถูกรวมในกราฟ รายงาน และ GIS หลัก</FormHelperText>
+                  </FormControl>
+                </Grid>
+
+                <Grid size={{ xs: 12, md: 6 }}>
                   <TextField
                     fullWidth
                     required
@@ -381,7 +410,9 @@ export default function NewFishingRecordPage() {
                       min: MIN_FISHING_RECORD_DATE,
                       max: getThailandTodayDateKey(),
                     }}
-                    helperText="เลือกได้ตั้งแต่ 1 ม.ค. 2565 ถึงวันนี้ · จัดเก็บเป็น Firestore Timestamp เวลาไทย"
+                    helperText={form.studyDataset === RESEARCH_DATASET.PRIMARY
+                      ? 'ข้อมูลหลักเลือกวันที่ในปี 2569 ถึงวันนี้ · เวลาไทย'
+                      : 'ข้อมูลย้อนหลังเลือกได้ตั้งแต่ 1 ม.ค. 2565 ถึงวันนี้ · เวลาไทย'}
                   />
                 </Grid>
 
@@ -541,8 +572,31 @@ export default function NewFishingRecordPage() {
                         </IconButton>
                       </Grid>
 
+                      <Grid size={{ xs: 6, md: 2 }}>
+                        <TextField
+                          fullWidth
+                          size="small"
+                          type="number"
+                          label="ยาวต่ำสุด (ซม.)"
+                          value={fish.minLength}
+                          onChange={handleFishChange(index, 'minLength')}
+                          inputProps={{ min: 0, step: 'any' }}
+                        />
+                      </Grid>
+                      <Grid size={{ xs: 6, md: 2 }}>
+                        <TextField
+                          fullWidth
+                          size="small"
+                          type="number"
+                          label="ยาวสูงสุด (ซม.)"
+                          value={fish.maxLength}
+                          onChange={handleFishChange(index, 'maxLength')}
+                          inputProps={{ min: 0, step: 'any' }}
+                        />
+                      </Grid>
+
                       {/* แนบรูป (optional) — preview ก่อน upload หลัง submit */}
-                      <Grid size={{ xs: 12 }}>
+                      <Grid size={{ xs: 12, md: 8 }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
                           <Button
                             component="label"

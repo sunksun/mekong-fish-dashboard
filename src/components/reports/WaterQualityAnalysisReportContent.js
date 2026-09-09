@@ -313,6 +313,7 @@ function CorrelationTab({ data }) {
   const chartData = params.map(p => ({
     param: PARAM_LABELS[p],
     fishCount: corr.vsFishCount[p] ?? null,
+    nominalCount: corr.vsNominalCountIndex?.[p] ?? null,
     speciesRichness: corr.vsSpeciesRichness[p] ?? null,
   }));
 
@@ -329,6 +330,8 @@ function CorrelationTab({ data }) {
     <Stack spacing={2}>
       <Alert severity="info">
         Pearson correlation coefficient (r) — {corr.note} · จำนวนคู่ข้อมูลของแต่ละพารามิเตอร์แสดงในตาราง
+        <br />ดัชนีมองคำนวณต่อความยาวรวม 100 เมตร/วันบันทึกจาก {data.fishingQuality?.nominalIndexEligibleRecords || 0} บันทึก
+        และตัดมองที่ขาดความยาว {data.fishingQuality?.missingNetLengthRecords || 0} บันทึก ไม่ใช่ CPUE ต่อเที่ยวเพราะไม่ได้เก็บจำนวนเที่ยวจริง
       </Alert>
 
       <Card>
@@ -345,6 +348,7 @@ function CorrelationTab({ data }) {
               <Legend />
               <ReferenceLine y={0} stroke="#000" />
               <Bar dataKey="fishCount" name="vs จำนวนปลา" fill="#1976d2" />
+              <Bar dataKey="nominalCount" name="vs ดัชนีมอง (ตัว/100 ม./วันบันทึก)" fill="#388e3c" />
               <Bar dataKey="speciesRichness" name="vs Species Richness" fill="#f57c00" />
             </BarChart>
           </ResponsiveContainer>
@@ -361,6 +365,8 @@ function CorrelationTab({ data }) {
                   <TableCell>พารามิเตอร์</TableCell>
                   <TableCell align="right">r (vs จำนวนปลา)</TableCell>
                   <TableCell>ระดับ</TableCell>
+                  <TableCell align="right">r (vs ดัชนีมอง)</TableCell>
+                  <TableCell>ระดับ</TableCell>
                   <TableCell align="right">r (vs Species Richness)</TableCell>
                   <TableCell>ระดับ</TableCell>
                   <TableCell align="right">n</TableCell>
@@ -370,16 +376,20 @@ function CorrelationTab({ data }) {
                 {params.map(p => {
                   const r1 = corr.vsFishCount[p];
                   const r2 = corr.vsSpeciesRichness[p];
+                  const rNominal = corr.vsNominalCountIndex?.[p];
                   const i1 = interpret(r1);
                   const i2 = interpret(r2);
+                  const iNominal = interpret(rNominal);
                   return (
                     <TableRow key={p}>
                       <TableCell>{PARAM_LABELS[p]}</TableCell>
                       <TableCell align="right">{r1?.toFixed(3) ?? '-'}</TableCell>
                       <TableCell><Chip size="small" label={i1.label} sx={{ bgcolor: i1.color + '20', color: i1.color, fontWeight: 'bold' }} /></TableCell>
+                      <TableCell align="right">{rNominal?.toFixed(3) ?? '-'}</TableCell>
+                      <TableCell><Chip size="small" label={iNominal.label} sx={{ bgcolor: iNominal.color + '20', color: iNominal.color, fontWeight: 'bold' }} /></TableCell>
                       <TableCell align="right">{r2?.toFixed(3) ?? '-'}</TableCell>
                       <TableCell><Chip size="small" label={i2.label} sx={{ bgcolor: i2.color + '20', color: i2.color, fontWeight: 'bold' }} /></TableCell>
-                      <TableCell align="right">{corr.nByParameter?.[p] ?? '-'}</TableCell>
+                      <TableCell align="right">ดิบ {corr.nByParameter?.[p] ?? '-'} / ดัชนี {corr.nByParameterNominal?.[p] ?? '-'}</TableCell>
                     </TableRow>
                   );
                 })}

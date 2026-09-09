@@ -5,6 +5,7 @@ import { getCachedFishingRecordsDocs } from '@/lib/fishing-records-cache';
 import { getCachedFeaturedFishPhotos } from '@/lib/featured-fish-photos-cache';
 import { bangkokYearMonth } from '@/lib/avg-income-per-fisher';
 import { isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
+import { recordMatchesResearchDataset } from '@/lib/research-period';
 
 export async function OPTIONS() {
   return corsPreflightResponse();
@@ -48,14 +49,15 @@ export async function GET(request) {
       return `${part('year')}-${part('month')}-${part('day')}`;
     };
 
-    let snapshot = { forEach: (fn) => allDocs.forEach(fn) };
+    const primaryDocs = allDocs.filter(doc => recordMatchesResearchDataset(doc.data()));
+    let snapshot = { forEach: (fn) => primaryDocs.forEach(fn) };
     let resolvedDate = null; // วันที่จริงที่ใช้ (ISO YYYY-MM-DD) — คืนกลับใน response
 
     if (latest === '1') {
       // หาวันล่าสุดที่มี record ซึ่งมีราคาปลาอย่างน้อย 1 รายการ (price > 0)
       // ทำใน JS จาก docs ที่มีอยู่แล้ว — ไม่ query เพิ่ม
       let latestTs = null;
-      allDocs.forEach(doc => {
+      primaryDocs.forEach(doc => {
         const d = doc.data();
         const ts = toDate(d.catchDate || d.date || d.timestamp);
         if (!ts) return;
@@ -66,7 +68,7 @@ export async function GET(request) {
 
       if (latestTs) {
         resolvedDate = bangkokDayKey(latestTs);
-        const filtered = allDocs.filter(doc => {
+        const filtered = primaryDocs.filter(doc => {
           const data = doc.data();
           const ts = toDate(data.catchDate || data.date || data.timestamp);
           return ts && bangkokDayKey(ts) === resolvedDate;
@@ -77,7 +79,7 @@ export async function GET(request) {
         snapshot = { forEach: () => {} };
       }
     } else if (date || month) {
-      const filtered = allDocs.filter(doc => {
+      const filtered = primaryDocs.filter(doc => {
         const data = doc.data();
         const ts = toDate(data.catchDate || data.date || data.timestamp);
         if (!ts) return false;

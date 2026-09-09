@@ -156,21 +156,13 @@ export default function FishingAnalyticsPage() {
   const [chartsError, setChartsError] = useState(null);
   const [analytics, setAnalytics] = useState(EMPTY_ANALYTICS);
 
-  // Default: ทุกปี / แสดงทั้งหมด — ตรงกับ records page
-  const nowCE = new Date();
-  const currentBEYear = nowCE.getFullYear() + 543;
+  // รายงานหลักใช้เฉพาะปีการศึกษา พ.ศ. 2569
   const [selectedMonth, setSelectedMonth] = useState(0);
-  const [selectedYear, setSelectedYear] = useState(0);
+  const [selectedYear, setSelectedYear] = useState(ANALYTICS_START_BE_YEAR);
 
-  // Build year options from the first year that has data.
-  const yearOptions = [{ value: 0, label: 'ทุกปี' }];
-  for (let y = ANALYTICS_START_BE_YEAR; y <= currentBEYear; y++) {
-    yearOptions.push({ value: y, label: String(y) });
-  }
+  const yearOptions = [{ value: ANALYTICS_START_BE_YEAR, label: String(ANALYTICS_START_BE_YEAR) }];
 
-  const periodLabel = selectedYear === 0
-    ? 'ทุกปี'
-    : selectedMonth === 0
+  const periodLabel = selectedMonth === 0
       ? `ปี พ.ศ. ${selectedYear}`
       : `${THAI_MONTHS[selectedMonth - 1]} พ.ศ. ${selectedYear}`;
   const trendLabel = selectedMonth === 0 ? 'จากปีที่แล้ว' : 'จากเดือนที่แล้ว';
@@ -334,7 +326,6 @@ export default function FishingAnalyticsPage() {
                   onChange={(e) => {
                     const nextYear = e.target.value;
                     setSelectedYear(nextYear);
-                    if (nextYear === 0) setSelectedMonth(0);
                   }}
                   label="ปี พ.ศ."
                 >

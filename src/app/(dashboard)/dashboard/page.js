@@ -40,6 +40,7 @@ import { collection, getDocs, query, where, Timestamp } from 'firebase/firestore
 import { getFishCount, getRecordDate, isExcludedOrPlaceholder, isVerified } from '@/lib/firestore-helpers';
 import { computeAvgIncomePerFisherForPreviousMonth, formatThaiYearMonthFull, bangkokYearMonth } from '@/lib/avg-income-per-fisher';
 import { computeFishListTotals } from '@/lib/fish-value';
+import { recordMatchesResearchDataset } from '@/lib/research-period';
 
 // Stat Card Component
 const StatCard = ({ title, value, icon: Icon, iconType, color, loading = false, subtitle }) => (
@@ -140,7 +141,8 @@ export default function DashboardPage() {
         const shrimpByMonth = {}; // YYYY-MM → { count, weight }
 
         const activeFisherIds = new Set();
-        recordsSnap.forEach(doc => {
+        const primaryRecordDocs = recordsSnap.docs.filter(doc => recordMatchesResearchDataset(doc.data(), 'primary', now));
+        primaryRecordDocs.forEach(doc => {
           const d = doc.data();
           // totalWeight/totalValue ที่เก็บระดับ record อาจเป็นข้อมูลเก่าหรือคลาดเคลื่อน
           // Dashboard จึงยึด fishList เป็น source of truth และคำนวณใหม่ทุกครั้ง
@@ -192,14 +194,14 @@ export default function DashboardPage() {
         }
         setShrimpMonthly(shrimpSeries);
 
-        const totalCatch = recordsSnap.size;
+        const totalCatch = primaryRecordDocs.length;
         // เดิมหารด้วย totalUsers (ผู้ใช้ทุกบทบาท รวม admin/researcher ที่ไม่เคยบันทึก)
         // และป้ายกำกับเขียนว่า 'ต่อวัน' ทั้งที่ไม่ได้หารด้วยจำนวนวัน — แก้ให้ตรงกับที่คำนวณจริง
         const activeFisherCount = activeFisherIds.size;
         const avgPerFisher = activeFisherCount > 0 ? totalWeight / activeFisherCount : 0;
 
         // รายได้เฉลี่ยต่อชาวประมง เฉพาะเดือนก่อนหน้าเดือนปัจจุบัน (Asia/Bangkok)
-        const allRecordsData = recordsSnap.docs.map(doc => doc.data());
+        const allRecordsData = primaryRecordDocs.map(doc => doc.data());
         const { avgIncomePerFisher, previousMonthKey } = computeAvgIncomePerFisherForPreviousMonth(allRecordsData, now);
         setAvgIncomePreviousMonthLabel(formatThaiYearMonthFull(previousMonthKey));
 
@@ -244,6 +246,7 @@ export default function DashboardPage() {
         const snap = await gd(col(db, 'fishingRecords'));
         const nameSet = new Set();
         snap.forEach(doc => {
+          if (!recordMatchesResearchDataset(doc.data())) return;
           (doc.data().fishList || []).forEach(f => {
             const n = (f.name || f.commonName || '').trim();
             if (n && !isExcludedOrPlaceholder(n)) nameSet.add(n);

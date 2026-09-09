@@ -39,6 +39,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { db } from '@/lib/firebase';
 import { collection, getDocsFromServer } from 'firebase/firestore';
 import { monthKey, summarizeUsers, summarizeCatches } from '@/lib/user-statistics';
+import { PRIMARY_STUDY_YEAR, recordMatchesResearchDataset } from '@/lib/research-period';
 
 const FisherTooltip = ({ active, payload, periodLabel }) => {
   if (!active || !payload || !payload.length) return null;
@@ -124,7 +125,7 @@ export default function UserStatisticsPage() {
   const [rowsPerPage, setRowsPerPage] = useState(10);
   useEffect(() => {
     const saved = new URLSearchParams(window.location.search).get('period');
-    if (/^(19|20)\d{2}-(0[1-9]|1[0-2])$/.test(saved || '')) setPeriod(saved);
+    if (saved?.startsWith(`${PRIMARY_STUDY_YEAR}-`)) setPeriod(saved);
   }, []);
   const changePeriod = (value) => {
     setPeriod(value);
@@ -141,7 +142,11 @@ export default function UserStatisticsPage() {
     Promise.all([getDocsFromServer(collection(db, 'users')), getDocsFromServer(collection(db, 'fishingRecords'))])
       .then(([users, records]) => {
         if (!cancelled) {
-          setSnapshot({ users: users.docs.map(d => ({ ...d.data(), id: d.id })), records: records.docs.map(d => ({ ...d.data(), id: d.id })), loadedAt: new Date() });
+          setSnapshot({
+            users: users.docs.map(d => ({ ...d.data(), id: d.id })),
+            records: records.docs.filter(d => recordMatchesResearchDataset(d.data())).map(d => ({ ...d.data(), id: d.id })),
+            loadedAt: new Date(),
+          });
           setPage(0);
         }
       })
@@ -157,7 +162,7 @@ export default function UserStatisticsPage() {
   const selectedYear = Number(period.slice(0, 4));
   const selectedMonth = Number(period.slice(5));
   const periodLabel = new Date(`${period}-01T00:00:00+07:00`).toLocaleDateString('th-TH', { month: 'long', year: 'numeric', timeZone: 'Asia/Bangkok' });
-  const years = [...new Set([Number(monthKey(new Date()).slice(0, 4)), selectedYear, ...(snapshot?.records || []).map(r => Number((monthKey(r.catchDate) || monthKey(r.date) || '').slice(0, 4))).filter(Boolean)])].sort((a,b) => b-a);
+  const years = [PRIMARY_STUDY_YEAR];
 
   if (!canViewStatistics) {
     return (

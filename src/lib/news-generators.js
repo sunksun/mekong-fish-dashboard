@@ -5,6 +5,7 @@
 
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, where, orderBy, limit } from 'firebase/firestore';
+import { recordMatchesResearchDataset } from './research-period.js';
 
 function formatThaiMonth(date) {
   const months = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
@@ -42,6 +43,7 @@ export async function generateFishingNews() {
 
     snapshot.forEach(doc => {
       const data = doc.data();
+      if (!recordMatchesResearchDataset(data)) return;
       const recordDate = data.date?.toDate ? data.date.toDate() : new Date(data.date);
       if (recordDate >= startOfMonth && recordDate <= endOfMonth) {
         totalRecords++;
@@ -104,6 +106,7 @@ export async function generateRareFishNews() {
     const rareFishFound = [];
     snapshot.forEach(doc => {
       const data = doc.data();
+      if (!recordMatchesResearchDataset(data)) return;
       const recordDate = data.date?.toDate ? data.date.toDate() : new Date(data.date);
       if (recordDate >= start && recordDate <= end && Array.isArray(data.fishList)) {
         data.fishList.forEach(fish => {

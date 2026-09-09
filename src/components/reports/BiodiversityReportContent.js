@@ -13,22 +13,28 @@ import {
 } from 'recharts';
 import { Science, InfoOutlined } from '@mui/icons-material';
 import { authFetch } from '@/lib/api-client';
-import { bangkokMonthKey, bangkokYear } from '@/lib/research-report-helpers';
+import { bangkokMonthKey } from '@/lib/research-report-helpers';
 import { toThaiYear, thaiFormatYearMonth } from '@/lib/date-format';
+import { PRIMARY_STUDY_YEAR } from '@/lib/research-period';
 
-const CURRENT_YEAR = Number(bangkokYear(new Date()));
-const YEAR_OPTIONS = Array.from({ length: 5 }, (_, i) => CURRENT_YEAR - i);
+const CURRENT_YEAR = PRIMARY_STUDY_YEAR;
+const YEAR_OPTIONS = [PRIMARY_STUDY_YEAR];
+const BIODIVERSITY_METRICS = {
+  abundance: { label: 'อิงจำนวนตัว', unit: 'ตัว', valueLabel: 'จำนวน' },
+  biomass: { label: 'อิงน้ำหนัก', unit: 'กก.', valueLabel: 'น้ำหนัก' },
+  occurrence: { label: 'อิงความถี่การพบต่อบันทึก', unit: 'บันทึก', valueLabel: 'จำนวนบันทึกที่พบ' },
+};
 
 const metricInfo = {
   H: {
     label: "Shannon-Wiener (H')",
     color: '#1976d2',
-    desc: "วัดความหลากหลายโดยคำนึงถึงจำนวนชนิดและความสม่ำเสมอของการกระจาย ค่ายิ่งสูง = ความหลากหลายสูง (ทั่วไป 1.5–3.5)",
+    desc: "วัดความหลากหลายจากสัดส่วนของชนิดตามฐานคำนวณที่เลือก โดยคำนึงถึงจำนวนชนิดและความสม่ำเสมอ",
   },
   D: {
     label: "Simpson's (1-D)",
     color: '#388e3c',
-    desc: "ความน่าจะเป็นที่สิ่งมีชีวิต 2 ตัวสุ่มมาได้จะเป็นคนละชนิด ค่า 0–1 ยิ่งสูง = หลากหลายมาก",
+    desc: "วัดความหลากหลายจากสัดส่วนของชนิดตามฐานคำนวณที่เลือก ค่า 0–1 และค่ายิ่งสูงหมายถึงกระจายระหว่างชนิดมากขึ้น",
   },
   S: {
     label: "Species Richness (S)",
@@ -63,11 +69,12 @@ export default function BiodiversityReportContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [quality, setQuality] = useState(null);
+  const [metric, setMetric] = useState('abundance');
 
   useEffect(() => {
     setLoading(true);
     setError(null);
-    authFetch(`/api/reports/biodiversity?mode=${mode}&year=${year}`)
+    authFetch(`/api/reports/biodiversity?mode=${mode}&year=${year}&metric=${metric}`)
       .then(r => r.json())
       .then(res => {
         if (res.success) {
@@ -85,7 +92,7 @@ export default function BiodiversityReportContent() {
       })
       .catch(e => setError(e.message))
       .finally(() => setLoading(false));
-  }, [mode, year]);
+  }, [metric, mode, year]);
 
   // Latest period summary
   const latest = data[data.length - 1];
@@ -106,7 +113,7 @@ export default function BiodiversityReportContent() {
         <Box>
           <Typography variant="h5" fontWeight="bold">ดัชนีความหลากหลายทางชีวภาพ</Typography>
           <Typography variant="body2" color="text.secondary">
-            Shannon-Wiener (H&apos;), Simpson&apos;s (1-D), Species Richness (S) — คำนวณจากข้อมูลการจับปลา
+            Shannon-Wiener (H&apos;), Simpson&apos;s (1-D), Species Richness (S) — เลือกฐานคำนวณจากจำนวน น้ำหนัก หรือความถี่การพบ
           </Typography>
         </Box>
       </Box>
@@ -134,9 +141,16 @@ export default function BiodiversityReportContent() {
           </FormControl>
         )}
 
+        <FormControl size="small" sx={{ minWidth: 230 }}>
+          <InputLabel>ฐานคำนวณดัชนี</InputLabel>
+          <Select value={metric} label="ฐานคำนวณดัชนี" onChange={e => setMetric(e.target.value)}>
+            {Object.entries(BIODIVERSITY_METRICS).map(([key, item]) => <MenuItem key={key} value={key}>{item.label}</MenuItem>)}
+          </Select>
+        </FormControl>
+
         {latest && (
           <Chip
-            label={`ข้อมูลล่าสุด: ${latest.period} | ${latest.totalIndividuals} ตัว`}
+            label={`ข้อมูลล่าสุด: ${latest.period} | ${latest.totalIndividuals.toLocaleString('th-TH', { maximumFractionDigits: 2 })} ${BIODIVERSITY_METRICS[metric].unit}`}
             color="primary"
             variant="outlined"
             size="small"
@@ -155,6 +169,12 @@ export default function BiodiversityReportContent() {
           ใช้เฉพาะรายการยืนยันแล้ว · ไม่รวมยังไม่ยืนยัน {quality.unverified} รายการ · วันที่ไม่สมบูรณ์ {quality.invalidDate} รายการ · รายการปลาที่จับคู่ catalog ไม่ได้ {quality.unmatchedSpecies} · จำนวนปลาเป็นทศนิยม {quality.fractionalCounts} รายการ
         </Alert>
       )}
+      <Alert severity="info" sx={{ mb: 2 }}>
+        ดัชนีชุดนี้คำนวณแบบ{BIODIVERSITY_METRICS[metric].label}
+        {metric === 'occurrence' ? ' โดยนับแต่ละชนิดไม่เกิน 1 ครั้งต่อบันทึก ซึ่งเป็นความถี่ต่อบันทึก ไม่ใช่ต่อเที่ยวจับปลา' : ''}
+        {metric === 'biomass' && quality?.missingWeightEntries ? ` และไม่รวมรายการปลาที่ไม่มีน้ำหนัก ${quality.missingWeightEntries} รายการ` : ''}
+        {' '}ควรเปรียบเทียบช่วงเวลาที่มีวิธีเก็บและเครื่องมือใกล้เคียงกัน
+      </Alert>
 
       {loading ? (
         <Box display="flex" justifyContent="center" py={8}>
@@ -224,7 +244,7 @@ export default function BiodiversityReportContent() {
                   ค่า H&apos; ต้องตีความเทียบกับพื้นที่ วิธีเก็บ และความพยายามจับเดียวกัน (ค่าล่าสุด: <strong>{latest?.H ?? '-'}</strong>)
                   <br />
                   <Box component="span" sx={{ color: metricInfo.D.color, fontWeight: 'bold' }}>● 1-D (Simpson):</Box>{' '}
-                  ความน่าจะเป็นที่ปลา 2 ตัวสุ่มมาจะเป็นคนละชนิด (0–1) — ใกล้ 1 = หลากหลายมาก ใกล้ 0 = ถูกครอบงำโดยชนิดเดียว
+                  ดัชนีจากสัดส่วนของชนิดตามฐานคำนวณที่เลือก (0–1) — ใกล้ 1 = กระจายระหว่างชนิดมาก ใกล้ 0 = กระจุกในชนิดเดียว
                   (ค่าล่าสุด: <strong>{latest?.D ?? '-'}</strong>)
                   {data.length >= 2 && (
                     <>
@@ -247,7 +267,7 @@ export default function BiodiversityReportContent() {
           <Card sx={{ mb: 3 }}>
             <CardContent>
               <Typography variant="subtitle1" fontWeight="bold" mb={2}>
-                จำนวนชนิดที่พบ (S) และจำนวนตัวที่จับได้
+                จำนวนชนิดที่พบ (S) และ{BIODIVERSITY_METRICS[metric].valueLabel}
               </Typography>
               <ResponsiveContainer width="100%" height={280}>
                 <BarChart data={data} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
@@ -258,7 +278,7 @@ export default function BiodiversityReportContent() {
                   <ReTooltip />
                   <Legend />
                   <Bar yAxisId="left" dataKey="S" name="จำนวนชนิด (S)" fill={metricInfo.S.color} radius={[4, 4, 0, 0]} />
-                  <Bar yAxisId="right" dataKey="totalIndividuals" name="จำนวนตัวที่จับ" fill="#90caf9" radius={[4, 4, 0, 0]} />
+                  <Bar yAxisId="right" dataKey="totalIndividuals" name={`${BIODIVERSITY_METRICS[metric].valueLabel} (${BIODIVERSITY_METRICS[metric].unit})`} fill="#90caf9" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
 
@@ -266,20 +286,19 @@ export default function BiodiversityReportContent() {
               <Box sx={{ mt: 2, p: 2, bgcolor: '#fff7e6', borderRadius: 1, borderLeft: `4px solid ${metricInfo.S.color}` }}>
                 <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.8 }}>
                   <strong>การอ่านกราฟ:</strong> กราฟแท่งคู่นี้แสดงข้อมูล 2 ด้านของการจับปลา —
-                  จำนวนชนิดที่พบ (S) เทียบกับจำนวนตัวที่จับได้ทั้งหมด
+                  จำนวนชนิดที่พบ (S) เทียบกับ{BIODIVERSITY_METRICS[metric].valueLabel}ทั้งหมด
                   <br />
                   <Box component="span" sx={{ color: metricInfo.S.color, fontWeight: 'bold' }}>● จำนวนชนิด (S):</Box>{' '}
                   Species Richness — นับชนิดปลาที่ปรากฏในข้อมูลการจับ ค่าสูง = พบหลายชนิด
                   (ค่าล่าสุด: <strong>{latest?.S ?? '-'} ชนิด</strong>)
                   <br />
-                  <Box component="span" sx={{ color: '#1976d2', fontWeight: 'bold' }}>● จำนวนตัวที่จับ:</Box>{' '}
-                  ปริมาณการจับโดยรวม (ตัว) — สะท้อนความหนาแน่นของปลาหรือกิจกรรมการจับ
-                  (ค่าล่าสุด: <strong>{(latest?.totalIndividuals ?? 0).toLocaleString()} ตัว</strong>)
+                  <Box component="span" sx={{ color: '#1976d2', fontWeight: 'bold' }}>● {BIODIVERSITY_METRICS[metric].valueLabel}:</Box>{' '}
+                  ผลรวมตามฐานคำนวณที่เลือก (ค่าล่าสุด: <strong>{(latest?.totalIndividuals ?? 0).toLocaleString('th-TH', { maximumFractionDigits: 2 })} {BIODIVERSITY_METRICS[metric].unit}</strong>)
                   <br />
                   <strong>การตีความ:</strong>{' '}
-                  หาก <strong>จำนวนตัวสูง แต่ S ต่ำ</strong> แปลว่าในบันทึกช่วงนั้นมีปลาไม่กี่ชนิดเป็นสัดส่วนหลัก
-                  หาก <strong>S สูง แต่จำนวนตัวต่ำ</strong> แปลว่าพบหลายชนิดแต่จำนวนที่บันทึกต่อชนิดต่ำ จึงควรตรวจร่วมกับจำนวนเที่ยวและเครื่องมือจับ
-                  หากทั้ง 2 ค่าสูงสม่ำเสมอ = ระบบนิเวศสมบูรณ์
+                  หาก <strong>{BIODIVERSITY_METRICS[metric].valueLabel}สูง แต่ S ต่ำ</strong> แปลว่าในบันทึกช่วงนั้นมีปลาไม่กี่ชนิดเป็นสัดส่วนหลัก
+                  หาก <strong>S สูง แต่{BIODIVERSITY_METRICS[metric].valueLabel}ต่ำ</strong> แปลว่าพบหลายชนิดแต่สัดส่วนตามฐานที่เลือกต่ำ จึงควรตรวจร่วมกับจำนวนบันทึกและเครื่องมือจับ
+                  หากทั้ง 2 ค่าสูงสม่ำเสมอ แสดงว่าชุดข้อมูลพบหลายชนิดและไม่กระจุกในชนิดเดียว แต่ยังไม่เพียงพอที่จะสรุปความสมบูรณ์ของระบบนิเวศ
                 </Typography>
               </Box>
             </CardContent>
@@ -298,7 +317,7 @@ export default function BiodiversityReportContent() {
                       <TableRow sx={{ bgcolor: 'grey.100' }}>
                         <TableCell>อันดับ</TableCell>
                         <TableCell>ชนิดปลา</TableCell>
-                        <TableCell align="right">จำนวน (ตัว)</TableCell>
+                        <TableCell align="right">{BIODIVERSITY_METRICS[metric].valueLabel} ({BIODIVERSITY_METRICS[metric].unit})</TableCell>
                         <TableCell align="right">สัดส่วน (%)</TableCell>
                       </TableRow>
                     </TableHead>
@@ -307,7 +326,7 @@ export default function BiodiversityReportContent() {
                         <TableRow key={fish.name} hover>
                           <TableCell>{i + 1}</TableCell>
                           <TableCell>{fish.name}</TableCell>
-                          <TableCell align="right">{fish.count}</TableCell>
+                          <TableCell align="right">{fish.count.toLocaleString('th-TH', { maximumFractionDigits: 2 })}</TableCell>
                           <TableCell align="right">
                             {((fish.count / latest.totalIndividuals) * 100).toFixed(1)}%
                           </TableCell>

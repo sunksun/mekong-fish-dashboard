@@ -5,7 +5,9 @@ import { requireAdminOrResearcher } from '@/lib/api-auth';
 import { queryFishingRecords } from '@/lib/fishing-records-query';
 import {
   FISHING_RECORD_WATER_SOURCES,
+  parseFishLengthRange,
   parseThailandCatchDate,
+  validateFishingRecordDataset,
 } from '@/lib/fishing-record-create';
 
 const Timestamp = admin.firestore.Timestamp;
@@ -66,6 +68,10 @@ export async function POST(request) {
       );
     }
     const catchDate = parsedDate.date;
+    const datasetValidation = validateFishingRecordDataset(body.date, body.studyDataset);
+    if (!datasetValidation.ok) {
+      return NextResponse.json({ success: false, error: datasetValidation.error }, { status: 400 });
+    }
 
     // --- Validate: แหล่งที่มา ---
     const source = WEB_SOURCE_MAP[body.sampleSource];
@@ -109,6 +115,13 @@ export async function POST(request) {
       const count = parseInt(raw?.count) || 0;
       const weight = parseFloat(raw?.weight) || 0;
       const price = parseFloat(raw?.price) || 0;
+      const lengthRange = parseFishLengthRange(raw?.minLength, raw?.maxLength);
+      if (!lengthRange.ok) {
+        return NextResponse.json(
+          { success: false, error: `รายการ "${name}": ${lengthRange.error}` },
+          { status: 400 }
+        );
+      }
       // ห้ามค่าติดลบ (จะทำให้ charts/stats เพี้ยน) และต้องมี count หรือ weight > 0
       if (count < 0 || weight < 0 || price < 0) {
         return NextResponse.json(
@@ -123,6 +136,8 @@ export async function POST(request) {
         );
       }
       const item = { id: crypto.randomUUID(), speciesId, name, count, weight, price };
+      if (lengthRange.minLength !== null) item.minLength = lengthRange.minLength;
+      if (lengthRange.maxLength !== null) item.maxLength = lengthRange.maxLength;
       if (catalogSpecies.localName) item.localName = catalogSpecies.localName;
       if (raw?.photo) {
         const photo = String(raw.photo);
@@ -155,6 +170,11 @@ export async function POST(request) {
       totalValue,
       verified: false,
       source,
+      studyDataset: body.studyDataset,
+      provenance: {
+        origin: source,
+        enteredByResearcher: true,
+      },
       version: 'web-1',
       // ผูกกับ admin/researcher คนบันทึก — GET join users จาก userId เพื่อได้ชื่อผู้บันทึก
       userId: auth.uid,
@@ -223,6 +243,7 @@ export async function GET(request) {
     const pageSize = parseInt(searchParams.get('limit') || '10');
     const page = parseInt(searchParams.get('page') || '0');
     const minDate = searchParams.get('minDate'); // Year Filter (e.g., '2025-01-01')
+    const dataset = searchParams.get('dataset') || 'primary';
 
     // Query + transform + filter is shared with the PDF export route so both
     // stay in sync — see src/lib/fishing-records-query.js.
@@ -233,6 +254,7 @@ export async function GET(request) {
         verifiedStatus,
         dateFilter,
         minDate,
+        dataset,
         userId,
         page,
         pageSize,

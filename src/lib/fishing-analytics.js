@@ -1,6 +1,6 @@
 import { getRecordDate } from './firestore-helpers.js';
 
-export const ANALYTICS_START_BE_YEAR = 2565;
+export const ANALYTICS_START_BE_YEAR = 2569;
 
 const BANGKOK_DATE_FORMATTER = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Bangkok',

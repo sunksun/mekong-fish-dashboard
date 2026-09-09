@@ -29,6 +29,7 @@ import Link from 'next/link';
 import DashboardLayout from '@/components/Layout/DashboardLayout';
 import { USER_ROLES } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
+import { PRIMARY_STUDY_BE_YEAR } from '@/lib/research-period';
 
 const THAI_MONTHS = [
   'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน',
@@ -54,17 +55,12 @@ export default function CaughtFishDatabasePage() {
   const { hasAnyRole } = useAuth();
   const canView = hasAnyRole([USER_ROLES.ADMIN, USER_ROLES.RESEARCHER, USER_ROLES.GOVERNMENT]);
 
-  const nowCE = new Date();
-  const currentBEYear = nowCE.getFullYear() + 543;
   const [selectedMonth, setSelectedMonth] = useState(0);
-  const [selectedYear, setSelectedYear] = useState(0);
+  const [selectedYear, setSelectedYear] = useState(PRIMARY_STUDY_BE_YEAR);
 
-  const yearOptions = [{ value: 0, label: 'ทุกปี' }];
-  for (let y = 2568; y <= currentBEYear; y++) yearOptions.push({ value: y, label: String(y) });
+  const yearOptions = [{ value: PRIMARY_STUDY_BE_YEAR, label: String(PRIMARY_STUDY_BE_YEAR) }];
 
-  const periodLabel = selectedYear === 0
-    ? 'ทุกปี'
-    : selectedMonth === 0
+  const periodLabel = selectedMonth === 0
       ? `ปี พ.ศ. ${selectedYear}`
       : `${THAI_MONTHS[selectedMonth - 1]} พ.ศ. ${selectedYear}`;
 

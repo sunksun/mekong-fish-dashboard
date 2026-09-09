@@ -244,7 +244,7 @@ export default function UsersPage() {
         // Fetch last record date for each user
         const datePromises = users.map(async (user) => {
           try {
-            const response = await authFetch(`/api/fishing-records?userId=${user.id}&limit=1`);
+            const response = await authFetch(`/api/fishing-records?userId=${user.id}&limit=1&dataset=all`);
             const result = await response.json();
 
             if (result.success && result.data && result.data.length > 0) {
@@ -612,7 +612,7 @@ export default function UsersPage() {
     console.log('🔍 Fetching fishing stats for user:', user.id);
 
     try {
-      const response = await authFetch(`/api/fishing-records?userId=${user.id}`);
+      const response = await authFetch(`/api/fishing-records?userId=${user.id}&dataset=all`);
       const result = await response.json();
 
       console.log('📦 API Response:', result);

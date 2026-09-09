@@ -40,8 +40,8 @@ test('chart descriptions explain empty data', () => {
   assert.match(describeRareFish([], 'ทุกปี'), /ยังไม่พบ/);
 });
 
-test('analytics year options start with the first data year 2565', () => {
-  assert.equal(ANALYTICS_START_BE_YEAR, 2565);
+test('analytics year options start with the primary study year 2569', () => {
+  assert.equal(ANALYTICS_START_BE_YEAR, 2569);
 });
 
 test('monthly ranges use stable calendar strings without UTC date shifting', () => {

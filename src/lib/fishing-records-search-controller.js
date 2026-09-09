@@ -8,13 +8,14 @@
 // `search` should already be the DEBOUNCED term (trimmed), never the raw
 // per-keystroke searchTerm — the server searches the whole collection, so
 // firing it on every keystroke would hammer the API.
-export function buildFishingRecordsParams({ page, rowsPerPage, search, dateFilter, verifiedFilter }) {
+export function buildFishingRecordsParams({ page, rowsPerPage, search, dateFilter, verifiedFilter, dataset = 'primary' }) {
   const params = new URLSearchParams({
     page: String(page),
     limit: String(rowsPerPage),
     ...(search && { search }),
     ...(dateFilter !== 'all' && { dateFilter }),
     ...(verifiedFilter !== 'all' && { verifiedStatus: verifiedFilter }),
+    dataset,
   });
   return params;
 }

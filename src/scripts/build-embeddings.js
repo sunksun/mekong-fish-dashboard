@@ -53,6 +53,13 @@ const db = getFirestore(app);
 const ai = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 const EMBEDDING_MODEL = process.env.EMBEDDING_MODEL || 'gemini-embedding-001';
 const RAG_COLLECTION = 'rag_embeddings';
+const PRIMARY_STUDY_YEAR = 2026;
+
+function isPrimaryFishingRecord(data) {
+  if (data?.studyDataset === 'historical') return false;
+  const key = fmtDate(data?.catchDate || data?.date || data?.timestamp);
+  return (key?.startsWith(`${PRIMARY_STUDY_YEAR}-`) && key <= fmtDate(new Date())) || false;
+}
 
 // ── Embedding ─────────────────────────────────────────────────
 async function embed(text) {
@@ -378,12 +385,21 @@ async function buildWaterLevelChunks() {
 }
 
 // Format date field ที่อาจเป็น Firestore Timestamp | ISO string
+const BANGKOK_DAY_FORMATTER = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit',
+});
 function fmtDate(v) {
   if (!v) return '';
-  if (typeof v === 'string') return v.slice(0, 10);
-  if (v.seconds) return new Date(v.seconds * 1000).toISOString().slice(0, 10);
-  if (v.toDate) try { return v.toDate().toISOString().slice(0, 10); } catch { return ''; }
-  return '';
+  if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+  let date = null;
+  if (v instanceof Date) date = v;
+  else if (typeof v === 'string') date = new Date(v);
+  else if (v.seconds) date = new Date(v.seconds * 1000);
+  else if (v.toDate) try { date = v.toDate(); } catch { return ''; }
+  if (!date || Number.isNaN(date.getTime())) return '';
+  const parts = BANGKOK_DAY_FORMATTER.formatToParts(date);
+  const read = type => parts.find(part => part.type === type)?.value;
+  return `${read('year')}-${read('month')}-${read('day')}`;
 }
 
 // Thai month name — used by fmtThaiMonth() for converting YYYY-MM chunks to Thai/BE format
@@ -452,6 +468,7 @@ function chunkFishingRecord(d) {
     text: `${header}\n\nรายการปลาที่จับได้:\n${fishListLines.join('\n')}`,
     metadata: {
       date,
+      studyDataset: d.studyDataset || '',
       location,
       gear,
       species_count: fishListLines.length,
@@ -744,7 +761,7 @@ ${[...categories.entries()].sort((a, b) => b[1] - a[1]).map(([c, n]) => `- ${c}:
 async function buildStatsChunks() {
   console.log('  Computing aggregate stats from fishingRecords…');
   const snap = await getDocs(collection(db, 'fishingRecords'));
-  const totalRecords = snap.size;
+  let totalRecords = 0;
 
   let totalWeight = 0;
   let verifiedCount = 0;
@@ -756,6 +773,8 @@ async function buildStatsChunks() {
 
   snap.forEach(docSnap => {
     const d = docSnap.data();
+    if (!isPrimaryFishingRecord(d)) return;
+    totalRecords++;
     const rw = parseFloat(d.totalWeight) || 0;
     totalWeight += rw;
     if (d.verified === true || d.verifiedBy) verifiedCount++;
@@ -876,7 +895,10 @@ ${months.map(([m, c]) => `- ${fmtThaiMonth(m)} (${m}): ${c} บันทึก`)
     });
   }
 
-  return chunks;
+  return chunks.map(chunk => ({
+    ...chunk,
+    metadata: { ...chunk.metadata, studyYear: PRIMARY_STUDY_YEAR },
+  }));
 }
 
 // ── Vector store ops ──────────────────────────────────────────
@@ -944,14 +966,16 @@ async function loadExistingKeys(sourceName) {
 }
 
 // ── Pipeline ──────────────────────────────────────────────────
-async function indexCollection(sourceName, chunker, { force = false } = {}) {
+async function indexCollection(sourceName, chunker, { force = false, include = null } = {}) {
   console.log(`\n=== ${sourceName} ===`);
   const snap = await getDocs(collection(db, sourceName));
   console.log(`  Loaded ${snap.size} documents`);
 
   const allChunks = [];
   snap.forEach(docSnap => {
-    const parts = chunker(docSnap.data());
+    const data = docSnap.data();
+    if (include && !include(data)) return;
+    const parts = chunker(data);
     parts.forEach((p, i) => {
       allChunks.push({
         source: sourceName,
@@ -1073,7 +1097,7 @@ async function main() {
   total += await indexCollection('fish_species', chunkFishSpecies, { force });
   total += await indexCollection('fishingWisdom', chunkWisdom, { force });
   total += await indexCollection('newsArticles', chunkNews, { force });
-  total += await indexCollection('fishingRecords', chunkFishingRecord, { force });
+  total += await indexCollection('fishingRecords', chunkFishingRecord, { force, include: isPrimaryFishingRecord });
   total += await indexCollection('waterQuality', chunkWaterQuality, { force });
   total += await indexStats();
   total += await indexWaterLevels();

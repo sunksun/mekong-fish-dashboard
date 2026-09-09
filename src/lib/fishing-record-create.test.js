@@ -4,6 +4,8 @@ import {
   FISHING_RECORD_WATER_SOURCES,
   buildFishSpeciesOptions,
   getThailandTodayDateKey,
+  parseFishLengthRange,
+  validateFishingRecordDataset,
   parseThailandCatchDate,
 } from './fishing-record-create.js';
 
@@ -19,6 +21,13 @@ test('water sources match the researcher form choices', () => {
     'น้ำสาขา/ห้วยสาขา',
     'ดอนทราย',
   ]);
+});
+
+test('dataset selection prevents historical dates entering the primary study', () => {
+  assert.equal(validateFishingRecordDataset('2026-03-01', 'primary').ok, true);
+  assert.equal(validateFishingRecordDataset('2025-12-31', 'primary').ok, false);
+  assert.equal(validateFishingRecordDataset('2025-12-31', 'historical').ok, true);
+  assert.equal(validateFishingRecordDataset('2026-03-01', '').ok, false);
 });
 
 test('Thailand today uses the Bangkok calendar day', () => {
@@ -48,4 +57,12 @@ test('species options include Thai and local names and ignore unusable rows', ()
     { id: 'b', thaiName: 'บึก', localName: 'ปลาบึก', label: 'บึก (ปลาบึก)' },
     { id: 'a', thaiName: 'ยี่สกทอง', localName: 'เอิน', label: 'ยี่สกทอง (เอิน)' },
   ]);
+});
+
+test('fish length range is optional but must be a complete valid range when supplied', () => {
+  assert.deepEqual(parseFishLengthRange('', ''), { ok: true, minLength: null, maxLength: null });
+  assert.deepEqual(parseFishLengthRange('15.5', '20'), { ok: true, minLength: 15.5, maxLength: 20 });
+  assert.equal(parseFishLengthRange('15', '').ok, false);
+  assert.equal(parseFishLengthRange('0', '20').ok, false);
+  assert.equal(parseFishLengthRange('21', '20').ok, false);
 });

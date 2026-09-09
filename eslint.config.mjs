@@ -15,6 +15,8 @@ const eslintConfig = [
     ignores: [
       "node_modules/**",
       ".next/**",
+      ".firebase/**",
+      "mobile-app-fix-suggestion.js",
       "out/**",
       "build/**",
       "next-env.d.ts",

@@ -21,6 +21,7 @@ test('buildFishingRecordsParams omits search when empty', () => {
   assert.equal(params.get('limit'), '50');
   assert.equal(params.has('dateFilter'), false);
   assert.equal(params.has('verifiedStatus'), false);
+  assert.equal(params.get('dataset'), 'primary');
 });
 
 test('buildFishingRecordsParams includes search/dateFilter/verifiedStatus when set', () => {

@@ -92,7 +92,7 @@ export async function POST(request) {
     if (ragMode === 'rag') {
       const t0 = Date.now();
       try {
-        retrievedChunks = await retrieve(message, { k });
+        retrievedChunks = await retrieve(message, { k, researchScope: 'primary' });
       } catch (retrieveErr) {
         logger.warn('Retrieval failed, falling back to no-RAG for this call:', retrieveErr);
         retrievedChunks = [];
@@ -118,7 +118,7 @@ export async function POST(request) {
             minDate: yearRange?.minDate,
             maxDate: yearRange?.maxDate,
           });
-          structuredAggregate = { ...agg, yearLabel: yearRange?.label || 'ทุกช่วงเวลา (ตั้งแต่เริ่มบันทึก)' };
+          structuredAggregate = { ...agg, yearLabel: yearRange?.label || 'ข้อมูลหลักปี พ.ศ. 2569' };
         }
       } catch (aggErr) {
         logger.warn('Structured aggregate lookup failed, falling back to RAG-only:', aggErr);
@@ -229,6 +229,7 @@ function buildRagPrompt(userMessage, chunks, structuredAggregate) {
   const header = `คุณคือผู้ช่วยตอบคำถามเกี่ยวกับปลาแม่น้ำโขงและระบบนิเวศแม่น้ำโขง
 โปรเจค: Mekong Fish Dashboard
 พื้นที่: แม่น้ำโขงตอนบน อ.เชียงคาน - อ.ปากชม จ.เลย
+ขอบเขตข้อมูลการจับปลาในผลวิจัยหลัก: พ.ศ. 2569 ตั้งแต่ 1 มกราคมถึงวันปัจจุบันเท่านั้น
 แหล่งข้อมูล: ศูนย์วิจัยและพัฒนาประมงน้ำจืดเลย, IUCN Red List`;
 
   let aggregateBlock = '';
@@ -264,6 +265,7 @@ function buildRagPrompt(userMessage, chunks, structuredAggregate) {
 7. สำคัญมาก — คำถามเชิงนับจำนวน/รวมยอด (เช่น "กี่ตัว", "รวมทั้งหมด", "ทั้งปี", "จำนวนรวม", "น้ำหนักรวม"):
    - ถ้ามี "ข้อมูลยืนยันจากระบบ" อยู่ด้านบน (บล็อกที่ระบุว่า "คำนวณจริงจากฐานข้อมูลทั้งหมด") ให้ใช้ตัวเลขจากบล็อกนั้นตอบโดยตรงและมั่นใจได้เต็มที่ เพราะเป็นยอดรวมที่แม่นยำ ไม่ต้องเตือนว่าเป็นตัวอย่างบางส่วน แต่ให้ระบุช่วงเวลาที่ใช้คำนวณด้วย
    - ถ้า "ไม่มี" ข้อมูลยืนยันจากระบบ ให้ถือว่าเอกสารอ้างอิงด้านบนเป็นเพียง "บันทึกตัวอย่าง" ที่ค้นเจอบางส่วนเท่านั้น (ค้นแบบ similarity search ไม่ใช่การสรุปยอดทั้งฐานข้อมูล) ห้ามนำจำนวนจากเอกสารที่เห็นมาบวกกันแล้วสรุปว่าเป็น "ยอดรวมทั้งหมด" เด็ดขาด ให้ตอบเฉพาะสิ่งที่เห็นในเอกสาร พร้อมระบุชัดเจนว่านี่คือ "ตัวอย่างบางส่วน ไม่ใช่ยอดรวมที่แม่นยำ" แล้วแนะนำให้ไปดูหน้า "ฐานข้อมูลปลาที่จับได้" ของชนิดปลานั้นในแดชบอร์ดแทน
+8. ข้อมูลการจับปลาปี พ.ศ. 2565–2568 เป็นข้อมูลย้อนหลังเพื่ออ้างอิงและไม่รวมในผลวิจัยหลัก ถ้าผู้ใช้ถามช่วงดังกล่าว ให้แจ้งขอบเขตนี้แทนการนำตัวเลขย้อนหลังมารวม
 
 กรุณาตอบคำถาม:`;
 

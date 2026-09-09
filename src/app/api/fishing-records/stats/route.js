@@ -10,6 +10,7 @@ import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { withCors, corsPreflightResponse } from '@/lib/cors';
 import { computeFishListTotals } from '@/lib/fish-value';
 import { recordMatchesAnalyticsRange } from '@/lib/fishing-analytics';
+import { intersectWithPrimaryStudyRange, normalizeResearchDataset, recordMatchesResearchDataset } from '@/lib/research-period';
 
 export async function OPTIONS() {
   return corsPreflightResponse();
@@ -23,8 +24,9 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
 
     // Extract query parameters
-    const minDate = searchParams.get('minDate'); // e.g., '2025-01-01'
+    const requestedMinDate = searchParams.get('minDate');
     const userId = searchParams.get('userId') || null;
+    const dataset = normalizeResearchDataset(searchParams.get('dataset') || 'primary');
 
     // Build Firestore query
     let constraints = [];
@@ -36,7 +38,8 @@ export async function GET(request) {
 
     // Date filtering is applied after reading so catchDate/date/timestamp are all supported.
     // Boundaries are Bangkok calendar dates, with maxDate exclusive.
-    const maxDate = searchParams.get('maxDate'); // e.g., '2025-05-01'
+    const requestedMaxDate = searchParams.get('maxDate');
+    const { minDate, maxDate } = intersectWithPrimaryStudyRange(requestedMinDate, requestedMaxDate);
 
     // Create query WITHOUT limit to get all records
     const recordsRef = collection(db, 'fishingRecords');
@@ -54,7 +57,8 @@ export async function GET(request) {
 
     querySnapshot.forEach((doc) => {
       const data = doc.data();
-      if (!recordMatchesAnalyticsRange(data, minDate, maxDate)) return;
+      if (!recordMatchesResearchDataset(data, dataset)) return;
+      if (dataset === 'primary' && !recordMatchesAnalyticsRange(data, minDate, maxDate)) return;
 
       totalRecords++;
 

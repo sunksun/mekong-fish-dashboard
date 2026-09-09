@@ -15,6 +15,8 @@ import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { withCors, corsPreflightResponse } from '@/lib/cors';
 import { requireAuth } from '@/lib/api-auth';
 import { bangkokDayKey, bangkokMonthKey, buildSpeciesResolver, numberOrNull } from '@/lib/research-report-helpers';
+import { recordMatchesResearchDataset } from '@/lib/research-period';
+import { getFishingGearEffort } from '@/lib/fishing-effort';
 
 export const revalidate = 300;
 export async function OPTIONS() { return corsPreflightResponse(); }
@@ -128,15 +130,18 @@ export async function GET(request) {
 
     // 7) Fishing aggregation (monthly)
     const fishingByMonth = {}; // ym -> { totalCount, speciesSet, records }
-    let unverifiedRecords = 0, invalidFishingDates = 0, unmatchedSpecies = 0, invalidFishCounts = 0, fractionalFishCounts = 0;
+    let unverifiedRecords = 0, invalidFishingDates = 0, excludedOutsideStudy = 0, unmatchedSpecies = 0, invalidFishCounts = 0, fractionalFishCounts = 0;
     fishSnap.forEach(doc => {
       const d = doc.data();
-      if (d.verified !== true) { unverifiedRecords++; return; }
       const dt = getRecordDate(d);
       if (!dt) { invalidFishingDates++; return; }
+      if (!recordMatchesResearchDataset(d)) { excludedOutsideStudy++; return; }
+      if (d.verified !== true) { unverifiedRecords++; return; }
       const key = bangkokMonthKey(dt);
-      if (!fishingByMonth[key]) fishingByMonth[key] = { totalCount: 0, species: new Set(), records: 0 };
+      if (!fishingByMonth[key]) fishingByMonth[key] = { totalCount: 0, species: new Set(), records: 0, effortCount: 0, effortUnits100m: 0, nominalEligibleRecords: 0, missingNetLengthRecords: 0 };
       fishingByMonth[key].records++;
+      let recordCount = 0;
+      let hasAnalyzedFish = false;
       (d.fishList || []).forEach(fish => {
         const rawName = getFishName(fish);
         const resolved = resolveSpecies(fish);
@@ -146,9 +151,17 @@ export async function GET(request) {
         const count = numberOrNull(fish.count ?? fish.quantity);
         if (count === null || count < 0) { invalidFishCounts++; return; }
         if (!Number.isInteger(count)) fractionalFishCounts++;
+        hasAnalyzedFish = true;
+        recordCount += count;
         fishingByMonth[key].totalCount += count;
         fishingByMonth[key].species.add(name);
       });
+      const effort = getFishingGearEffort(d);
+      if (hasAnalyzedFish && effort.eligible) {
+        fishingByMonth[key].effortCount += recordCount;
+        fishingByMonth[key].effortUnits100m += effort.lengthUnits100m;
+        fishingByMonth[key].nominalEligibleRecords++;
+      } else if (hasAnalyzedFish && effort.gearFamily === 'gillnet') fishingByMonth[key].missingNetLengthRecords++;
     });
 
     // 8) Correlation ระหว่าง water quality (โขง) กับ fishing
@@ -159,6 +172,7 @@ export async function GET(request) {
 
     const corrArr = { temperature: [], pH: [], dissolvedOxygen: [], tss: [], ec: [], arsenic: [] };
     const fishCountArr = [];
+    const nominalCountArr = [];
     const speciesRichnessArr = [];
     const commonMonths = [];
     for (const m of candidateMonths) {
@@ -167,6 +181,7 @@ export async function GET(request) {
       commonMonths.push(m);
       for (const p of Object.keys(corrArr)) corrArr[p].push(wq[p]);
       fishCountArr.push(fishingByMonth[m].totalCount);
+      nominalCountArr.push(fishingByMonth[m].effortUnits100m > 0 ? fishingByMonth[m].effortCount / fishingByMonth[m].effortUnits100m : null);
       speciesRichnessArr.push(fishingByMonth[m].species.size);
     }
 
@@ -175,13 +190,19 @@ export async function GET(request) {
       n: commonMonths.length,
       nByParameter: {},
       vsFishCount: {},
+      vsNominalCountIndex: {},
       vsSpeciesRichness: {},
+      nByParameterNominal: {},
     };
     for (const p of Object.keys(corrArr)) {
       correlations.vsFishCount[p] = pearson(corrArr[p], fishCountArr);
+      correlations.vsNominalCountIndex[p] = pearson(corrArr[p], nominalCountArr);
       correlations.vsSpeciesRichness[p] = pearson(corrArr[p], speciesRichnessArr);
       correlations.nByParameter[p] = corrArr[p].filter((value, index) =>
         value != null && !isNaN(value) && fishCountArr[index] != null
+      ).length;
+      correlations.nByParameterNominal[p] = corrArr[p].filter((value, index) =>
+        value != null && !isNaN(value) && nominalCountArr[index] != null
       ).length;
     }
 
@@ -222,12 +243,16 @@ export async function GET(request) {
       },
       fishingQuality: {
         sourceRecords: fishSnap.size,
-        includedVerifiedRecords: fishSnap.size - unverifiedRecords - invalidFishingDates,
+        includedVerifiedRecords: fishSnap.size - unverifiedRecords - invalidFishingDates - excludedOutsideStudy,
+        excludedOutsideStudy,
         unverifiedRecords,
         invalidDates: invalidFishingDates,
         unmatchedSpecies,
         invalidCounts: invalidFishCounts,
         fractionalCounts: fractionalFishCounts,
+        nominalIndexEligibleRecords: Object.values(fishingByMonth).reduce((sum, month) => sum + month.nominalEligibleRecords, 0),
+        missingNetLengthRecords: Object.values(fishingByMonth).reduce((sum, month) => sum + month.missingNetLengthRecords, 0),
+        tripCountCollected: false,
       },
     }));
   } catch (error) {

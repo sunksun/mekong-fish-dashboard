@@ -3,6 +3,8 @@ import { adminDb } from '@/lib/firebase-admin';
 import { requireAuth } from '@/lib/api-auth';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { bangkokMonthKey, bangkokYear, buildSpeciesResolver, monthCoverage } from '@/lib/research-report-helpers';
+import { PRIMARY_STUDY_YEAR, recordMatchesResearchDataset } from '@/lib/research-period';
+import { calculateNominalCatchIndex, getFishingGearEffort } from '@/lib/fishing-effort';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GET /api/fishing-records/summary
@@ -51,11 +53,11 @@ function getFishName(fish) {
   return (fish.name || fish.commonName || 'ไม่ระบุ').toString().trim();
 }
 
-// Mirror of getFishCount() — coerces to number the same safe way the reports
-// rely on (avoids the "5"+3 string-concat class of bug).
+// Research summaries must not invent one fish when count/quantity is absent.
 function getFishCount(fish) {
   if (!fish) return 0;
-  const v = fish.count ?? fish.quantity ?? 1;
+  const v = fish.count ?? fish.quantity;
+  if (v === '' || v == null) return null;
   const parsed = Number(v);
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
 }
@@ -87,7 +89,10 @@ export async function GET(request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const year = searchParams.get('year'); // optional, e.g. "2026"
+    const year = searchParams.get('year') || String(PRIMARY_STUDY_YEAR);
+    if (year !== String(PRIMARY_STUDY_YEAR)) {
+      return NextResponse.json({ success: false, error: 'รายงานหลักรองรับข้อมูลปี พ.ศ. 2569 เท่านั้น' }, { status: 400 });
+    }
 
     // Read all records with the Admin SDK (bypasses Firestore rules on the server).
     // No default limit — reports need the full series (avoids the /api/water-levels
@@ -107,12 +112,14 @@ export async function GET(request) {
     });
 
     const data = [];
-    let unverified = 0, invalidDate = 0, unmatchedSpecies = 0, missingSpot = 0, fractionalCounts = 0, invalidCounts = 0;
+    let unverified = 0, invalidDate = 0, excludedOutsideStudy = 0, unmatchedSpecies = 0, missingSpot = 0, fractionalCounts = 0, invalidCounts = 0;
+    let nominalIndexEligibleRecords = 0, missingNetLengthRecords = 0, nonGillnetRecords = 0;
     snapshot.forEach((docSnap) => {
       const d = docSnap.data();
-      if (d.verified !== true) { unverified++; return; }
       const ts = getRecordDate(d);
       if (!ts) { invalidDate++; return; }
+      if (!recordMatchesResearchDataset(d)) { excludedOutsideStudy++; return; }
+      if (d.verified !== true) { unverified++; return; }
 
       // Server-side year filter, using Bangkok-local year (see getBangkokYear)
       // so the boundary matches what the client browser computed historically.
@@ -127,8 +134,27 @@ export async function GET(request) {
           return [];
         }
         if (!Number.isInteger(count)) fractionalCounts++;
-        return [{ speciesId: resolved.speciesId, name: resolved.name || getFishName(f), count, weight: getFishWeight(f) }];
+        const minLength = Number(f.minLength);
+        const maxLength = Number(f.maxLength);
+        return [{
+          speciesId: resolved.speciesId,
+          name: resolved.name || getFishName(f),
+          count,
+          weight: getFishWeight(f),
+          minLength: Number.isFinite(minLength) && minLength > 0 ? minLength : null,
+          maxLength: Number.isFinite(maxLength) && maxLength > 0 ? maxLength : null,
+        }];
       });
+
+      const effort = getFishingGearEffort(d);
+      if (effort.eligible) nominalIndexEligibleRecords++;
+      else if (effort.gearFamily === 'gillnet') missingNetLengthRecords++;
+      else nonGillnetRecords++;
+      const catchTotals = fishList.reduce((totals, fish) => ({
+        count: totals.count + fish.count,
+        weight: totals.weight + fish.weight,
+      }), { count: 0, weight: 0 });
+      const nominalCatchIndex = calculateNominalCatchIndex({ ...catchTotals, effort });
 
       const rawSpotName = String(d.location?.spotName || '').trim();
       const matchedSpot = spotsByName.get(rawSpotName);
@@ -137,7 +163,27 @@ export async function GET(request) {
       if (!spotId) missingSpot++;
 
       // date as ISO string; getRecordDate on the client accepts an ISO string.
-      data.push({ id: docSnap.id, date: ts.toISOString(), month: bangkokMonthKey(ts), spotId, spotName, fishList });
+      data.push({
+        id: docSnap.id,
+        date: ts.toISOString(),
+        month: bangkokMonthKey(ts),
+        spotId,
+        spotName,
+        fishList,
+        gear: {
+          family: effort.gearFamily,
+          name: effort.gearName,
+          totalDeployedLengthMeters: effort.totalDeployedLengthMeters,
+          meshSizesCm: effort.meshSizesCm,
+        },
+        nominalEffort: {
+          eligible: effort.eligible,
+          lengthUnits100m: effort.lengthUnits100m,
+          effortUnit: effort.effortUnit,
+          quality: effort.effortQuality,
+        },
+        nominalCatchIndex,
+      });
     });
 
     // Response contains report-safe identifiers and aggregates — no userId,
@@ -150,10 +196,15 @@ export async function GET(request) {
         includedVerifiedRecords: data.length,
         unverified,
         invalidDate,
+        excludedOutsideStudy,
         unmatchedSpecies,
         missingSpot,
         fractionalCounts,
         invalidCounts,
+        nominalIndexEligibleRecords,
+        missingNetLengthRecords,
+        nonGillnetRecords,
+        tripCountCollected: false,
         coverage: monthCoverage(data.map(row => row.month)),
       },
     });

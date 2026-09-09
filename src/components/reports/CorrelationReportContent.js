@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import {
-  Box, Container, Typography, Card, CardContent, Grid, CircularProgress,
-  Alert, Select, MenuItem, FormControl, InputLabel, Chip, Tooltip
+  Box, Container, Typography, Card, CardContent, CircularProgress,
+  Alert, Select, MenuItem, FormControl, InputLabel, Chip
 } from '@mui/material';
 import {
   ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, ZAxis,
@@ -13,11 +13,20 @@ import {
 import { Waves, InfoOutlined } from '@mui/icons-material';
 import { authFetch } from '@/lib/api-client';
 import { getFishName, getFishCount, isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
-import { bangkokYear } from '@/lib/research-report-helpers';
 import { toThaiYear } from '@/lib/date-format';
+import { PRIMARY_STUDY_YEAR } from '@/lib/research-period';
 
-const CURRENT_YEAR = Number(bangkokYear(new Date()));
-const YEAR_OPTIONS = Array.from({ length: 5 }, (_, i) => CURRENT_YEAR - i);
+const CURRENT_YEAR = PRIMARY_STUDY_YEAR;
+const YEAR_OPTIONS = [PRIMARY_STUDY_YEAR];
+const FISH_METRICS = {
+  countPer100mDay: { label: 'ดัชนีจำนวนต่อมอง 100 ม./วันบันทึก', short: 'ตัว/100 ม./วันบันทึก', nominal: true },
+  kgPer100mDay: { label: 'ดัชนีน้ำหนักต่อมอง 100 ม./วันบันทึก', short: 'กก./100 ม./วันบันทึก', nominal: true },
+  fishCount: { label: 'จำนวนปลารวม (ค่าดิบ)', short: 'ตัว' },
+  fishWeight: { label: 'น้ำหนักปลารวม (ค่าดิบ)', short: 'กก.' },
+  averageWeight: { label: 'น้ำหนักเฉลี่ยต่อตัว', short: 'กก./ตัว' },
+  minLength: { label: 'ความยาวต่ำสุดของกลุ่มตัวอย่าง', short: 'ซม.', sizeRange: true },
+  maxLength: { label: 'ความยาวสูงสุดของกลุ่มตัวอย่าง', short: 'ซม.', sizeRange: true },
+};
 
 function pearsonR(xs, ys) {
   const n = xs.length;
@@ -49,6 +58,7 @@ export default function CorrelationReportContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [quality, setQuality] = useState(null);
+  const [fishMetric, setFishMetric] = useState('countPer100mDay');
 
   useEffect(() => {
     setLoading(true);
@@ -69,12 +79,37 @@ export default function CorrelationReportContent() {
         (fishRes.data || []).forEach(d => {
           const key = d.month;
           if (!key) return;
-          if (!monthMap[key]) monthMap[key] = { totalCount: 0, totalWeight: 0, records: 0 };
+          if (!monthMap[key]) monthMap[key] = {
+            totalCount: 0, totalWeight: 0, records: 0,
+            effortCount: 0, effortWeight: 0, effortUnits100m: 0,
+            eligibleRecords: 0, missingNetLengthRecords: 0,
+            minLength: null, maxLength: null,
+          };
+          let recordCount = 0;
+          let recordWeight = 0;
+          let hasAnalyzedFish = false;
           (d.fishList || []).forEach(f => {
             if (isExcludedOrPlaceholder(getFishName(f))) return; // ตัดกุ้งและปลาไม่ทราบชื่อ/placeholder ออกจากรายงาน
-            monthMap[key].totalCount += getFishCount(f);
-            monthMap[key].totalWeight += parseFloat(f.weight) || 0;
+            const count = getFishCount(f);
+            const weight = parseFloat(f.weight) || 0;
+            hasAnalyzedFish = true;
+            recordCount += count;
+            recordWeight += weight;
+            const minLength = Number(f.minLength);
+            const maxLength = Number(f.maxLength);
+            if (Number.isFinite(minLength) && minLength > 0 && Number.isFinite(maxLength) && maxLength >= minLength) {
+              monthMap[key].minLength = monthMap[key].minLength === null ? minLength : Math.min(monthMap[key].minLength, minLength);
+              monthMap[key].maxLength = monthMap[key].maxLength === null ? maxLength : Math.max(monthMap[key].maxLength, maxLength);
+            }
           });
+          monthMap[key].totalCount += recordCount;
+          monthMap[key].totalWeight += recordWeight;
+          if (hasAnalyzedFish && d.nominalEffort?.eligible && Number(d.nominalEffort.lengthUnits100m) > 0) {
+            monthMap[key].effortCount += recordCount;
+            monthMap[key].effortWeight += recordWeight;
+            monthMap[key].effortUnits100m += Number(d.nominalEffort.lengthUnits100m);
+            monthMap[key].eligibleRecords += 1;
+          } else if (hasAnalyzedFish && d.gear?.family === 'gillnet') monthMap[key].missingNetLengthRecords += 1;
           monthMap[key].records += 1;
         });
         setFishingData(monthMap);
@@ -114,21 +149,34 @@ export default function CorrelationReportContent() {
         waterLevel: avgWater,
         fishCount: hasFishingRecords ? (fish.totalCount || 0) : null,
         fishWeight: hasFishingRecords ? Math.round((fish.totalWeight || 0) * 10) / 10 : null,
+        countPer100mDay: fish.effortUnits100m > 0 ? fish.effortCount / fish.effortUnits100m : null,
+        kgPer100mDay: fish.effortUnits100m > 0 ? fish.effortWeight / fish.effortUnits100m : null,
+        averageWeight: hasFishingRecords && fish.totalCount > 0 ? fish.totalWeight / fish.totalCount : null,
+        minLength: fish.minLength ?? null,
+        maxLength: fish.maxLength ?? null,
+        eligibleRecords: fish.eligibleRecords || 0,
+        missingNetLengthRecords: fish.missingNetLengthRecords || 0,
         records: fish.records || 0,
       };
     });
     return months;
   }, [fishingData, waterData, year]);
 
-  const scatterPoints = combined.filter(d => d.waterLevel !== null && d.records > 0);
+  const scatterPoints = combined.filter(d => d.waterLevel !== null && d[fishMetric] !== null);
 
   const r = useMemo(() => {
     if (scatterPoints.length < 3) return null;
     return pearsonR(
       scatterPoints.map(d => d.waterLevel),
-      scatterPoints.map(d => d.fishCount)
+      scatterPoints.map(d => d[fishMetric])
     );
-  }, [scatterPoints]);
+  }, [fishMetric, scatterPoints]);
+
+  const effortCounts = useMemo(() => combined.reduce((totals, row) => ({
+    eligible: totals.eligible + row.eligibleRecords,
+    missingLength: totals.missingLength + row.missingNetLengthRecords,
+  }), { eligible: 0, missingLength: 0 }), [combined]);
+  const metric = FISH_METRICS[fishMetric];
 
   return (
     <Container maxWidth="xl" sx={{ py: 3 }}>
@@ -138,7 +186,7 @@ export default function CorrelationReportContent() {
         <Box>
           <Typography variant="h5" fontWeight="bold">ความสัมพันธ์สิ่งแวดล้อม</Typography>
           <Typography variant="body2" color="text.secondary">
-            ระดับน้ำแม่น้ำโขง vs จำนวนปลาที่บันทึกว่าจับได้รายเดือน
+            ระดับน้ำแม่น้ำโขง vs ตัวชี้วัดการจับปลาและขนาดปลารายเดือน
           </Typography>
         </Box>
       </Box>
@@ -151,6 +199,12 @@ export default function CorrelationReportContent() {
             {YEAR_OPTIONS.map(y => (
               <MenuItem key={y} value={String(y)}>{toThaiYear(y)}</MenuItem>
             ))}
+          </Select>
+        </FormControl>
+        <FormControl size="small" sx={{ minWidth: 320 }}>
+          <InputLabel>ตัวแปรปลา</InputLabel>
+          <Select value={fishMetric} label="ตัวแปรปลา" onChange={e => setFishMetric(e.target.value)}>
+            {Object.entries(FISH_METRICS).map(([key, item]) => <MenuItem key={key} value={key}>{item.label}</MenuItem>)}
           </Select>
         </FormControl>
         {r !== null && (
@@ -168,7 +222,9 @@ export default function CorrelationReportContent() {
         <Alert severity="warning" sx={{ mb: 2 }}>เดือนปัจจุบันยังเก็บข้อมูลไม่ครบ และไม่ควรเปรียบเทียบกับเดือนเต็มโดยตรง</Alert>
       )}
       <Alert severity="info" sx={{ mb: 2 }}>
-        วิเคราะห์เฉพาะเดือนที่มีทั้งระดับน้ำและบันทึกการจับปลา (n = {scatterPoints.length}) ผลเป็นความสัมพันธ์เชิงสำรวจและไม่แสดงเหตุ–ผล เพราะยังไม่ได้ปรับด้วยความพยายามจับ (CPUE)
+        วิเคราะห์เฉพาะเดือนที่มีทั้งระดับน้ำและค่า {metric.label} (n = {scatterPoints.length}) ผลเป็นความสัมพันธ์เชิงสำรวจและไม่แสดงเหตุ–ผล
+        {metric.nominal ? ` ดัชนีใช้บันทึกมองที่มีความยาว ${effortCounts.eligible} บันทึก และตัดมองที่ขาดความยาว ${effortCounts.missingLength} บันทึก จำนวนเที่ยวต่อวันไม่ได้เก็บ จึงไม่ใช่ CPUE ต่อเที่ยว` : ' ตัวแปรนี้ไม่ได้ปรับด้วยจำนวนเที่ยวหรือความยาวเครื่องมือ'}
+        {metric.sizeRange ? ' ค่าความยาวเป็นขอบเขตของกลุ่มตัวอย่าง ไม่ใช่ค่าเฉลี่ยรายตัว' : ''}
       </Alert>
 
       {loading ? (
@@ -179,7 +235,7 @@ export default function CorrelationReportContent() {
           <Card sx={{ mb: 3 }}>
             <CardContent>
               <Typography variant="subtitle1" fontWeight="bold" mb={2}>
-                แนวโน้มระดับน้ำ (ม.) และจำนวนปลาที่จับได้ (ตัว) รายเดือน {toThaiYear(year)}
+                แนวโน้มระดับน้ำ (ม.) และ{metric.label} รายเดือน {toThaiYear(year)}
               </Typography>
               {combined.every(d => d.records === 0) ? (
                 <Alert severity="info">ไม่พบข้อมูลการจับปลาในปี {toThaiYear(year)}</Alert>
@@ -189,10 +245,10 @@ export default function CorrelationReportContent() {
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="period" tick={{ fontSize: 12 }} />
                     <YAxis yAxisId="water" label={{ value: 'ระดับน้ำ (ม.)', angle: -90, position: 'insideLeft', offset: 10, style: { fontSize: 11 } }} tick={{ fontSize: 12 }} />
-                    <YAxis yAxisId="fish" orientation="right" label={{ value: 'จำนวน (ตัว)', angle: 90, position: 'insideRight', offset: 10, style: { fontSize: 11 } }} tick={{ fontSize: 12 }} />
+                    <YAxis yAxisId="fish" orientation="right" label={{ value: metric.short, angle: 90, position: 'insideRight', offset: 10, style: { fontSize: 11 } }} tick={{ fontSize: 12 }} />
                     <ReTooltip />
                     <Legend />
-                    <Bar yAxisId="fish" dataKey="fishCount" name="จำนวนปลา (ตัว)" fill="#90caf9" radius={[4, 4, 0, 0]} />
+                    <Bar yAxisId="fish" dataKey={fishMetric} name={metric.label} fill="#90caf9" radius={[4, 4, 0, 0]} />
                     <Line yAxisId="water" type="monotone" dataKey="waterLevel" name="ระดับน้ำ (ม.)" stroke="#1976d2" strokeWidth={2} dot={{ r: 4 }} connectNulls />
                   </ComposedChart>
                 </ResponsiveContainer>
@@ -202,7 +258,7 @@ export default function CorrelationReportContent() {
               <Box sx={{ mt: 2, p: 2, bgcolor: '#e3f2fd', borderRadius: 1, borderLeft: '4px solid #1976d2' }}>
                 <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.8 }}>
                   <strong>การอ่านกราฟ:</strong> กราฟแสดงความสัมพันธ์ระหว่างระดับน้ำแม่น้ำโขง (เส้นน้ำเงิน, แกนซ้าย)
-                  กับจำนวนปลาที่จับได้ (แท่งฟ้า, แกนขวา) ในแต่ละเดือน
+                  กับ{metric.label} (แท่งฟ้า, แกนขวา) ในแต่ละเดือน
                   <br />
                   <strong>การตีความ:</strong> ใช้ดูว่าระดับน้ำและจำนวนที่บันทึกว่าจับได้เปลี่ยนไปในช่วงเวลาเดียวกันหรือไม่
                   {r !== null && (
@@ -225,7 +281,7 @@ export default function CorrelationReportContent() {
           <Card sx={{ mb: 3 }}>
             <CardContent>
               <Typography variant="subtitle1" fontWeight="bold" mb={2}>
-                Scatter Plot — ระดับน้ำ vs จำนวนปลา
+                Scatter Plot — ระดับน้ำ vs {metric.label}
               </Typography>
               {scatterPoints.length < 3 ? (
                 <Alert severity="info">ข้อมูลไม่เพียงพอสำหรับคำนวณความสัมพันธ์ (ต้องการอย่างน้อย 3 เดือนที่มีทั้งระดับน้ำและการจับปลา)</Alert>
@@ -234,7 +290,7 @@ export default function CorrelationReportContent() {
                   <ScatterChart margin={{ top: 10, right: 20, bottom: 20, left: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="waterLevel" name="ระดับน้ำ (ม.)" label={{ value: 'ระดับน้ำ (ม.)', position: 'insideBottom', offset: -10, style: { fontSize: 12 } }} tick={{ fontSize: 12 }} />
-                    <YAxis dataKey="fishCount" name="จำนวนปลา" label={{ value: 'จำนวนปลา (ตัว)', angle: -90, position: 'insideLeft', offset: 10, style: { fontSize: 11 } }} tick={{ fontSize: 12 }} />
+                    <YAxis dataKey={fishMetric} name={metric.label} label={{ value: metric.short, angle: -90, position: 'insideLeft', offset: 10, style: { fontSize: 11 } }} tick={{ fontSize: 12 }} />
                     <ZAxis range={[60, 60]} />
                     <ReTooltip cursor={{ strokeDasharray: '3 3' }} formatter={(v, n) => [v, n]} />
                     <Scatter name="เดือน" data={scatterPoints} fill="#1976d2" />
@@ -246,10 +302,10 @@ export default function CorrelationReportContent() {
               <Box sx={{ mt: 2, p: 2, bgcolor: '#f3e5f5', borderRadius: 1, borderLeft: '4px solid #7b1fa2' }}>
                 <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.8 }}>
                   <strong>การอ่านกราฟ:</strong> แต่ละจุดคือ 1 เดือน — แกน X คือระดับน้ำเฉลี่ย (ม.)
-                  แกน Y คือจำนวนปลาที่จับในเดือนนั้น
+                  แกน Y คือ{metric.label}ในเดือนนั้น
                   <br />
-                  <strong>การตีความ:</strong> หากจุดเรียงตัวเป็นเส้นตรงเฉียงขึ้น = ความสัมพันธ์เชิงบวก (น้ำมาก → จับได้มาก)
-                  หากเรียงเฉียงลง = เชิงลบ (น้ำมาก → จับได้น้อย) หากกระจัดกระจาย = ไม่มีความสัมพันธ์เชิงเส้น
+                  <strong>การตีความ:</strong> หากจุดเรียงตัวเฉียงขึ้น ตัวแปรทั้งสองมีแนวโน้มเพิ่มพร้อมกัน
+                  หากเรียงเฉียงลง ตัวแปรหนึ่งมีแนวโน้มลดเมื่ออีกตัวเพิ่ม หากกระจัดกระจายยังไม่พบความสัมพันธ์เชิงเส้นชัดเจน
                   <br />
                   Scatter Plot ช่วยให้เห็นภาพรวมที่ตัวเลข r เพียงอย่างเดียวไม่บอก —
                   เช่น มี outlier หรือความสัมพันธ์ที่ไม่เป็นเชิงเส้นหรือไม่

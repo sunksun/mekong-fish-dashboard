@@ -26,9 +26,12 @@ import { getFirestore, collection, getDocs } from 'firebase/firestore';
 import { getFishCount, getFishName, isExcludedOrPlaceholder } from '../src/lib/firestore-helpers.js';
 
 const arg = (k) => { const i = process.argv.indexOf(k); return i > -1 ? process.argv[i + 1] : null; };
+const dayKey = (date) => new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit',
+}).format(date);
 const DRY = process.argv.includes('--dry');
-const UNTIL = arg('--until');
-const FROM = arg('--from');
+const UNTIL = arg('--until') || dayKey(new Date());
+const FROM = arg('--from') || '2026-01-01';
 const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
 if (!apiKey) { console.error('Missing NEXT_PUBLIC_FIREBASE_API_KEY — node --env-file=.env.local …'); process.exit(1); }
 const db = getFirestore(initializeApp({ apiKey, projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'tracking-fish-app' }));
@@ -43,8 +46,9 @@ const provinceOf = (d) => (d.location?.address?.province || d.location?.province
 const snap = await getDocs(collection(db, 'fishingRecords'));
 let recs = snap.docs.map((d) => d.data());
 const total0 = recs.length;
-if (FROM) { const lo = new Date(FROM + 'T00:00:00'); recs = recs.filter((r) => { const dt = toDate(r.date); return dt && dt >= lo; }); }
-if (UNTIL) { const hi = new Date(UNTIL + 'T23:59:59'); recs = recs.filter((r) => { const dt = toDate(r.date); return dt && dt <= hi; }); }
+recs = recs.filter((r) => r.studyDataset !== 'historical');
+if (FROM) recs = recs.filter((r) => { const dt = toDate(r.catchDate || r.date || r.timestamp); return dt && dayKey(dt) >= FROM; });
+if (UNTIL) recs = recs.filter((r) => { const dt = toDate(r.catchDate || r.date || r.timestamp); return dt && dayKey(dt) <= UNTIL && dayKey(dt) < '2027-01-01'; });
 
 const counts = {}, recCounts = {}, weights = {};
 let individuals = 0, weight = 0;

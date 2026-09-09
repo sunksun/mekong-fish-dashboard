@@ -5,26 +5,38 @@ import {
   Box, Container, Typography, Card, CardContent, Grid, CircularProgress,
   Alert, Select, MenuItem, FormControl, InputLabel, Chip, Collapse,
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper,
-  IconButton, Tooltip, Divider
+  IconButton
 } from '@mui/material';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
-  Tooltip as ReTooltip, Legend, ResponsiveContainer
+  Tooltip as ReTooltip, ResponsiveContainer
 } from 'recharts';
-import { LocationOn, ExpandMore, ExpandLess, Phishing } from '@mui/icons-material';
+import { LocationOn, ExpandMore, ExpandLess } from '@mui/icons-material';
 import { getFishName, isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
 import { authFetch } from '@/lib/api-client';
-import { bangkokMonthKey, bangkokYear, numberOrNull } from '@/lib/research-report-helpers';
+import { bangkokMonthKey, numberOrNull } from '@/lib/research-report-helpers';
 import { toThaiYear } from '@/lib/date-format';
+import { PRIMARY_STUDY_YEAR } from '@/lib/research-period';
 
-const CURRENT_YEAR = Number(bangkokYear(new Date()));
+const CURRENT_YEAR = PRIMARY_STUDY_YEAR;
 
 const MONTH_LABELS = [
   'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
   'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
 ];
 
-const COLORS = ['#1976d2', '#388e3c', '#f57c00', '#7b1fa2', '#c62828', '#00838f', '#558b2f', '#e65100', '#283593', '#4e342e'];
+const METRICS = {
+  totalCount: { label: 'จำนวนปลา', unit: 'ตัว', decimals: 0 },
+  totalWeight: { label: 'น้ำหนักปลา', unit: 'กก.', decimals: 2 },
+  recordCount: { label: 'จำนวนบันทึก', unit: 'ครั้ง', decimals: 0 },
+  countPer100mDay: { label: 'ดัชนีจำนวนต่อมอง 100 ม./วันบันทึก', unit: 'ตัว/100 ม./วันบันทึก', decimals: 2, nominal: true },
+  kgPer100mDay: { label: 'ดัชนีน้ำหนักต่อมอง 100 ม./วันบันทึก', unit: 'กก./100 ม./วันบันทึก', decimals: 2, nominal: true },
+  averageWeightKg: { label: 'น้ำหนักเฉลี่ยต่อตัว', unit: 'กก./ตัว', decimals: 3 },
+};
+
+const formatMetric = (value, metric) => value == null
+  ? '—'
+  : Number(value).toLocaleString('th-TH', { maximumFractionDigits: METRICS[metric].decimals });
 
 function SpotRow({ spot, rank }) {
   const [open, setOpen] = useState(false);
@@ -50,12 +62,16 @@ function SpotRow({ spot, rank }) {
         </TableCell>
         <TableCell align="right">{spot.speciesCount} ชนิด</TableCell>
         <TableCell align="right">{spot.totalCount} ตัว</TableCell>
+        <TableCell align="right">{spot.totalWeight.toLocaleString('th-TH', { maximumFractionDigits: 2 })} กก.</TableCell>
         <TableCell align="right">{spot.recordCount} ครั้ง</TableCell>
+        <TableCell align="right">{formatMetric(spot.countPer100mDay, 'countPer100mDay')}</TableCell>
+        <TableCell align="right">{formatMetric(spot.kgPer100mDay, 'kgPer100mDay')}</TableCell>
+        <TableCell align="right">{spot.minLength == null ? '—' : `${spot.minLength}–${spot.maxLength} ซม.`}</TableCell>
       </TableRow>
 
       {/* Expanded species breakdown */}
       <TableRow>
-        <TableCell colSpan={5} sx={{ py: 0, px: 0 }}>
+        <TableCell colSpan={9} sx={{ py: 0, px: 0 }}>
           <Collapse in={open} timeout="auto" unmountOnExit>
             <Box sx={{ px: 4, py: 2, bgcolor: '#fafafa', borderBottom: '1px solid #e0e0e0' }}>
               <Typography variant="subtitle2" fontWeight="bold" mb={1} color="text.secondary">
@@ -103,12 +119,10 @@ export default function SpotsReportContent() {
   const [error, setError] = useState(null);
   const [selectedYear, setSelectedYear] = useState(String(CURRENT_YEAR));
   const [selectedMonth, setSelectedMonth] = useState('all');
+  const [selectedMetric, setSelectedMetric] = useState('totalCount');
   const [quality, setQuality] = useState(null);
 
-  const yearOptions = useMemo(() => {
-    const years = [...new Set(allRecords.map(record => record.year))].sort((a, b) => b - a);
-    return years.length ? years : [CURRENT_YEAR];
-  }, [allRecords]);
+  const yearOptions = [PRIMARY_STUDY_YEAR];
 
   useEffect(() => {
     setLoading(true);
@@ -125,6 +139,8 @@ export default function SpotsReportContent() {
           year: Number(d.month?.slice(0, 4)),
           month: Number(d.month?.slice(5, 7)),
           fishList: d.fishList || [],
+          gear: d.gear || null,
+          nominalEffort: d.nominalEffort || null,
         }));
         setAllRecords(records);
         setQuality(body.quality || null);
@@ -142,26 +158,56 @@ export default function SpotsReportContent() {
     });
   }, [allRecords, selectedYear, selectedMonth]);
 
-  // Aggregate by spot
+  const locatedRecords = useMemo(() => filtered.filter(record => Boolean(record.spotId)), [filtered]);
+
+  // Aggregate only records linked to one of the registered study spots.
   const spotsData = useMemo(() => {
     const spotMap = {};
-    filtered.forEach(r => {
-      const spotKey = r.spotId || `unknown:${r.spotName}`;
+    locatedRecords.forEach(r => {
+      const spotKey = r.spotId;
       if (!spotMap[spotKey]) {
-        spotMap[spotKey] = { spotId: r.spotId, spotName: r.spotName, speciesMap: {}, recordCount: 0 };
+        spotMap[spotKey] = {
+          spotId: r.spotId, spotName: r.spotName, speciesMap: {}, recordCount: 0,
+          eligibleRecords: 0, missingNetLengthRecords: 0, nonGillnetRecords: 0,
+          effortUnits100m: 0, effortCatchCount: 0, effortCatchWeight: 0,
+          minLength: null, maxLength: null, sizeRangeEntries: 0,
+        };
       }
       const entry = spotMap[spotKey];
       entry.recordCount += 1;
+      let recordCount = 0;
+      let recordWeight = 0;
+      let hasAnalyzedFish = false;
       r.fishList.forEach(f => {
         const name = getFishName(f);
         if (isExcludedOrPlaceholder(name)) return; // ตัดกุ้งและปลาไม่ทราบชื่อ/placeholder ออกจากรายงาน
+        hasAnalyzedFish = true;
         const speciesKey = f.speciesId || `name:${name}`;
         const count = numberOrNull(f.count) ?? 0;
         const weight = numberOrNull(f.weight) ?? 0;
+        recordCount += count;
+        recordWeight += weight;
+        const minLength = numberOrNull(f.minLength);
+        const maxLength = numberOrNull(f.maxLength);
+        if (minLength !== null && minLength > 0 && maxLength !== null && maxLength >= minLength) {
+          entry.minLength = entry.minLength === null ? minLength : Math.min(entry.minLength, minLength);
+          entry.maxLength = entry.maxLength === null ? maxLength : Math.max(entry.maxLength, maxLength);
+          entry.sizeRangeEntries += 1;
+        }
         if (!entry.speciesMap[speciesKey]) entry.speciesMap[speciesKey] = { name, count: 0, weight: 0 };
         entry.speciesMap[speciesKey].count += count;
         entry.speciesMap[speciesKey].weight += weight;
       });
+      if (hasAnalyzedFish && r.nominalEffort?.eligible && Number(r.nominalEffort.lengthUnits100m) > 0) {
+        entry.eligibleRecords += 1;
+        entry.effortUnits100m += Number(r.nominalEffort.lengthUnits100m);
+        entry.effortCatchCount += recordCount;
+        entry.effortCatchWeight += recordWeight;
+      } else if (hasAnalyzedFish && r.gear?.family === 'gillnet') {
+        entry.missingNetLengthRecords += 1;
+      } else if (hasAnalyzedFish) {
+        entry.nonGillnetRecords += 1;
+      }
     });
 
     return Object.values(spotMap)
@@ -170,25 +216,62 @@ export default function SpotsReportContent() {
           .sort((a, b) => b.count - a.count)
           .map(v => ({ name: v.name, count: v.count, weight: Math.round(v.weight * 100) / 100 }));
         const totalCount = species.reduce((a, b) => a + b.count, 0);
+        const totalWeight = species.reduce((a, b) => a + b.weight, 0);
         return {
+          spotId: s.spotId,
           spotName: s.spotName,
           speciesCount: species.length,
           totalCount,
+          totalWeight,
           recordCount: s.recordCount,
+          averageWeightKg: totalCount > 0 ? totalWeight / totalCount : null,
+          countPer100mDay: s.effortUnits100m > 0 ? s.effortCatchCount / s.effortUnits100m : null,
+          kgPer100mDay: s.effortUnits100m > 0 ? s.effortCatchWeight / s.effortUnits100m : null,
+          eligibleRecords: s.eligibleRecords,
+          effortUnits100m: s.effortUnits100m,
+          effortCatchCount: s.effortCatchCount,
+          effortCatchWeight: s.effortCatchWeight,
+          missingNetLengthRecords: s.missingNetLengthRecords,
+          nonGillnetRecords: s.nonGillnetRecords,
+          minLength: s.minLength,
+          maxLength: s.maxLength,
+          sizeRangeEntries: s.sizeRangeEntries,
           species,
         };
       })
-      .sort((a, b) => b.totalCount - a.totalCount);
-  }, [filtered]);
+      .sort((a, b) => (b[selectedMetric] ?? -1) - (a[selectedMetric] ?? -1));
+  }, [locatedRecords, selectedMetric]);
 
   // Chart data — top 10 spots, species richness + total
   const chartData = useMemo(() => {
     return spotsData.slice(0, 10).map(s => ({
       spot: s.spotName.length > 12 ? s.spotName.slice(0, 12) + '…' : s.spotName,
-      'ชนิด (S)': s.speciesCount,
-      'จำนวนตัว': s.totalCount,
+      value: s[selectedMetric],
     }));
-  }, [spotsData]);
+  }, [spotsData, selectedMetric]);
+
+  const effortQuality = useMemo(() => spotsData.reduce((totals, spot) => ({
+    eligible: totals.eligible + spot.eligibleRecords,
+    missingLength: totals.missingLength + spot.missingNetLengthRecords,
+    nonGillnet: totals.nonGillnet + spot.nonGillnetRecords,
+    sizeRanges: totals.sizeRanges + spot.sizeRangeEntries,
+  }), { eligible: 0, missingLength: 0, nonGillnet: 0, sizeRanges: 0 }), [spotsData]);
+
+  const overallSelectedMetric = useMemo(() => {
+    const totalCount = spotsData.reduce((sum, spot) => sum + spot.totalCount, 0);
+    const totalWeight = spotsData.reduce((sum, spot) => sum + spot.totalWeight, 0);
+    const effortUnits = spotsData.reduce((sum, spot) => sum + spot.effortUnits100m, 0);
+    if (selectedMetric === 'countPer100mDay') {
+      return effortUnits > 0 ? spotsData.reduce((sum, spot) => sum + spot.effortCatchCount, 0) / effortUnits : null;
+    }
+    if (selectedMetric === 'kgPer100mDay') {
+      return effortUnits > 0 ? spotsData.reduce((sum, spot) => sum + spot.effortCatchWeight, 0) / effortUnits : null;
+    }
+    if (selectedMetric === 'averageWeightKg') return totalCount > 0 ? totalWeight / totalCount : null;
+    if (selectedMetric === 'totalCount') return totalCount;
+    if (selectedMetric === 'totalWeight') return totalWeight;
+    return locatedRecords.length;
+  }, [locatedRecords.length, selectedMetric, spotsData]);
 
   const periodLabel = selectedMonth === 'all'
     ? `ปี ${toThaiYear(selectedYear)} (ทุกเดือน)`
@@ -231,9 +314,18 @@ export default function SpotsReportContent() {
           </Select>
         </FormControl>
 
+        <FormControl size="small" sx={{ minWidth: 280 }}>
+          <InputLabel>ตัวชี้วัด</InputLabel>
+          <Select value={selectedMetric} label="ตัวชี้วัด" onChange={e => setSelectedMetric(e.target.value)}>
+            {Object.entries(METRICS).map(([key, item]) => (
+              <MenuItem key={key} value={key}>{item.label}</MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+
         {spotsData.length > 0 && (
           <Chip
-            label={`${periodLabel} — ${spotsData.length} จุดจับ | ${filtered.length} บันทึก`}
+            label={`${periodLabel} — ${spotsData.length} จุดจับ | ${locatedRecords.length} บันทึกที่ผูกจุดแล้ว`}
             color="primary"
             variant="outlined"
             size="small"
@@ -249,6 +341,13 @@ export default function SpotsReportContent() {
           {selectedIncludesPartialMonth ? ' · เดือนปัจจุบันยังเก็บข้อมูลไม่ครบ' : ''}
         </Alert>
       )}
+      {METRICS[selectedMetric].nominal && (
+        <Alert severity="info" sx={{ mb: 2 }}>
+          ดัชนีนี้คำนวณเฉพาะบันทึกเครื่องมือมองที่มีความยาวรวมซึ่งวางจริง โดยใช้ผลรวมปลา ÷ ผลรวมหน่วยความยาวมอง 100 เมตร
+          ({effortQuality.eligible} บันทึกคำนวณได้ · มองที่ขาดความยาว {effortQuality.missingLength} บันทึก · เครื่องมือชนิดอื่น {effortQuality.nonGillnet} บันทึก)
+          จำนวนเที่ยวต่อวันไม่ได้เก็บ จึงเป็นดัชนีต่อวันบันทึกและไม่ใช่ CPUE ต่อเที่ยว
+        </Alert>
+      )}
 
       {loading ? (
         <Box display="flex" justifyContent="center" py={8}><CircularProgress /></Box>
@@ -261,8 +360,8 @@ export default function SpotsReportContent() {
             {[
               { label: 'จุดจับปลา', value: spotsData.length, unit: 'จุด', color: '#1976d2' },
               { label: 'รวมชนิดพันธุ์ (ไม่ซ้ำ)', value: [...new Set(spotsData.flatMap(s => s.species.map(f => f.name)))].length, unit: 'ชนิด', color: '#388e3c' },
-              { label: 'รวมจำนวนตัวที่จับ', value: spotsData.reduce((a, b) => a + b.totalCount, 0).toLocaleString(), unit: 'ตัว', color: '#f57c00' },
-              { label: 'รวมบันทึก', value: filtered.length, unit: 'ครั้ง', color: '#7b1fa2' },
+              { label: METRICS[selectedMetric].label, value: formatMetric(overallSelectedMetric, selectedMetric), unit: METRICS[selectedMetric].unit, color: '#f57c00' },
+              { label: 'ช่วงขนาดที่มีข้อมูล', value: effortQuality.sizeRanges, unit: 'รายการปลา', color: '#7b1fa2' },
             ].map(c => (
               <Grid size={{ xs: 6, sm: 3 }} key={c.label}>
                 <Card sx={{ borderTop: `4px solid ${c.color}` }}>
@@ -280,30 +379,26 @@ export default function SpotsReportContent() {
           <Card sx={{ mb: 3 }}>
             <CardContent>
               <Typography variant="subtitle1" fontWeight="bold" mb={2}>
-                เปรียบเทียบจุดจับ (Top 10) — {periodLabel}
+                เปรียบเทียบจุดจับ (Top 10) ตาม{METRICS[selectedMetric].label} — {periodLabel}
               </Typography>
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={chartData} margin={{ top: 5, right: 20, left: 0, bottom: 40 }}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="spot" tick={{ fontSize: 11 }} angle={-20} textAnchor="end" interval={0} />
-                  <YAxis yAxisId="count" tick={{ fontSize: 12 }} />
-                  <YAxis yAxisId="species" orientation="right" tick={{ fontSize: 12 }} />
+                  <YAxis tick={{ fontSize: 12 }} />
                   <ReTooltip />
-                  <Legend />
-                  <Bar yAxisId="count" dataKey="จำนวนตัว" fill="#90caf9" radius={[4, 4, 0, 0]} />
-                  <Bar yAxisId="species" dataKey="ชนิด (S)" fill="#a5d6a7" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="value" name={`${METRICS[selectedMetric].label} (${METRICS[selectedMetric].unit})`} fill="#1976d2" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
 
               {/* คำบรรยายใต้กราฟ */}
               <Box sx={{ mt: 2, p: 2, bgcolor: '#e3f2fd', borderRadius: 1, borderLeft: '4px solid #1976d2' }}>
                 <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.8 }}>
-                  <strong>การอ่านกราฟ:</strong> เปรียบเทียบ 10 จุดจับปลาที่มีผลผลิตสูงสุด —
-                  แท่งฟ้า (แกนซ้าย) = จำนวนตัวที่จับ, แท่งเขียว (แกนขวา) = จำนวนชนิดที่พบ
-                  <br />
-                  <strong>การตีความ:</strong> จุดที่ทั้ง 2 ค่าสูงคือจุดที่มีจำนวนและชนิดในบันทึกสูงในช่วงที่เลือก
-                  จุดที่ <strong>จำนวนตัวสูงแต่ชนิดต่ำ</strong> อาจมีปลาเพียงไม่กี่ชนิดเป็นสัดส่วนหลัก
-                  จุดที่ <strong>ชนิดสูงแต่จำนวนต่ำ</strong> พบหลายชนิดแต่จำนวนต่อชนิดต่ำ ควรเทียบกับจำนวนเที่ยวและเครื่องมือจับก่อนสรุปเชิงนิเวศ
+                  <strong>การอ่านกราฟ:</strong> เปรียบเทียบ 10 จุดตาม{METRICS[selectedMetric].label}ในช่วงที่เลือก
+                  {METRICS[selectedMetric].nominal
+                    ? ' ค่านี้ปรับด้วยความยาวรวมของมองที่วางจริง แต่ยังไม่ปรับด้วยจำนวนเที่ยวต่อวัน'
+                    : ' ค่านี้เป็นผลรวมจากบันทึกและควรพิจารณาจำนวนบันทึก เครื่องมือ และฤดูกาลร่วมด้วย'}
+                  ห้ามตีความขนาดแท่งเป็นความหนาแน่นประชากรปลาโดยตรง
                 </Typography>
               </Box>
             </CardContent>
@@ -323,7 +418,11 @@ export default function SpotsReportContent() {
                       <TableCell>จุดจับปลา</TableCell>
                       <TableCell align="right">จำนวนชนิด</TableCell>
                       <TableCell align="right">จำนวนตัว</TableCell>
+                      <TableCell align="right">น้ำหนัก</TableCell>
                       <TableCell align="right">จำนวนบันทึก</TableCell>
+                      <TableCell align="right">ตัว/100 ม./วันบันทึก</TableCell>
+                      <TableCell align="right">กก./100 ม./วันบันทึก</TableCell>
+                      <TableCell align="right">ช่วงขนาด</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
@@ -337,11 +436,12 @@ export default function SpotsReportContent() {
               {/* คำบรรยายใต้ตาราง */}
               <Box sx={{ mt: 2, p: 2, bgcolor: '#fff3e0', borderRadius: 1, borderLeft: '4px solid #f57c00' }}>
                 <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.8 }}>
-                  <strong>การอ่านตาราง:</strong> รายการจุดจับเรียงตามจำนวนปลาที่จับได้รวม (มาก → น้อย)
+                  <strong>การอ่านตาราง:</strong> รายการจุดจับเรียงตาม{METRICS[selectedMetric].label} (มาก → น้อย)
                   <br />
                   <strong>คลิกที่แถว</strong> เพื่อขยายดูรายชนิดปลาที่จับได้ในจุดนั้น พร้อมจำนวน น้ำหนัก และสัดส่วน
                   <br />
                   <strong>ประโยชน์:</strong> ใช้คัดเลือกจุดที่ควรศึกษาต่อจากความถี่และความหลากหลายในบันทึก
+                  ช่วงขนาดเป็นค่าต่ำสุด–สูงสุดของกลุ่มตัวอย่างที่มีข้อมูล ไม่ใช่การแจกแจงความยาวรายตัว
                   โดยต้องพิจารณาความพยายามจับ ฤดูกาล และความครบถ้วนของข้อมูลร่วมด้วย
                 </Typography>
               </Box>

@@ -169,7 +169,7 @@ const CreatePaymentPage = () => {
         }
 
         // Fetch all records for the selected fisher
-        const response = await fetch(`/api/fishing-records?userId=${selectedFisher.id}&limit=1000`);
+        const response = await fetch(`/api/fishing-records?userId=${selectedFisher.id}&limit=1000&dataset=all`);
         const result = await response.json();
 
         if (result.success) {

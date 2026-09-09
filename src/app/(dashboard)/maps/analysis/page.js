@@ -39,6 +39,7 @@ export default function SpatialAnalysisPage() {
   const [gisLoading, setGisLoading] = useState(true);
   const [verifiedFilter, setVerifiedFilter] = useState('verified');
   const [speciesFilter, setSpeciesFilter] = useState('all');
+  const [gearFilter, setGearFilter] = useState('all');
   const [retry, setRetry] = useState(0);
   const [loading, setLoading] = useState(true);
 
@@ -72,7 +73,7 @@ export default function SpatialAnalysisPage() {
   useEffect(() => {
     const controller = new AbortController();
     setGisLoading(true); setGisError('');
-    const params = new URLSearchParams({ month: selectedCatchMonth, verified: verifiedFilter, species: speciesFilter });
+    const params = new URLSearchParams({ month: selectedCatchMonth, verified: verifiedFilter, species: speciesFilter, gear: gearFilter });
     authFetch(`/api/maps/analysis?${params}`, { signal: controller.signal })
       .then(async response => {
         if (response.status === 401) throw new Error('ยืนยันการเข้าสู่ระบบไม่สำเร็จ กรุณาเข้าสู่ระบบใหม่แล้วลองอีกครั้ง');
@@ -85,7 +86,7 @@ export default function SpatialAnalysisPage() {
       .catch(error => { if (!controller.signal.aborted) setGisError(error.message || 'โหลดข้อมูล GIS ไม่สำเร็จ'); })
       .finally(() => { if (!controller.signal.aborted) setGisLoading(false); });
     return () => controller.abort();
-  }, [selectedCatchMonth, verifiedFilter, speciesFilter, retry]);
+  }, [selectedCatchMonth, verifiedFilter, speciesFilter, gearFilter, retry]);
   const catchMonthOptions = (gisData?.months || []).map(key => ({ key, label: new Date(`${key}-01T12:00:00+07:00`).toLocaleDateString('th-TH', { month: 'long', year: 'numeric', timeZone: 'Asia/Bangkok' }) }));
   const fishingSpots = useMemo(() => orderMekongFlowSpots((gisData?.fish.features || []).map(f => ({ id: f.id, spotName: f.properties.name, longitude: f.geometry?.coordinates[0], latitude: f.geometry?.coordinates[1] }))), [gisData]);
   const spotSpeciesMap = Object.fromEntries((gisData?.fish.features || []).map(f => [f.id, f.properties.topFish]));
@@ -221,6 +222,7 @@ export default function SpatialAnalysisPage() {
               </Box>
               <FormControl size="small" sx={{ minWidth: 160 }}><InputLabel>สถานะข้อมูล</InputLabel><Select label="สถานะข้อมูล" value={verifiedFilter} onChange={e => setVerifiedFilter(e.target.value)}><MenuItem value="verified">ยืนยันแล้ว</MenuItem><MenuItem value="all">ทั้งหมด</MenuItem></Select></FormControl>
               <FormControl size="small" sx={{ minWidth: 160, maxWidth: 250 }}><InputLabel>ชนิดปลา</InputLabel><Select label="ชนิดปลา" value={speciesFilter} onChange={e => setSpeciesFilter(e.target.value)}><MenuItem value="all">ทุกชนิด</MenuItem>{(gisData?.species || []).map(s => <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>)}</Select></FormControl>
+              <FormControl size="small" sx={{ minWidth: 180 }}><InputLabel>กลุ่มเครื่องมือ</InputLabel><Select label="กลุ่มเครื่องมือ" value={gearFilter} onChange={e => setGearFilter(e.target.value)}><MenuItem value="all">ทุกเครื่องมือ</MenuItem><MenuItem value="gillnet">มอง/อวนลอย</MenuItem><MenuItem value="other">เครื่องมืออื่น</MenuItem></Select></FormControl>
               <FormControl size="small" sx={{ minWidth: 220 }}>
                 <InputLabel>ช่วงเวลา</InputLabel>
                 <Select

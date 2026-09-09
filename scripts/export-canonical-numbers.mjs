@@ -18,7 +18,12 @@ import {
 } from '../src/lib/firestore-helpers.js';
 import { shannonWiener, simpsonD } from '../src/lib/biodiversity-helpers.js';
 
-const argUntil = (() => { const i = process.argv.indexOf('--until'); return i > -1 ? process.argv[i + 1] : null; })();
+const argValue = (name) => { const i = process.argv.indexOf(name); return i > -1 ? process.argv[i + 1] : null; };
+const dayKey = (date) => new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit',
+}).format(date);
+const argUntil = argValue('--until') || dayKey(new Date());
+const argFrom = argValue('--from') || '2026-01-01';
 const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
 if (!apiKey) { console.error('Missing NEXT_PUBLIC_FIREBASE_API_KEY — run with: node --env-file=.env.local …'); process.exit(1); }
 const db = getFirestore(initializeApp({ apiKey, projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'tracking-fish-app' }));
@@ -32,10 +37,14 @@ const [recSnap, spSnap, userSnap, spotSnap] = await Promise.all(
 
 let records = recSnap.docs.map((d) => ({ _id: d.id, ...d.data() }));
 const totalBeforeCut = records.length;
-if (argUntil) {
-  const cut = new Date(argUntil + 'T23:59:59');
-  records = records.filter((r) => { const dt = toDate(r.date); return dt && dt <= cut; });
+records = records.filter((r) => r.studyDataset !== 'historical');
+if (argFrom) {
+  records = records.filter((r) => { const dt = toDate(r.catchDate || r.date || r.timestamp); return dt && dayKey(dt) >= argFrom; });
 }
+if (argUntil) records = records.filter((r) => {
+  const dt = toDate(r.catchDate || r.date || r.timestamp);
+  return dt && dayKey(dt) <= argUntil && dayKey(dt) < '2027-01-01';
+});
 
 // ── records ────────────────────────────────────────────────────────────────
 const verified = records.filter(isVerified).length;
@@ -75,7 +84,7 @@ const md = `# CANONICAL_NUMBERS — ชุดตัวเลขอ้างอ�
 > รันใหม่ทุกครั้งที่ข้อมูลเปลี่ยน แล้ว commit ไฟล์นี้พร้อมกัน
 >
 > * เวลาที่รัน: \`${stamp}\`
-> * ขอบเขต snapshot: ${argUntil ? `บันทึกที่ \`date <= ${argUntil}\`` : 'ทั้งฐานข้อมูล (ไม่ได้ตรึงวันที่ — ใส่ --until เพื่อตรึง)'}
+> * ขอบเขต snapshot: \`${argFrom} <= date ${argUntil ? `<= ${argUntil}` : '< 2027-01-01'}\` (ข้อมูลหลักปี พ.ศ. 2569)
 > * บันทึกทั้งฐานข้อมูลขณะรัน: ${totalBeforeCut.toLocaleString()} รายการ
 
 ## 1. ชุดข้อมูลบันทึกการจับปลา

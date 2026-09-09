@@ -21,6 +21,7 @@ import { getCachedFishingRecordsDocs } from '@/lib/fishing-records-cache';
 import { buildWaterAlerts } from '@/lib/water-alerts';
 import { formatThaiShort } from '@/lib/date-format';
 import { getRecordDate, isVerified } from '@/lib/firestore-helpers';
+import { recordMatchesResearchDataset } from '@/lib/research-period';
 import {
   aggregateFishGalleryData,
   economicQuantityThreshold,
@@ -155,7 +156,9 @@ export async function GET(request) {
 
     // ── Fishing records → gallery + stats ────────────────────
     const allRecords = [];
-    fullRecordsSnap.forEach(doc => allRecords.push({ id: doc.id, ...doc.data() }));
+    fullRecordsSnap.forEach(doc => {
+      if (recordMatchesResearchDataset(doc.data())) allRecords.push({ id: doc.id, ...doc.data() });
+    });
 
     const verifiedRecords = allRecords.filter(r => r.verified === true);
     const allSpecies = aggregateFishGalleryData(verifiedRecords, speciesLookup);
@@ -193,6 +196,7 @@ export async function GET(request) {
     let fullTotalWeight = 0;
     fullRecordsSnap.forEach(doc => {
       const record = doc.data();
+      if (!recordMatchesResearchDataset(record)) return;
       fullTotalRecords++;
       // Weight totals cover ALL records (matches the fishing/records dashboard);
       // verified count is tracked separately.
@@ -436,8 +440,7 @@ export async function GET(request) {
       success: true,
       generatedAt: new Date().toISOString(),
       stats: {
-        // Headline stats reflect the FULL fishingRecords collection (fullRecordsSnap),
-        // not the 300-record gallery window (allRecords) — otherwise totals cap at 300.
+        // Headline stats use the full primary-study subset, not a recent-record window.
         totalRecords: fullTotalRecords,
         totalWeight: parseFloat(fullTotalWeight.toFixed(1)),
         totalValue: parseFloat(totalValue.toFixed(1)),

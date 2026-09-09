@@ -85,6 +85,7 @@ export async function GET(request) {
         searchParams.get('verifiedStatus') || searchParams.get('verified') || 'all',
       dateFilter: searchParams.get('dateFilter') || 'all',
       minDate: searchParams.get('minDate') || null,
+      dataset: searchParams.get('dataset') || 'primary',
       userId: searchParams.get('userId') || null,
       page: null,
     });

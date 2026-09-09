@@ -120,6 +120,8 @@ export default function ForecastReportContent() {
   const [error, setError] = useState(null);
   const [forecastMonths, setForecastMonths] = useState(6);
   const [selectedSpecies, setSelectedSpecies] = useState('__total__');
+  const [forecastMetric, setForecastMetric] = useState('nominal');
+  const [nominalMonthly, setNominalMonthly] = useState({});
   const [quality, setQuality] = useState(null);
 
   useEffect(() => {
@@ -134,17 +136,32 @@ export default function ForecastReportContent() {
       .then(res => {
         if (!res.success) throw new Error(res.error || 'โหลดข้อมูลไม่สำเร็จ');
         const byMonth = {};
+        const effortByMonth = {};
         (res.data || []).forEach(d => {
           const key = d.month;
           if (!key) return;
           if (!byMonth[key]) byMonth[key] = {};
+          if (!effortByMonth[key]) effortByMonth[key] = { count: 0, units: 0, eligibleRecords: 0 };
+          let recordCount = 0;
+          let hasAnalyzedFish = false;
           (d.fishList || []).forEach(f => {
             const name = getFishName(f);
             if (isExcludedOrPlaceholder(name)) return; // ตัดกุ้งและปลาไม่ทราบชื่อ/placeholder ออกจากรายงาน
-            byMonth[key][name] = (byMonth[key][name] || 0) + getFishCount(f);
+            const count = getFishCount(f);
+            hasAnalyzedFish = true;
+            recordCount += count;
+            byMonth[key][name] = (byMonth[key][name] || 0) + count;
           });
+          if (hasAnalyzedFish && d.nominalEffort?.eligible && Number(d.nominalEffort.lengthUnits100m) > 0) {
+            effortByMonth[key].count += recordCount;
+            effortByMonth[key].units += Number(d.nominalEffort.lengthUnits100m);
+            effortByMonth[key].eligibleRecords += 1;
+          }
         });
         setRawMonthly(byMonth);
+        setNominalMonthly(Object.fromEntries(Object.entries(effortByMonth).flatMap(([key, value]) => value.units > 0
+          ? [[key, { __nominal__: value.count / value.units }]]
+          : [])));
         setQuality(res.quality || null);
       })
       .catch(e => setError(e.message))
@@ -167,9 +184,9 @@ export default function ForecastReportContent() {
   }, [rawMonthly]);
 
   // Build historical series for selected species (or total)
-  const historicalSeries = useMemo(() => {
-    return continuousSeries(rawMonthly, selectedSpecies);
-  }, [rawMonthly, selectedSpecies]);
+  const historicalSeries = useMemo(() => forecastMetric === 'nominal'
+    ? continuousSeries(nominalMonthly, '__nominal__')
+    : continuousSeries(rawMonthly, selectedSpecies), [forecastMetric, nominalMonthly, rawMonthly, selectedSpecies]);
 
   // Build smoothed + regression + forecast
   const { chartData, model, r2Label, trendLabel, validation } = useMemo(() => {
@@ -234,6 +251,8 @@ export default function ForecastReportContent() {
     { value: '__total__', label: 'รวมทุกชนิด' },
     ...topSpecies.map(s => ({ value: s, label: s })),
   ];
+  const valueUnit = forecastMetric === 'nominal' ? 'ตัว/100 ม./วันบันทึก' : 'ตัว';
+  const valueLabel = forecastMetric === 'nominal' ? 'ดัชนีการจับต่อความยาวมอง' : 'จำนวนที่บันทึกว่าจับได้';
 
   return (
     <Container maxWidth="xl" sx={{ py: 3 }}>
@@ -241,7 +260,7 @@ export default function ForecastReportContent() {
       <Box display="flex" alignItems="center" gap={2} mb={1}>
         <QueryStats sx={{ fontSize: 36, color: 'primary.main' }} />
         <Box>
-          <Typography variant="h5" fontWeight="bold">พยากรณ์จำนวนที่บันทึกว่าจับได้</Typography>
+          <Typography variant="h5" fontWeight="bold">พยากรณ์แนวโน้มการจับปลา</Typography>
           <Typography variant="body2" color="text.secondary">
             Linear Regression + Moving Average จากข้อมูลการจับปลาย้อนหลัง
           </Typography>
@@ -250,6 +269,7 @@ export default function ForecastReportContent() {
 
       <Alert severity="warning" icon={<WarningAmber />} sx={{ mb: 3 }}>
         ผลพยากรณ์เป็น <strong>การประมาณการเชิงสำรวจ</strong> จาก Linear Regression ของข้อมูลการจับที่ยืนยันแล้ว ไม่ใช่การพยากรณ์ประชากรปลา และไม่ควรใช้เป็นข้อสรุปเชิงนโยบายเพียงอย่างเดียว
+        {forecastMetric === 'nominal' && ' ดัชนีปรับด้วยความยาวมอง แต่ไม่ได้เก็บจำนวนเที่ยวต่อวัน จึงไม่ใช่ CPUE ต่อเที่ยว'}
       </Alert>
       {quality?.coverage && (
         <Alert severity="info" sx={{ mb: 2 }}>
@@ -259,6 +279,14 @@ export default function ForecastReportContent() {
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
+      <FormControl size="small" sx={{ minWidth: 280, mb: 2 }}>
+        <InputLabel>ตัวแปรพยากรณ์</InputLabel>
+        <Select value={forecastMetric} label="ตัวแปรพยากรณ์" onChange={e => setForecastMetric(e.target.value)}>
+          <MenuItem value="nominal">ดัชนีจำนวนต่อมอง 100 ม./วันบันทึก</MenuItem>
+          <MenuItem value="raw">จำนวนตัวรวม (ค่าดิบ)</MenuItem>
+        </Select>
+      </FormControl>
+
       {loading ? (
         <Box display="flex" justifyContent="center" py={8}><CircularProgress /></Box>
       ) : !rawMonthly || !hasEnoughTrainingData ? (
@@ -267,6 +295,7 @@ export default function ForecastReportContent() {
         <>
           {/* Controls */}
           <Box display="flex" gap={3} mb={3} flexWrap="wrap" alignItems="flex-end">
+            {forecastMetric === 'raw' && (
             <FormControl size="small" sx={{ minWidth: 200 }}>
               <InputLabel>ชนิดปลา</InputLabel>
               <Select value={selectedSpecies} label="ชนิดปลา" onChange={e => setSelectedSpecies(e.target.value)}>
@@ -275,6 +304,7 @@ export default function ForecastReportContent() {
                 ))}
               </Select>
             </FormControl>
+            )}
 
             <Box sx={{ minWidth: 240 }}>
               <Typography variant="caption" color="text.secondary">
@@ -315,7 +345,7 @@ export default function ForecastReportContent() {
           <Card sx={{ mb: 3 }}>
             <CardContent>
               <Typography variant="subtitle1" fontWeight="bold" mb={2}>
-                กราฟพยากรณ์{selectedSpecies === '__total__' ? 'รวมทุกชนิด' : ` — ${selectedSpecies}`}
+                กราฟพยากรณ์{valueLabel}{forecastMetric === 'raw' && selectedSpecies !== '__total__' ? ` — ${selectedSpecies}` : ''}
               </Typography>
               <ResponsiveContainer width="100%" height={360}>
                 <ComposedChart data={chartData} margin={{ top: 10, right: 20, left: 0, bottom: 5 }}>
@@ -329,10 +359,10 @@ export default function ForecastReportContent() {
                   <ReTooltip
                     formatter={(val, name) => {
                       const labels = {
-                        actual: 'จำนวนจริง (ตัว)',
+                        actual: `ค่าจริง (${valueUnit})`,
                         smoothed: 'ค่าเฉลี่ยเคลื่อนที่',
                         trend: 'เส้นแนวโน้ม',
-                        forecast: 'พยากรณ์ (ตัว)',
+                        forecast: `พยากรณ์ (${valueUnit})`,
                         ciRange: 'ช่วงพยากรณ์ 95%',
                       };
                       return [val ?? '-', labels[name] || name];
@@ -429,7 +459,12 @@ export default function ForecastReportContent() {
                   )}
                   <br />
                   <strong>การตีความ:</strong>{' '}
-                  {selectedSpecies === '__total__' ? (
+                  {forecastMetric === 'nominal' ? (
+                    <>
+                      กราฟนี้คำนวณดัชนีรายเดือนจากผลรวมจำนวนปลา ÷ ผลรวมหน่วยความยาวมอง 100 เมตร เฉพาะบันทึกมองที่มีความยาวใช้ได้
+                      ผลลัพธ์เป็นต่อวันบันทึกและใช้ตั้งสมมติฐานเท่านั้น เพราะไม่มีจำนวนเที่ยวจริงและจำนวนเดือนฝึกยังจำกัด
+                    </>
+                  ) : selectedSpecies === '__total__' ? (
                     <>
                       กราฟนี้คำนวณ <strong>ผลรวมของปลาทุกชนิด</strong> ในแต่ละเดือน เพื่อพยากรณ์ปริมาณการจับปลาโดยภาพรวมในอนาคต
                       ใช้เป็นฉากทัศน์เบื้องต้นสำหรับตั้งคำถามวิจัย และต้องตรวจร่วมกับข้อมูลความพยายามจับและภาคสนาม
@@ -460,7 +495,7 @@ export default function ForecastReportContent() {
                   <TableHead>
                     <TableRow sx={{ bgcolor: 'orange.50', '& th': { bgcolor: '#fff3e0' } }}>
                       <TableCell>เดือน</TableCell>
-                      <TableCell align="right">พยากรณ์ (ตัว)</TableCell>
+                      <TableCell align="right">พยากรณ์ ({valueUnit})</TableCell>
                       <TableCell align="right">ขอบล่าง 95%</TableCell>
                       <TableCell align="right">ขอบบน 95%</TableCell>
                     </TableRow>
@@ -481,7 +516,7 @@ export default function ForecastReportContent() {
           </Card>
 
           {/* Multi-species overview */}
-          {topSpecies.length > 1 && (
+          {forecastMetric === 'raw' && topSpecies.length > 1 && (
             <Card>
               <CardContent>
                 <Typography variant="subtitle1" fontWeight="bold" mb={1}>

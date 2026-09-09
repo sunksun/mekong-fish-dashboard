@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, query, where, Timestamp } from 'firebase/firestore';
+import { collection, getDocs } from 'firebase/firestore';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { withCors, corsPreflightResponse } from '@/lib/cors';
+import { intersectWithPrimaryStudyRange, recordMatchesResearchDataset } from '@/lib/research-period';
+import { recordMatchesAnalyticsRange } from '@/lib/fishing-analytics';
 
 export async function OPTIONS() {
   return corsPreflightResponse();
@@ -14,24 +16,19 @@ export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
     const species = searchParams.get('species');
-    const minDate = searchParams.get('minDate');
-    const maxDate = searchParams.get('maxDate');
+    const { minDate, maxDate } = intersectWithPrimaryStudyRange(searchParams.get('minDate'), searchParams.get('maxDate'));
 
     if (!species) {
       return NextResponse.json({ success: false, error: 'species is required' }, { status: 400 });
     }
 
-    const constraints = [];
-    if (minDate) constraints.push(where('date', '>=', Timestamp.fromDate(new Date(minDate))));
-    if (maxDate) constraints.push(where('date', '<', Timestamp.fromDate(new Date(maxDate))));
-
-    const q = query(collection(db, 'fishingRecords'), ...constraints);
-    const snapshot = await getDocs(q);
+    const snapshot = await getDocs(collection(db, 'fishingRecords'));
 
     const records = [];
 
     snapshot.forEach((doc) => {
       const data = doc.data();
+      if (!recordMatchesResearchDataset(data) || !recordMatchesAnalyticsRange(data, minDate, maxDate)) return;
 
       // Search in fishList only (to avoid duplication)
       if (!data.fishList || !Array.isArray(data.fishList)) return;

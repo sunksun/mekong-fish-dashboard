@@ -26,8 +26,9 @@ export default function MonthlyGisMap({data,error,loading,onRetry}) {
   if(loading || !data) return <Typography>กำลังโหลดข้อมูล GIS...</Typography>;
   const fish=data.fish.features, water=data.water.features;
   const visible=[...fish.filter(f=>f.geometry && f.properties.records && (layers.fish || layers.diversity || (layers.rare && f.properties.rare.length))),...water.filter(f=>f.geometry && (layers.water || layers.rain))];
-  const labels={count:'จำนวนปลา (ตัว)',weight:'น้ำหนัก (กก.)',records:'รายการบันทึก (ครั้ง)'};
-  const maximum=Math.max(1,...fish.map(f=>f.properties[metric]));
+  const labels={count:'จำนวนปลา (ตัว)',weight:'น้ำหนัก (กก.)',records:'รายการบันทึก (ครั้ง)',averageWeightKg:'น้ำหนักเฉลี่ย (กก./ตัว)',countPer100mDay:'ดัชนีจำนวนต่อมอง 100 ม./วันบันทึก',kgPer100mDay:'ดัชนีน้ำหนักต่อมอง 100 ม./วันบันทึก'};
+  const isNominalMetric=['countPer100mDay','kgPer100mDay'].includes(metric);
+  const maximum=Math.max(1,...fish.map(f=>Number(f.properties[metric]) || 0));
   const maxDiversity=Math.max(1,...fish.map(f=>f.properties.diversity));
   return <Box>
     <Box display="flex" flexWrap="wrap" alignItems="center" gap={1} mb={1}>
@@ -35,11 +36,12 @@ export default function MonthlyGisMap({data,error,loading,onRetry}) {
       <Select size="small" value={metric} onChange={e=>setMetric(e.target.value)} inputProps={{'aria-label':'ตัวชี้วัดปลา'}}>{Object.entries(labels).map(([key,label])=><MenuItem key={key} value={key}>{label}</MenuItem>)}</Select>
     </Box>
     <Typography variant="body2" color="text.secondary" mb={1}>วงกลมเขียว: {labels[metric]} (ขนาดเทียบค่าสูงสุด {fmt(maximum)}) · สีม่วง: จำนวนชนิดปลา · ขอบส้ม: พบ CR/EN/VU/NT · การ์ดขอบฟ้า: ระดับน้ำ · ไอคอนหยดน้ำ: มีข้อมูลฝน</Typography>
+    {isNominalMetric && <Alert severity="info" sx={{mb:1}}>คำนวณเฉพาะบันทึกเครื่องมือมองที่มีความยาวรวมซึ่งวางจริง: คำนวณได้ {data.quality.nominalIndexEligibleRecords} บันทึก · ขาดความยาว {data.quality.missingNetLengthRecords} บันทึก · เครื่องมืออื่น {data.quality.nonGillnetRecords} บันทึก จำนวนเที่ยวต่อวันไม่ได้เก็บ จึงไม่ใช่ CPUE ต่อเที่ยว</Alert>}
     {!apiKey ? <Alert severity="warning">ไม่สามารถเปิดแผนที่ได้ในขณะนี้</Alert> : <APIProvider apiKey={apiKey}><Map style={{height:520,width:'100%'}} defaultCenter={{lat:17.9,lng:101.7}} defaultZoom={10} mapId="mekong-monthly-gis" gestureHandling="cooperative">
       <Fit features={fitFeatures}/>
       {visible.map(f=>{
         const p=f.properties, isFish=p.kind==='fish';
-        const size=isFish ? 28+Math.sqrt(p[metric]/maximum)*38 : undefined;
+        const size=isFish ? 28+Math.sqrt((Number(p[metric]) || 0)/maximum)*38 : undefined;
         return <AdvancedMarker key={`${p.kind}-${f.id}`} position={{lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0]}} onClick={()=>setSelected(f)} title={p.name}>
           {isFish ? <Box sx={{width:size,height:size,borderRadius:'50%',bgcolor:layers.diversity?`hsl(280 55% ${75-40*p.diversity/maxDiversity}%)`:'#087f5b',border:layers.rare&&p.rare.length?'4px solid #ef6c00':'2px solid white',color:'white',display:'grid',placeItems:'center',boxShadow:2,fontSize:12}}>{layers.diversity?p.diversity:fmt(p[metric])}</Box> : <Box sx={{display:'flex',alignItems:'center',gap:0.75}}>{layers.rain && p.rainfall !== null && <Box title={`ปริมาณฝน ${fmt(p.rainfall)} มม.`} sx={{width:28,height:28,flex:'0 0 28px',borderRadius:'50%',bgcolor:'#e1f5fe',border:'2px solid #0288d1',display:'grid',placeItems:'center',boxShadow:1}}><WaterDrop sx={{fontSize:17,color:'#0288d1'}}/></Box>}<Paper sx={{p:1,border:'2px solid #0288d1',maxWidth:190}}><Typography variant="caption" fontWeight="bold">{p.name}</Typography>{layers.water&&<Typography variant="caption" display="block">น้ำเฉลี่ย {fmt(p.average)} ม.</Typography>}{layers.rain&&<Typography variant="caption" display="block">ฝน {fmt(p.rainfall)} มม. ({p.rainDays} วัน)</Typography>}</Paper></Box>}
         </AdvancedMarker>;
@@ -52,6 +54,9 @@ export default function MonthlyGisMap({data,error,loading,onRetry}) {
     {water.filter(f=>!f.geometry).map(f=><Button key={f.id} onClick={()=>setSelected(f)}>ดูข้อมูลสถานีที่ยังไม่มีพิกัด: {f.properties.name}</Button>)}
     {selected && <Paper variant="outlined" sx={{p:2,mt:2}}><Button onClick={()=>setSelected(null)} sx={{float:'right'}}>ปิดรายละเอียด</Button><Typography fontWeight="bold">{selected.properties.name}</Typography>{selected.properties.kind==='fish' ? <>
       <Typography>จำนวน {fmt(selected.properties.count)} ตัว · น้ำหนัก {fmt(selected.properties.weight)} กก. · {selected.properties.records} รายการ · {selected.properties.diversity} ชนิด</Typography>
+      <Typography>น้ำหนักเฉลี่ย {fmt(selected.properties.averageWeightKg)} กก./ตัว · ช่วงขนาด {selected.properties.minLength == null ? 'ไม่มีข้อมูล' : `${fmt(selected.properties.minLength)}–${fmt(selected.properties.maxLength)} ซม.`} ({selected.properties.sizeRangeEntries} รายการปลา)</Typography>
+      <Typography>ดัชนีมอง {fmt(selected.properties.countPer100mDay)} ตัว และ {fmt(selected.properties.kgPer100mDay)} กก. ต่อมอง 100 ม./วันบันทึก</Typography>
+      <Typography variant="caption" color="text.secondary">คำนวณได้ {selected.properties.nominalEligibleRecords} บันทึก · มองขาดความยาว {selected.properties.missingNetLengthRecords} · เครื่องมืออื่น {selected.properties.nonGillnetRecords} · ไม่ได้เก็บจำนวนเที่ยวต่อวัน</Typography>
       {selected.properties.topFish.map(f=><Typography key={f.name} variant="body2">{f.name}: {fmt(f.count)} ตัว {f.status&&`[${f.status}]`}</Typography>)}
       {selected.properties.unknownCount>0&&<Typography color="text.secondary">มี {selected.properties.unknownCount} รายการปลาที่ไม่ระบุจำนวน จึงไม่รวมในยอดตัว</Typography>}
     </> : <>

@@ -167,6 +167,7 @@ const FishingRecordsPage = () => {
   const abortControllerRef = useRef(null);
   const [dateFilter, setDateFilter] = useState('all');
   const [verifiedFilter, setVerifiedFilter] = useState('all');
+  const [datasetFilter, setDatasetFilter] = useState('primary');
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(50);
   const [selectedRecord, setSelectedRecord] = useState(null);
@@ -240,6 +241,7 @@ const FishingRecordsPage = () => {
     try {
       const params = new URLSearchParams();
 
+      params.set('dataset', datasetFilter);
       const response = await fetch(`/api/fishing-records/stats?${params}&_t=${Date.now()}`);
       const result = await response.json();
 
@@ -267,7 +269,7 @@ const FishingRecordsPage = () => {
         verifiedCount: 0
       });
     }
-  }, []);
+  }, [datasetFilter]);
 
   // Fetch records from API (with pagination). Only the FIRST load (before any
   // records exist) shows the full-page loading state; subsequent fetches
@@ -293,7 +295,8 @@ const FishingRecordsPage = () => {
         rowsPerPage,
         search: debouncedSearchTerm,
         dateFilter,
-        verifiedFilter
+        verifiedFilter,
+        dataset: datasetFilter,
       });
 
       const response = await fetch(`/api/fishing-records?${params}&_t=${Date.now()}`, {
@@ -326,7 +329,7 @@ const FishingRecordsPage = () => {
         setSearchLoading(false);
       }
     }
-  }, [page, rowsPerPage, dateFilter, debouncedSearchTerm, verifiedFilter]);
+  }, [page, rowsPerPage, dateFilter, debouncedSearchTerm, verifiedFilter, datasetFilter]);
 
   // Debounce search term (wait 400ms after user stops typing) so the server
   // request — which searches the FULL collection, not just this page — fires
@@ -345,7 +348,7 @@ const FishingRecordsPage = () => {
   // together in the same render, so this alone doesn't cause a double fetch.
   useEffect(() => {
     setPage(nextPageAfterFilterChange);
-  }, [debouncedSearchTerm, dateFilter, verifiedFilter]);
+  }, [debouncedSearchTerm, dateFilter, verifiedFilter, datasetFilter]);
 
   useEffect(() => {
     if (canViewRecords) {
@@ -360,8 +363,7 @@ const FishingRecordsPage = () => {
     // Stats reflect the full unfiltered collection and only need to refresh
     // when records are added/edited/deleted (fetchRecords already triggers a
     // fetchStats call after those mutations) — not on every search keystroke.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canViewRecords]);
+  }, [canViewRecords, fetchStats]);
 
   // Fetch fish species list
   useEffect(() => {
@@ -895,6 +897,7 @@ const FishingRecordsPage = () => {
         ...(debouncedSearchTerm && { search: debouncedSearchTerm }),
         ...(dateFilter !== 'all' && { dateFilter }),
         ...(verifiedFilter !== 'all' && { verifiedStatus: verifiedFilter }),
+        dataset: datasetFilter,
       });
 
       const response = await authFetch(`/api/fishing-records/export-pdf?${params}`);
@@ -1158,7 +1161,7 @@ const FishingRecordsPage = () => {
         <Card sx={{ mb: 2 }}>
           <CardContent>
             <Grid container spacing={2} alignItems="center">
-              <Grid item xs={12} md={4}>
+              <Grid item xs={12} md={3}>
                 <TextField
                   fullWidth
                   size="small"
@@ -1178,6 +1181,16 @@ const FishingRecordsPage = () => {
                     )
                   }}
                 />
+              </Grid>
+              <Grid item xs={12} md={2}>
+                <FormControl fullWidth size="small">
+                  <InputLabel>ชุดข้อมูล</InputLabel>
+                  <Select value={datasetFilter} onChange={(e) => setDatasetFilter(e.target.value)} label="ชุดข้อมูล">
+                    <MenuItem value="primary">ข้อมูลหลักปี 2569</MenuItem>
+                    <MenuItem value="historical">ข้อมูลย้อนหลัง</MenuItem>
+                    <MenuItem value="all">ทุกชุดข้อมูล</MenuItem>
+                  </Select>
+                </FormControl>
               </Grid>
               <Grid item xs={12} md={2}>
                 <FormControl fullWidth size="small">
@@ -1208,7 +1221,7 @@ const FishingRecordsPage = () => {
                   </Select>
                 </FormControl>
               </Grid>
-              <Grid item xs={12} md={4}>
+              <Grid item xs={12} md={3}>
                 <Button
                   variant="outlined"
                   startIcon={<Download />}

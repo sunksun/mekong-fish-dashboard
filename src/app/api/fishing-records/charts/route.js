@@ -12,6 +12,7 @@ import {
   isExcludedOrPlaceholder,
 } from '@/lib/firestore-helpers';
 import { bangkokYearMonthParts, recordMatchesAnalyticsRange } from '@/lib/fishing-analytics';
+import { intersectWithPrimaryStudyRange, recordMatchesResearchDataset } from '@/lib/research-period';
 
 export async function OPTIONS() {
   return corsPreflightResponse();
@@ -27,8 +28,10 @@ export async function GET(request) {
   if (rl.limited) return tooManyRequests(rl);
   try {
     const { searchParams } = new URL(request.url);
-    const minDate = searchParams.get('minDate');
-    const maxDate = searchParams.get('maxDate');
+    const { minDate, maxDate } = intersectWithPrimaryStudyRange(
+      searchParams.get('minDate'),
+      searchParams.get('maxDate')
+    );
 
     // Fetch fish species data for local_name + IUCN status lookup
     const fishSpeciesSnapshot = await getDocs(collection(db, 'fish_species'));
@@ -61,6 +64,7 @@ export async function GET(request) {
 
     snapshot.forEach((doc) => {
       const data = doc.data();
+      if (!recordMatchesResearchDataset(data)) return;
       if (!recordMatchesAnalyticsRange(data, minDate, maxDate)) return;
 
       // --- Monthly trends (group by year-month) ---

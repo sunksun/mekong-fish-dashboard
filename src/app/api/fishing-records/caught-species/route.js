@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, query, where, Timestamp } from 'firebase/firestore';
+import { collection, getDocs } from 'firebase/firestore';
 import { isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { withCors, corsPreflightResponse } from '@/lib/cors';
+import { intersectWithPrimaryStudyRange, recordMatchesResearchDataset } from '@/lib/research-period';
+import { recordMatchesAnalyticsRange } from '@/lib/fishing-analytics';
 
 export async function OPTIONS() {
   return corsPreflightResponse();
@@ -14,12 +16,7 @@ export async function GET(request) {
   if (rl.limited) return tooManyRequests(rl);
   try {
     const { searchParams } = new URL(request.url);
-    const minDate = searchParams.get('minDate');
-    const maxDate = searchParams.get('maxDate');
-
-    const constraints = [];
-    if (minDate) constraints.push(where('date', '>=', Timestamp.fromDate(new Date(minDate))));
-    if (maxDate) constraints.push(where('date', '<', Timestamp.fromDate(new Date(maxDate))));
+    const { minDate, maxDate } = intersectWithPrimaryStudyRange(searchParams.get('minDate'), searchParams.get('maxDate'));
 
     // Fetch fish species data to get local names
     const fishSpeciesSnapshot = await getDocs(collection(db, 'fish_species'));
@@ -44,14 +41,14 @@ export async function GET(request) {
       });
     });
 
-    const q = query(collection(db, 'fishingRecords'), ...constraints);
-    const snapshot = await getDocs(q);
+    const snapshot = await getDocs(collection(db, 'fishingRecords'));
 
     // Map: species name → { count, totalWeight, recordCount, localName }
     const speciesMap = {};
 
     snapshot.forEach((doc) => {
       const data = doc.data();
+      if (!recordMatchesResearchDataset(data) || !recordMatchesAnalyticsRange(data, minDate, maxDate)) return;
       if (!data.fishList || !Array.isArray(data.fishList)) return;
 
       // Track which species appear in this record (for recordCount)

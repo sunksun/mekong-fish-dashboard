@@ -1,5 +1,7 @@
 import { db } from '@/lib/firebase';
-import { collection, getDocs, query, where, Timestamp } from 'firebase/firestore';
+import { collection, getDocs } from 'firebase/firestore';
+import { recordMatchesAnalyticsRange } from './fishing-analytics.js';
+import { intersectWithPrimaryStudyRange, recordMatchesResearchDataset } from './research-period.js';
 
 /**
  * Aggregate every fishingRecords doc that contains an exact-match species
@@ -14,12 +16,8 @@ import { collection, getDocs, query, where, Timestamp } from 'firebase/firestore
  * fields like photos/province that chat doesn't need).
  */
 export async function aggregateFishSpecies({ species, minDate, maxDate }) {
-  const constraints = [];
-  if (minDate) constraints.push(where('date', '>=', Timestamp.fromDate(new Date(minDate))));
-  if (maxDate) constraints.push(where('date', '<', Timestamp.fromDate(new Date(maxDate))));
-
-  const q = query(collection(db, 'fishingRecords'), ...constraints);
-  const snapshot = await getDocs(q);
+  const range = intersectWithPrimaryStudyRange(minDate, maxDate);
+  const snapshot = await getDocs(collection(db, 'fishingRecords'));
 
   let recordCount = 0;
   let totalCount = 0;
@@ -27,6 +25,7 @@ export async function aggregateFishSpecies({ species, minDate, maxDate }) {
 
   snapshot.forEach((doc) => {
     const data = doc.data();
+    if (!recordMatchesResearchDataset(data) || !recordMatchesAnalyticsRange(data, range.minDate, range.maxDate)) return;
     if (!data.fishList || !Array.isArray(data.fishList)) return;
 
     const matchingFish = data.fishList.filter(
