@@ -907,21 +907,59 @@ export default function LandingPage() {
                   <Skeleton variant="rectangular" width="100%" height={400} />
                 </Box>
               ) : waterLevelChartData.length > 0 ? (
-                <ResponsiveContainer width="100%" height={400}>
-                  <LineChart data={waterLevelChartData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="displayDate" />
-                    <YAxis
-                      yAxisId="left"
-                      orientation="left"
-                      label={{ value: 'ระดับน้ำ (ม.รทก.)', angle: -90, position: 'insideLeft' }}
-                      domain={['auto', 'auto']}
-                    />
-                    <YAxis
-                      yAxisId="right"
-                      orientation="right"
-                      label={{ value: 'ปริมาณน้ำฝน (มม.)', angle: 90, position: 'insideRight' }}
-                    />
+                <>
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      alignItems: { xs: 'flex-start', sm: 'center' },
+                      justifyContent: 'space-between',
+                      flexDirection: { xs: 'column', sm: 'row' },
+                      gap: 1,
+                      mb: 1.5,
+                      px: 1,
+                    }}
+                  >
+                    <Typography sx={{ color: '#1565c0', fontWeight: 700 }}>
+                      ล่าสุด {waterLevelChartData[waterLevelChartData.length - 1].displayDate}: ระดับน้ำ{' '}
+                      {Number(waterLevelChartData[waterLevelChartData.length - 1].level).toFixed(2)} ม.รทก.
+                    </Typography>
+                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                      ระดับน้ำอ่านจากแกนซ้าย · ปริมาณน้ำฝนอ่านจากแกนขวา
+                    </Typography>
+                  </Box>
+                  <ResponsiveContainer width="100%" height={400}>
+                    <LineChart data={waterLevelChartData}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="displayDate" />
+                      <YAxis
+                        yAxisId="left"
+                        orientation="left"
+                        tick={{ fill: '#1565c0', fontWeight: 600 }}
+                        tickLine={{ stroke: '#1565c0' }}
+                        axisLine={{ stroke: '#1565c0' }}
+                        label={{
+                          value: 'ระดับน้ำ (ม.รทก.)',
+                          angle: -90,
+                          position: 'insideLeft',
+                          fill: '#1565c0',
+                          fontWeight: 600,
+                        }}
+                        domain={['auto', 'auto']}
+                      />
+                      <YAxis
+                        yAxisId="right"
+                        orientation="right"
+                        tick={{ fill: '#5aa9e6', fontWeight: 600 }}
+                        tickLine={{ stroke: '#5aa9e6' }}
+                        axisLine={{ stroke: '#5aa9e6' }}
+                        label={{
+                          value: 'ปริมาณน้ำฝน (มม.)',
+                          angle: 90,
+                          position: 'insideRight',
+                          fill: '#5aa9e6',
+                          fontWeight: 600,
+                        }}
+                      />
                     <Tooltip
                       content={({ active, payload }) => {
                         if (active && payload && payload.length) {
@@ -951,29 +989,30 @@ export default function LandingPage() {
                         return null;
                       }}
                     />
-                    <Legend />
-                    <Line
-                      yAxisId="left"
-                      type="monotone"
-                      dataKey="level"
-                      stroke="#1976d2"
-                      strokeWidth={2}
-                      name="ระดับน้ำ"
-                      dot={false}
-                      activeDot={{ r: 4 }}
-                    />
-                    <Line
-                      yAxisId="right"
-                      type="monotone"
-                      dataKey="rainfall"
-                      stroke="#74c0fc"
-                      strokeWidth={1.5}
-                      strokeDasharray="4 2"
-                      name="ปริมาณน้ำฝน"
-                      dot={false}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
+                      <Legend />
+                      <Line
+                        yAxisId="left"
+                        type="monotone"
+                        dataKey="level"
+                        stroke="#1976d2"
+                        strokeWidth={2}
+                        name="ระดับน้ำ (แกนซ้าย)"
+                        dot={false}
+                        activeDot={{ r: 4 }}
+                      />
+                      <Line
+                        yAxisId="right"
+                        type="monotone"
+                        dataKey="rainfall"
+                        stroke="#74c0fc"
+                        strokeWidth={1.5}
+                        strokeDasharray="4 2"
+                        name="ปริมาณน้ำฝน (แกนขวา)"
+                        dot={false}
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </>
               ) : (
                 <Box sx={{ height: 400, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}>
                   <WaterDrop sx={{ fontSize: 80, color: 'text.secondary', opacity: 0.3, mb: 2 }} />
