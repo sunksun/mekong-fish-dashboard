@@ -429,20 +429,16 @@ export default function LandingClient() {
                 height={40}
               />
               <Box>
+                {/* component="div" (ไม่ใช่ span) เพื่อไม่ให้เป็น heading ปลอมใน outline
+                    แต่ยังเป็น block-level — ถ้าใช้ span ข้อความที่ตามมาจะไหลมาต่อบรรทัดเดียวกัน */}
                 <Typography
-                  variant="h6" component="span"
+                  variant="h6"
+                  component="div"
                   fontWeight="bold"
                   color="primary"
                   sx={{ lineHeight: 1.2 }}
                 >
                   Mekong Fish
-                </Typography>
-                <Typography
-                  variant="caption"
-                  color="text.secondary"
-                  sx={{ lineHeight: 1 }}
-                >
-                  ฐานข้อมูลปลาแม่น้ำโขง
                 </Typography>
               </Box>
             </Box>
