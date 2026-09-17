@@ -430,7 +430,7 @@ export default function LandingClient() {
               />
               <Box>
                 <Typography
-                  variant="h6"
+                  variant="h6" component="span"
                   fontWeight="bold"
                   color="primary"
                   sx={{ lineHeight: 1.2 }}
@@ -833,7 +833,7 @@ export default function LandingClient() {
               <Typography variant="h2" component="h1" fontWeight="bold" sx={{ fontSize: { xs: '1.8rem', md: '3rem' }, lineHeight: 1.2, mb: 1 }}>
                 ฐานข้อมูลปลาแม่น้ำโขง
               </Typography>
-              <Typography variant="h5" sx={{ opacity: 0.95, fontSize: { xs: '1rem', md: '1.3rem' } }}>
+              <Typography variant="h5" component="p" sx={{ opacity: 0.95, fontSize: { xs: '1rem', md: '1.3rem' } }}>
                 อ.เชียงคาน ถึง อ.ปากชม จ.เลย
               </Typography>
             </Box>
@@ -889,7 +889,7 @@ export default function LandingClient() {
       <Box sx={{ py: { xs: 6, md: 8 }, bgcolor: 'white' }}>
         <Container maxWidth="lg">
           <Box textAlign="center" mb={4}>
-            <Typography variant="h4" fontWeight="bold" gutterBottom color="primary.main">
+            <Typography variant="h4" component="h2" fontWeight="bold" gutterBottom color="primary.main">
               ระดับน้ำแม่น้ำโขง
             </Typography>
             <Typography variant="body1" color="text.secondary">
@@ -900,7 +900,7 @@ export default function LandingClient() {
           {/* Water Level Chart */}
           <Card>
             <CardContent sx={{ p: 3 }}>
-              <Typography variant="h6" gutterBottom>
+              <Typography variant="h6" component="h3" gutterBottom>
                 กราฟแสดงระดับน้ำ (30 วันย้อนหลัง)
               </Typography>
               {waterLevel.loading ? (
@@ -1017,7 +1017,7 @@ export default function LandingClient() {
               ) : (
                 <Box sx={{ height: 400, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}>
                   <WaterDrop sx={{ fontSize: 80, color: 'text.secondary', opacity: 0.3, mb: 2 }} />
-                  <Typography variant="h6" color="text.secondary">
+                  <Typography variant="h6" component="p" color="text.secondary">
                     ไม่พบข้อมูลระดับน้ำ
                   </Typography>
                 </Box>
@@ -1031,7 +1031,7 @@ export default function LandingClient() {
       <Box id="fish-gallery-section" sx={{ py: { xs: 6, md: 8 }, bgcolor: '#f8f9fa' }}>
         <Container maxWidth="lg">
           <Box textAlign="center" mb={6}>
-            <Typography variant="h4" fontWeight="bold" gutterBottom>
+            <Typography variant="h4" component="h2" fontWeight="bold" gutterBottom>
               ฐานข้อมูลปลาแม่น้ำโขง
             </Typography>
             {dateRange.earliest && dateRange.latest && (
@@ -1159,7 +1159,7 @@ export default function LandingClient() {
 
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap', mb: 1 }}>
                         <Typography
-                          variant="h6"
+                          variant="h6" component="h3"
                           fontWeight="bold"
                           sx={{
                             fontSize: { xs: '0.95rem', sm: '1.25rem' }
@@ -1278,7 +1278,7 @@ export default function LandingClient() {
         ) : (
           <Box textAlign="center" py={4}>
             <Phishing sx={{ fontSize: 80, color: 'text.secondary', opacity: 0.3, mb: 2 }} />
-            <Typography variant="h6" color="text.secondary">
+            <Typography variant="h6" component="p" color="text.secondary">
               ไม่พบข้อมูลภาพปลา
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
@@ -1395,7 +1395,7 @@ export default function LandingClient() {
                 })()}
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
-                <Typography variant="h6" fontWeight="bold" color="white">
+                <Typography variant="h6" component="p" fontWeight="bold" color="white">
                   {lightbox.fish.thai_name}
                 </Typography>
                 {lightbox.fish.isEconomicFish && (
@@ -1433,7 +1433,7 @@ export default function LandingClient() {
       <Box sx={{ py: { xs: 6, md: 8 }, bgcolor: 'white' }}>
         <Container maxWidth="lg">
           <Box textAlign="center" mb={6}>
-            <Typography variant="h4" fontWeight="bold" gutterBottom>
+            <Typography variant="h4" component="h2" fontWeight="bold" gutterBottom>
               วงศ์ปลาที่ค้นพบ จากทั้งหมด{' '}
               <Box component="span" sx={{ color: 'primary.main', fontWeight: 700 }}>
                 61 วงศ์
@@ -1474,12 +1474,12 @@ export default function LandingClient() {
                       mb: 2
                     }}
                   >
-                    <Typography variant="h6" fontWeight="bold" sx={{ color: family.color, fontSize: '0.9rem' }}>
+                    <Typography variant="h6" component="h3" fontWeight="bold" sx={{ color: family.color, fontSize: '0.9rem' }}>
                       {family.name}
                     </Typography>
                   </Box>
 
-                  <Typography variant="h3" fontWeight="bold" sx={{ color: family.color, mb: 1 }}>
+                  <Typography variant="h3" component="p" fontWeight="bold" sx={{ color: family.color, mb: 1 }}>
                     {family.percentage}%
                   </Typography>
 
@@ -1497,7 +1497,7 @@ export default function LandingClient() {
       <Box sx={{ py: { xs: 6, md: 8 }, bgcolor: '#f0f7ff' }}>
         <Container maxWidth="lg">
           <Box textAlign="center" mb={6}>
-            <Typography variant="h4" fontWeight="bold" gutterBottom>
+            <Typography variant="h4" component="h2" fontWeight="bold" gutterBottom>
               สถานะการอนุรักษ์ตามเกณฑ์ IUCN
             </Typography>
             <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 700, mx: 'auto' }}>
@@ -1533,7 +1533,7 @@ export default function LandingClient() {
                         fontWeight: 'bold'
                       }}
                     />
-                    <Typography variant="h5" fontWeight="bold">
+                    <Typography variant="h5" component="p" fontWeight="bold">
                       {category.count} <Typography component="span" variant="body1" color="text.secondary">ชนิด</Typography>
                     </Typography>
                   </Box>
@@ -1568,7 +1568,7 @@ export default function LandingClient() {
                     size="small"
                     sx={{ bgcolor: category.color, color: 'white', fontWeight: 'bold' }}
                   />
-                  <Typography variant="subtitle1" fontWeight="bold" color="text.secondary">
+                  <Typography variant="subtitle1" component="p" fontWeight="bold" color="text.secondary">
                     {category.labelTh}
                   </Typography>
                   <Typography variant="caption" color="text.disabled">
@@ -1636,7 +1636,7 @@ export default function LandingClient() {
       <Box sx={{ bgcolor: 'white', py: { xs: 6, md: 8 } }}>
         <Container maxWidth="lg">
           <Box textAlign="center" mb={6}>
-            <Typography variant="h4" fontWeight="bold" gutterBottom>
+            <Typography variant="h4" component="h2" fontWeight="bold" gutterBottom>
               News from mekongfish.info
             </Typography>
             <Typography variant="body1" color="text.secondary">
@@ -1699,7 +1699,7 @@ export default function LandingClient() {
                         </Typography>
                       </Box>
 
-                      <Typography variant="subtitle1" fontWeight="bold" gutterBottom sx={{ fontSize: '0.95rem' }}>
+                      <Typography variant="subtitle1" component="h3" fontWeight="bold" gutterBottom sx={{ fontSize: '0.95rem' }}>
                         {news.title}
                       </Typography>
 
@@ -1756,7 +1756,7 @@ export default function LandingClient() {
       <Box sx={{ bgcolor: '#f0f7ff', py: { xs: 6, md: 8 } }}>
         <Container maxWidth="lg">
           <Box textAlign="center" mb={6}>
-            <Typography variant="h4" fontWeight="bold" gutterBottom>
+            <Typography variant="h4" component="h2" fontWeight="bold" gutterBottom>
               ความรู้ท้องถิ่น
             </Typography>
             <Typography variant="body1" color="text.secondary">
@@ -1796,7 +1796,7 @@ export default function LandingClient() {
                         <Chip label={item.fishType} size="small" variant="outlined" sx={{ fontSize: '0.7rem', height: 20 }} />
                       )}
                     </Box>
-                    <Typography variant="subtitle1" fontWeight="bold" gutterBottom sx={{ fontSize: '0.95rem', lineHeight: 1.4 }}>
+                    <Typography variant="subtitle1" component="h3" fontWeight="bold" gutterBottom sx={{ fontSize: '0.95rem', lineHeight: 1.4 }}>
                       {item.title}
                     </Typography>
                     <Typography
@@ -1855,7 +1855,7 @@ export default function LandingClient() {
       <Box sx={{ bgcolor: '#ffffff', py: { xs: 6, md: 8 } }}>
         <Container maxWidth="lg">
           <Box textAlign="center" mb={6}>
-            <Typography variant="h4" fontWeight="bold" gutterBottom>
+            <Typography variant="h4" component="h2" fontWeight="bold" gutterBottom>
               บทความความรู้ท้องถิ่น
             </Typography>
             <Typography variant="body1" color="text.secondary">
@@ -1892,7 +1892,7 @@ export default function LandingClient() {
                     <Box sx={{ mb: 1.5, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
                       <Chip label={item.category || 'อื่นๆ'} size="small" color="success" sx={{ fontSize: '0.7rem', height: 20 }} />
                     </Box>
-                    <Typography variant="subtitle1" fontWeight="bold" gutterBottom sx={{ fontSize: '0.95rem', lineHeight: 1.4 }}>
+                    <Typography variant="subtitle1" component="h3" fontWeight="bold" gutterBottom sx={{ fontSize: '0.95rem', lineHeight: 1.4 }}>
                       {item.title}
                     </Typography>
                     <Typography
@@ -1958,7 +1958,7 @@ export default function LandingClient() {
               textAlign: 'center'
             }}
           >
-          <Typography variant="h4" fontWeight="bold" gutterBottom>
+          <Typography variant="h4" component="h2" fontWeight="bold" gutterBottom>
             เริ่มต้นใช้งานวันนี้
           </Typography>
           <Typography variant="body1" sx={{ mb: 4, opacity: 0.95 }}>
@@ -1990,7 +1990,7 @@ export default function LandingClient() {
         <Container maxWidth="lg">
           {/* Stats Section in Footer */}
           <Box sx={{ mb: 4 }}>
-            <Typography variant="h5" fontWeight="bold" gutterBottom textAlign="center" sx={{ mb: 3 }}>
+            <Typography variant="h5" component="h2" fontWeight="bold" gutterBottom textAlign="center" sx={{ mb: 3 }}>
               ภาพรวมข้อมูลการจับปลาและการใช้งานระบบ
             </Typography>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }, gap: 3 }}>
@@ -2001,7 +2001,7 @@ export default function LandingClient() {
                           <Phishing />
                         </Avatar>
                         <Box>
-                          <Typography variant="h5" fontWeight="bold" color="white">
+                          <Typography variant="h5" component="p" fontWeight="bold" color="white">
                             {stats.totalRecords}
                           </Typography>
                           <Typography variant="body2" sx={{ opacity: 0.8, color: 'white' }}>
@@ -2018,7 +2018,7 @@ export default function LandingClient() {
                           <Scale />
                         </Avatar>
                         <Box>
-                          <Typography variant="h5" fontWeight="bold" color="white">
+                          <Typography variant="h5" component="p" fontWeight="bold" color="white">
                             {stats.totalWeight.toFixed(1)}
                           </Typography>
                           <Typography variant="body2" sx={{ opacity: 0.8, color: 'white' }}>
@@ -2035,7 +2035,7 @@ export default function LandingClient() {
                           <CheckCircle />
                         </Avatar>
                         <Box>
-                          <Typography variant="h5" fontWeight="bold" color="white">
+                          <Typography variant="h5" component="p" fontWeight="bold" color="white">
                             {stats.verifiedCount}
                           </Typography>
                           <Typography variant="body2" sx={{ opacity: 0.8, color: 'white' }}>
@@ -2052,7 +2052,7 @@ export default function LandingClient() {
                           <PeopleAlt />
                         </Avatar>
                         <Box>
-                          <Typography variant="h5" fontWeight="bold" color="white">
+                          <Typography variant="h5" component="p" fontWeight="bold" color="white">
                             {stats.totalFishers}
                           </Typography>
                           <Typography variant="body2" sx={{ opacity: 0.8, color: 'white' }}>
@@ -2077,7 +2077,7 @@ export default function LandingClient() {
           {/* Footer Info */}
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' }, gap: 4 }}>
             <Box>
-              <Typography variant="h6" fontWeight="bold" gutterBottom>
+              <Typography variant="h6" component="h3" fontWeight="bold" gutterBottom>
                 Mekong Fish Dashboard
               </Typography>
               <Typography variant="body2" sx={{ opacity: 0.8 }}>
