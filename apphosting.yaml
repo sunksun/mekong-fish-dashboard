@@ -117,9 +117,20 @@ env:
       - RUNTIME
 
   # Firebase Admin SDK Service Account JSON (for verifyIdToken in API routes)
+  #
+  # SEO: เพิ่ม BUILD เข้ามา เพราะหน้าบทความ/ข่าว/ภูมิปัญญา และ sitemap.xml
+  # ถูก prerender ตอน build ถ้าตอน build อ่าน Firestore ไม่ได้ HTML ชุดแรก
+  # ที่ deploy ออกไปจะไม่มีเนื้อหา (ต้องรอ ISR รอบถัดไป) ซึ่งเสี่ยงที่ Googlebot
+  # จะมาเจอหน้าว่างพอดี
+  #
+  # ก่อน deploy ครั้งแรกหลังแก้บรรทัดนี้ ต้องให้สิทธิ์ build service account ก่อน:
+  #   firebase apphosting:secrets:grantaccess FIREBASE_SERVICE_ACCOUNT --backend <backend-id>
+  # ถ้าไม่อยากเปลี่ยนสิทธิ์ ให้ลบ "- BUILD" ออกได้ — เว็บยังทำงานปกติ
+  # เพียงแต่หน้าที่ prerender รอบแรกจะว่างจนกว่า ISR จะรีเฟรช (15 นาที)
   - variable: FIREBASE_SERVICE_ACCOUNT
     secret: FIREBASE_SERVICE_ACCOUNT
     availability:
+      - BUILD
       - RUNTIME
 
   # Google Weather API key (server-only proxy in /api/weather/forecast)

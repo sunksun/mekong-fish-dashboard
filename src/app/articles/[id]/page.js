@@ -1,55 +1,69 @@
-import { adminDb } from '@/lib/firebase-admin';
 import ArticleDetailClient from './ArticleDetailClient';
+import JsonLd from '@/components/seo/JsonLd';
+import { getArticle } from '@/lib/seo/content';
+import { buildPageMetadata } from '@/lib/seo/site';
+import { articleSchema, breadcrumbSchema } from '@/lib/seo/schema';
+import { toISOString } from '@/lib/dateUtils';
 
-const SITE_URL = 'https://mekongfish.info';
+export const revalidate = 900;
 
-async function getArticle(id) {
-  if (!adminDb) return null;
-  try {
-    const snap = await adminDb.collection('knowledgeArticles').doc(id).get();
-    if (!snap.exists) return null;
-    return snap.data();
-  } catch (err) {
-    console.error('Error fetching article for metadata:', err);
-    return null;
-  }
-}
+const FALLBACK_TITLE = 'บทความความรู้ท้องถิ่นแม่น้ำโขง';
+const FALLBACK_DESC =
+  'บทความเกี่ยวกับประเพณี วัฒนธรรม และแหล่งเรียนรู้ที่เกี่ยวข้องกับแม่น้ำโขง';
 
 export async function generateMetadata({ params }) {
   const { id } = await params;
   const article = await getArticle(id);
 
   if (!article) {
-    return {
-      title: 'บทความความรู้ท้องถิ่นแม่น้ำโขง',
-      description: 'บทความเกี่ยวกับประเพณี วัฒนธรรม และแหล่งเรียนรู้ที่เกี่ยวข้องกับแม่น้ำโขง'
-    };
+    return buildPageMetadata({
+      title: FALLBACK_TITLE,
+      description: FALLBACK_DESC,
+      path: `/articles/${id}`,
+    });
   }
 
-  const title = article.title || 'บทความความรู้ท้องถิ่นแม่น้ำโขง';
-  const description = article.summary || 'บทความเกี่ยวกับประเพณี วัฒนธรรม และแหล่งเรียนรู้ที่เกี่ยวข้องกับแม่น้ำโขง';
-  const url = `${SITE_URL}/articles/${id}`;
-
-  return {
-    title,
-    description,
-    openGraph: {
-      title,
-      description,
-      url,
-      type: 'article',
-      siteName: 'Mekong Fish Dashboard',
-      images: article.image ? [{ url: article.image }] : undefined
-    },
-    twitter: {
-      card: article.image ? 'summary_large_image' : 'summary',
-      title,
-      description,
-      images: article.image ? [article.image] : undefined
-    }
-  };
+  return buildPageMetadata({
+    title: article.title || FALLBACK_TITLE,
+    description: article.summary || article.content || FALLBACK_DESC,
+    path: `/articles/${id}`,
+    image: article.image,
+    type: 'article',
+    keywords: [article.category, 'แม่น้ำโขง', 'ความรู้ท้องถิ่น'].filter(Boolean),
+    publishedTime: toISOString(article.createdAt),
+    modifiedTime: toISOString(article.updatedAt),
+    authors: article.authorName ? [article.authorName] : undefined,
+  });
 }
 
-export default function ArticleDetailPage() {
-  return <ArticleDetailClient />;
+export default async function ArticleDetailPage({ params }) {
+  const { id } = await params;
+  const article = await getArticle(id);
+
+  return (
+    <>
+      {article && (
+        <JsonLd
+          data={[
+            articleSchema({
+              headline: article.title,
+              description: article.summary || article.content,
+              path: `/articles/${id}`,
+              image: article.image,
+              datePublished: toISOString(article.createdAt),
+              dateModified: toISOString(article.updatedAt),
+              authorName: article.authorName,
+              section: article.category,
+            }),
+            breadcrumbSchema([
+              { name: 'หน้าแรก', path: '/' },
+              { name: FALLBACK_TITLE, path: '/articles-list' },
+              { name: article.title, path: `/articles/${id}` },
+            ]),
+          ]}
+        />
+      )}
+      <ArticleDetailClient initialItem={article} />
+    </>
+  );
 }

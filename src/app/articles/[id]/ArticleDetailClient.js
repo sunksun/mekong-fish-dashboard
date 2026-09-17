@@ -13,6 +13,7 @@ import {
   Divider
 } from '@mui/material';
 import { ArrowBack, CalendarToday, Person, LocationOn } from '@mui/icons-material';
+import { formatThaiDate } from '@/lib/dateUtils';
 import { db } from '@/lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
 
@@ -23,14 +24,16 @@ const getYouTubeEmbedUrl = (url) => {
   return null;
 };
 
-export default function ArticleDetailClient() {
+export default function ArticleDetailClient({ initialItem = null }) {
   const { id } = useParams();
   const router = useRouter();
-  const [article, setArticle] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [article, setArticle] = useState(initialItem);
+  const [loading, setLoading] = useState(!initialItem);
   const [error, setError] = useState('');
 
   useEffect(() => {
+    // เซิร์ฟเวอร์ส่งข้อมูลมาให้แล้ว (อยู่ใน HTML ชุดแรก เพื่อ SEO) ไม่ต้องยิงซ้ำ
+    if (initialItem) return;
     const fetchArticle = async () => {
       try {
         const docRef = doc(db, 'knowledgeArticles', id);
@@ -48,7 +51,7 @@ export default function ArticleDetailClient() {
       }
     };
     fetchArticle();
-  }, [id]);
+  }, [id, initialItem]);
 
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: '#f0f7ff' }}>
@@ -97,11 +100,11 @@ export default function ArticleDetailClient() {
                   <Typography variant="body2" color="text.secondary">{article.authorName}</Typography>
                 </Box>
               )}
-              {article.createdAt?.toDate && (
+              {formatThaiDate(article.createdAt) && (
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                   <CalendarToday fontSize="small" sx={{ color: 'text.secondary' }} />
                   <Typography variant="body2" color="text.secondary">
-                    {article.createdAt.toDate().toLocaleDateString('th-TH')}
+                    {formatThaiDate(article.createdAt)}
                   </Typography>
                 </Box>
               )}

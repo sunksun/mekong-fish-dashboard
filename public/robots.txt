@@ -1,6 +1,33 @@
 # https://www.robotstxt.org/robotstxt.html
+# เว็บนี้เปิดสาธารณะเฉพาะหน้าแรก บทความ ภูมิปัญญา และข่าว
+# ส่วนที่เหลืออยู่หลังระบบล็อกอิน ถ้าปล่อยให้บอทคลานจะได้แต่หน้าให้ล็อกอิน
+# ซึ่งเปลือง crawl budget และถูกนับเป็น soft 404
+
 User-agent: *
 Allow: /
+
+# ส่วนที่ต้องล็อกอิน / ไม่ควรถูกจัดทำดัชนี
+Disallow: /api/
+Disallow: /dashboard
+Disallow: /login
+Disallow: /register
+Disallow: /unauthorized
+Disallow: /settings
+Disallow: /users
+Disallow: /members
+Disallow: /payments
+Disallow: /fish-verification
+Disallow: /fish-species
+Disallow: /fishing
+Disallow: /knowledge
+Disallow: /maps
+Disallow: /reports
+Disallow: /research
+Disallow: /water-level
+Disallow: /water-quality
+Disallow: /fish-prices
+Disallow: /news/generate
+Disallow: /preview-map-animation
 
 # Sitemap
 Sitemap: https://mekongfish.info/sitemap.xml
