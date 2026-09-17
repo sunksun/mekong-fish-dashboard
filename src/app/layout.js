@@ -40,14 +40,13 @@ export const metadata = {
   authors: [{ name: SITE_NAME, url: SITE_URL }],
   creator: SITE_NAME,
   publisher: SITE_NAME,
-  alternates: {
-    canonical: '/',
-  },
+  // ไม่ตั้ง canonical ตรงนี้ เพราะ layout ถูกใช้ร่วมทุกหน้า
+  // ถ้าตั้งเป็น '/' ทุกหน้าในเว็บจะประกาศว่าตัวเองคือหน้าแรก ซึ่งผิด
+  // หน้าแรก (/) และ /landing ตั้ง canonical ของตัวเองใน page.js
   openGraph: {
     type: 'website',
     siteName: SITE_NAME,
     locale: LOCALE,
-    url: SITE_URL,
     title: DEFAULT_TITLE,
     description: DEFAULT_DESCRIPTION,
     images: [DEFAULT_OG_IMAGE],
