@@ -17,7 +17,7 @@ function Fit({features}) {
 }
 export default function MonthlyGisMap({data,error,loading,onRetry}) {
   const [layers,setLayers]=useState({fish:true,water:true,rain:true,diversity:false,rare:false});
-  const [metric,setMetric]=useState('count');
+  const [rawMetric, setMetric] = useState('count');
   const [selected,setSelected]=useState(null);
   useEffect(()=>setSelected(null),[data]);
   const apiKey=process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
@@ -26,8 +26,8 @@ export default function MonthlyGisMap({data,error,loading,onRetry}) {
   if(loading || !data) return <Typography>กำลังโหลดข้อมูล GIS...</Typography>;
   const fish=data.fish.features, water=data.water.features;
   const visible=[...fish.filter(f=>f.geometry && f.properties.records && (layers.fish || layers.diversity || (layers.rare && f.properties.rare.length))),...water.filter(f=>f.geometry && (layers.water || layers.rain))];
-  const labels={count:'จำนวนปลา (ตัว)',weight:'น้ำหนัก (กก.)',records:'รายการบันทึก (ครั้ง)',averageWeightKg:'น้ำหนักเฉลี่ย (กก./ตัว)',countPer100mDay:'ดัชนีจำนวนต่อมอง 100 ม./วันบันทึก',kgPer100mDay:'ดัชนีน้ำหนักต่อมอง 100 ม./วันบันทึก'};
-  const isNominalMetric=['countPer100mDay','kgPer100mDay'].includes(metric);
+  const labels={count:'จำนวนปลา (ตัว)',weight:'น้ำหนัก (กก.)',records:'รายการบันทึก (ครั้ง)',averageWeightKg:'น้ำหนักเฉลี่ย (กก./ตัว)'};
+  const metric=labels[rawMetric] ? rawMetric : 'count';
   const maximum=Math.max(1,...fish.map(f=>Number(f.properties[metric]) || 0));
   const maxDiversity=Math.max(1,...fish.map(f=>f.properties.diversity));
   return <Box>
@@ -36,7 +36,7 @@ export default function MonthlyGisMap({data,error,loading,onRetry}) {
       <Select size="small" value={metric} onChange={e=>setMetric(e.target.value)} inputProps={{'aria-label':'ตัวชี้วัดปลา'}}>{Object.entries(labels).map(([key,label])=><MenuItem key={key} value={key}>{label}</MenuItem>)}</Select>
     </Box>
     <Typography variant="body2" color="text.secondary" mb={1}>วงกลมเขียว: {labels[metric]} (ขนาดเทียบค่าสูงสุด {fmt(maximum)}) · สีม่วง: จำนวนชนิดปลา · ขอบส้ม: พบ CR/EN/VU/NT · การ์ดขอบฟ้า: ระดับน้ำ · ไอคอนหยดน้ำ: มีข้อมูลฝน</Typography>
-    {isNominalMetric && <Alert severity="info" sx={{mb:1}}>คำนวณเฉพาะบันทึกเครื่องมือมองที่มีความยาวรวมซึ่งวางจริง: คำนวณได้ {data.quality.nominalIndexEligibleRecords} บันทึก · ขาดความยาว {data.quality.missingNetLengthRecords} บันทึก · เครื่องมืออื่น {data.quality.nonGillnetRecords} บันทึก จำนวนเที่ยวต่อวันไม่ได้เก็บ จึงไม่ใช่ CPUE ต่อเที่ยว</Alert>}
+    <Alert severity="info" sx={{mb:1}}>ค่าทั้งหมดเป็นยอดดิบจากบันทึก ไม่ได้ปรับด้วยความพยายามในการจับ (เครื่องมือมอง {data.quality.gillnetRecords} บันทึก · เครื่องมืออื่น {data.quality.nonGillnetRecords} บันทึก)</Alert>
     {!apiKey ? <Alert severity="warning">ไม่สามารถเปิดแผนที่ได้ในขณะนี้</Alert> : <APIProvider apiKey={apiKey}><Map style={{height:520,width:'100%'}} defaultCenter={{lat:17.9,lng:101.7}} defaultZoom={10} mapId="mekong-monthly-gis" gestureHandling="cooperative">
       <Fit features={fitFeatures}/>
       {visible.map(f=>{
@@ -55,8 +55,7 @@ export default function MonthlyGisMap({data,error,loading,onRetry}) {
     {selected && <Paper variant="outlined" sx={{p:2,mt:2}}><Button onClick={()=>setSelected(null)} sx={{float:'right'}}>ปิดรายละเอียด</Button><Typography fontWeight="bold">{selected.properties.name}</Typography>{selected.properties.kind==='fish' ? <>
       <Typography>จำนวน {fmt(selected.properties.count)} ตัว · น้ำหนัก {fmt(selected.properties.weight)} กก. · {selected.properties.records} รายการ · {selected.properties.diversity} ชนิด</Typography>
       <Typography>น้ำหนักเฉลี่ย {fmt(selected.properties.averageWeightKg)} กก./ตัว · ช่วงขนาด {selected.properties.minLength == null ? 'ไม่มีข้อมูล' : `${fmt(selected.properties.minLength)}–${fmt(selected.properties.maxLength)} ซม.`} ({selected.properties.sizeRangeEntries} รายการปลา)</Typography>
-      <Typography>ดัชนีมอง {fmt(selected.properties.countPer100mDay)} ตัว และ {fmt(selected.properties.kgPer100mDay)} กก. ต่อมอง 100 ม./วันบันทึก</Typography>
-      <Typography variant="caption" color="text.secondary">คำนวณได้ {selected.properties.nominalEligibleRecords} บันทึก · มองขาดความยาว {selected.properties.missingNetLengthRecords} · เครื่องมืออื่น {selected.properties.nonGillnetRecords} · ไม่ได้เก็บจำนวนเที่ยวต่อวัน</Typography>
+      <Typography variant="caption" color="text.secondary">เครื่องมือที่ใช้: มอง {selected.properties.gillnetRecords} บันทึก (ในจำนวนนี้ไม่ได้บันทึกความยาว {selected.properties.gillnetMissingLengthRecords}) · เครื่องมืออื่น {selected.properties.nonGillnetRecords} · ตัวเลขเป็นยอดดิบ ไม่ได้ปรับด้วยความพยายามในการจับ</Typography>
       {selected.properties.topFish.map(f=><Typography key={f.name} variant="body2">{f.name}: {fmt(f.count)} ตัว {f.status&&`[${f.status}]`}</Typography>)}
       {selected.properties.unknownCount>0&&<Typography color="text.secondary">มี {selected.properties.unknownCount} รายการปลาที่ไม่ระบุจำนวน จึงไม่รวมในยอดตัว</Typography>}
     </> : <>

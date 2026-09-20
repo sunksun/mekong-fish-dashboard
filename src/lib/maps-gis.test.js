@@ -36,16 +36,28 @@ test('simulated water is excluded from GIS observations',()=>{
  assert.equal(buildGisData({...base,water:[{date:'2026-02-01',source:'Simulated Data',currentLevel:10}]}).water.features.length,0);
 });
 
-test('nominal gillnet index uses ratio of catch sums to deployed-length sums',()=>{
+test('gillnet records are counted descriptively, with no effort index left behind',()=>{
  const first={...record,fishList:[{speciesId:'s',name:'ปลาบึก',count:25,weight:2.4,minLength:'16',maxLength:'20'}],fishingGear:{name:'มอง',details:{length:'280',quantity:'2',meshSize:'7,18'}}};
  const second={...record,fishList:[{speciesId:'s',name:'ปลาบึก',count:5,weight:3.6,minLength:'21',maxLength:'30'}],fishingGear:{name:'มอง',details:{length:'220'}}};
  const p=buildGisData({...base,records:[first,second]}).fish.features[0].properties;
- assert.equal(p.countPer100mDay,6);
- assert.equal(p.kgPer100mDay,1.2);
- assert.equal(p.nominalEligibleRecords,2);
+ assert.equal(p.count,30);
+ assert.equal(Math.round(p.weight*10)/10,6);
+ assert.equal(p.gillnetRecords,2);
+ assert.equal(p.gillnetMissingLengthRecords,0);
  assert.equal(p.minLength,16);
  assert.equal(p.maxLength,30);
  assert.equal(p.sizeRangeEntries,2);
+ for(const key of ['countPer100mDay','kgPer100mDay','nominalEffortUnits100m','nominalEligibleRecords']){
+  assert.equal(key in p,false,`${key} ต้องไม่มีแล้ว`);
+ }
+});
+
+test('a gillnet record without a recorded length is counted separately',()=>{
+ const noLength={...record,fishList:[{speciesId:'s',name:'ปลาบึก',count:4}],fishingGear:{name:'มอง',details:{meshSize:'14'}}};
+ const p=buildGisData({...base,records:[noLength]}).fish.features[0].properties;
+ assert.equal(p.gillnetRecords,1);
+ assert.equal(p.gillnetMissingLengthRecords,1);
+ assert.equal(p.count,4,'ยอดดิบยังนับตามปกติ ไม่ถูกตัดทิ้งเหมือนตอนที่ยังมีดัชนี');
 });
 
 test('gear filter keeps comparable gear families separate',()=>{

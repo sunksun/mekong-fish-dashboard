@@ -29,9 +29,7 @@ const METRICS = {
   totalCount: { label: 'จำนวนปลา', unit: 'ตัว', decimals: 0 },
   totalWeight: { label: 'น้ำหนักปลา', unit: 'กก.', decimals: 2 },
   recordCount: { label: 'จำนวนบันทึก', unit: 'ครั้ง', decimals: 0 },
-  countPer100mDay: { label: 'ดัชนีจำนวนต่อมอง 100 ม./วันบันทึก', unit: 'ตัว/100 ม./วันบันทึก', decimals: 2, nominal: true },
-  kgPer100mDay: { label: 'ดัชนีน้ำหนักต่อมอง 100 ม./วันบันทึก', unit: 'กก./100 ม./วันบันทึก', decimals: 2, nominal: true },
-  averageWeightKg: { label: 'น้ำหนักเฉลี่ยต่อตัว', unit: 'กก./ตัว', decimals: 3 },
+  averageWeightKg: { label: 'น้ำหนักเฉลี่ยต่อตัว (เฉพาะปลาที่ชั่งแล้ว)', unit: 'กก./ตัว', decimals: 3 },
 };
 
 const formatMetric = (value, metric) => value == null
@@ -64,14 +62,12 @@ function SpotRow({ spot, rank }) {
         <TableCell align="right">{spot.totalCount} ตัว</TableCell>
         <TableCell align="right">{spot.totalWeight.toLocaleString('th-TH', { maximumFractionDigits: 2 })} กก.</TableCell>
         <TableCell align="right">{spot.recordCount} ครั้ง</TableCell>
-        <TableCell align="right">{formatMetric(spot.countPer100mDay, 'countPer100mDay')}</TableCell>
-        <TableCell align="right">{formatMetric(spot.kgPer100mDay, 'kgPer100mDay')}</TableCell>
         <TableCell align="right">{spot.minLength == null ? '—' : `${spot.minLength}–${spot.maxLength} ซม.`}</TableCell>
       </TableRow>
 
       {/* Expanded species breakdown */}
       <TableRow>
-        <TableCell colSpan={9} sx={{ py: 0, px: 0 }}>
+        <TableCell colSpan={7} sx={{ py: 0, px: 0 }}>
           <Collapse in={open} timeout="auto" unmountOnExit>
             <Box sx={{ px: 4, py: 2, bgcolor: '#fafafa', borderBottom: '1px solid #e0e0e0' }}>
               <Typography variant="subtitle2" fontWeight="bold" mb={1} color="text.secondary">
@@ -120,6 +116,7 @@ export default function SpotsReportContent() {
   const [selectedYear, setSelectedYear] = useState(String(CURRENT_YEAR));
   const [selectedMonth, setSelectedMonth] = useState('all');
   const [selectedMetric, setSelectedMetric] = useState('totalCount');
+
   const [quality, setQuality] = useState(null);
 
   const yearOptions = [PRIMARY_STUDY_YEAR];
@@ -140,7 +137,8 @@ export default function SpotsReportContent() {
           month: Number(d.month?.slice(5, 7)),
           fishList: d.fishList || [],
           gear: d.gear || null,
-          nominalEffort: d.nominalEffort || null,
+          netDepthMeters: d.gear?.netDepthMeters ?? null,
+          netDepthPlausible: d.gear?.netDepthPlausible ?? null,
         }));
         setAllRecords(records);
         setQuality(body.quality || null);
@@ -168,9 +166,8 @@ export default function SpotsReportContent() {
       if (!spotMap[spotKey]) {
         spotMap[spotKey] = {
           spotId: r.spotId, spotName: r.spotName, speciesMap: {}, recordCount: 0,
-          eligibleRecords: 0, missingNetLengthRecords: 0, nonGillnetRecords: 0,
-          effortUnits100m: 0, effortCatchCount: 0, effortCatchWeight: 0,
-          minLength: null, maxLength: null, sizeRangeEntries: 0,
+          gillnetRecords: 0, gillnetMissingLengthRecords: 0, nonGillnetRecords: 0,
+          minLength: null, maxLength: null, sizeRangeEntries: 0, missingWeightEntries: 0,
         };
       }
       const entry = spotMap[spotKey];
@@ -184,9 +181,14 @@ export default function SpotsReportContent() {
         hasAnalyzedFish = true;
         const speciesKey = f.speciesId || `name:${name}`;
         const count = numberOrNull(f.count) ?? 0;
-        const weight = numberOrNull(f.weight) ?? 0;
+        // แยก "ยังไม่ได้ชั่ง" (null) ออกจาก "ชั่งแล้วได้ 0 กก." อย่างเด็ดขาด
+        // เดิมทั้งสองกรณีกลายเป็น 0 ทำให้น้ำหนักเฉลี่ยต่อตัวต่ำกว่าความจริงเสมอ
+        const weightValue = numberOrNull(f.weight);
+        const weight = weightValue ?? 0;
+        const weighed = weightValue !== null;
         recordCount += count;
         recordWeight += weight;
+        if (!weighed) entry.missingWeightEntries += 1;
         const minLength = numberOrNull(f.minLength);
         const maxLength = numberOrNull(f.maxLength);
         if (minLength !== null && minLength > 0 && maxLength !== null && maxLength >= minLength) {
@@ -194,19 +196,18 @@ export default function SpotsReportContent() {
           entry.maxLength = entry.maxLength === null ? maxLength : Math.max(entry.maxLength, maxLength);
           entry.sizeRangeEntries += 1;
         }
-        if (!entry.speciesMap[speciesKey]) entry.speciesMap[speciesKey] = { name, count: 0, weight: 0 };
+        if (!entry.speciesMap[speciesKey]) entry.speciesMap[speciesKey] = { name, speciesKey, count: 0, weight: 0, weighedCount: 0 };
         entry.speciesMap[speciesKey].count += count;
         entry.speciesMap[speciesKey].weight += weight;
+        if (weighed) entry.speciesMap[speciesKey].weighedCount += count;
       });
-      if (hasAnalyzedFish && r.nominalEffort?.eligible && Number(r.nominalEffort.lengthUnits100m) > 0) {
-        entry.eligibleRecords += 1;
-        entry.effortUnits100m += Number(r.nominalEffort.lengthUnits100m);
-        entry.effortCatchCount += recordCount;
-        entry.effortCatchWeight += recordWeight;
-      } else if (hasAnalyzedFish && r.gear?.family === 'gillnet') {
-        entry.missingNetLengthRecords += 1;
-      } else if (hasAnalyzedFish) {
-        entry.nonGillnetRecords += 1;
+      if (hasAnalyzedFish) {
+        if (r.gear?.family === 'gillnet') {
+          entry.gillnetRecords += 1;
+          if (r.gear?.totalDeployedLengthMeters == null) entry.gillnetMissingLengthRecords += 1;
+        } else {
+          entry.nonGillnetRecords += 1;
+        }
       }
     });
 
@@ -214,9 +215,14 @@ export default function SpotsReportContent() {
       .map(s => {
         const species = Object.values(s.speciesMap)
           .sort((a, b) => b.count - a.count)
-          .map(v => ({ name: v.name, count: v.count, weight: Math.round(v.weight * 100) / 100 }));
+          // ต้องพก speciesKey ออกมาด้วย เพื่อให้การนับ "ชนิดที่ไม่ซ้ำ" ทั้งหน้า
+          // ใช้กฎเดียวกับ speciesCount รายจุด (speciesId ก่อน แล้วค่อยใช้ชื่อ)
+          // เดิมการ์ดสรุปนับด้วยชื่อ แต่รายจุดนับด้วย speciesId ทำให้สองเลขไม่สอดคล้องกัน
+          .map(v => ({ name: v.name, speciesKey: v.speciesKey, count: v.count, weight: Math.round(v.weight * 100) / 100, weighedCount: v.weighedCount }));
         const totalCount = species.reduce((a, b) => a + b.count, 0);
         const totalWeight = species.reduce((a, b) => a + b.weight, 0);
+        // ตัวหารของน้ำหนักเฉลี่ยต้องเป็นจำนวนตัวที่ชั่งแล้วเท่านั้น
+        const weighedCount = species.reduce((a, b) => a + b.weighedCount, 0);
         return {
           spotId: s.spotId,
           spotName: s.spotName,
@@ -224,14 +230,11 @@ export default function SpotsReportContent() {
           totalCount,
           totalWeight,
           recordCount: s.recordCount,
-          averageWeightKg: totalCount > 0 ? totalWeight / totalCount : null,
-          countPer100mDay: s.effortUnits100m > 0 ? s.effortCatchCount / s.effortUnits100m : null,
-          kgPer100mDay: s.effortUnits100m > 0 ? s.effortCatchWeight / s.effortUnits100m : null,
-          eligibleRecords: s.eligibleRecords,
-          effortUnits100m: s.effortUnits100m,
-          effortCatchCount: s.effortCatchCount,
-          effortCatchWeight: s.effortCatchWeight,
-          missingNetLengthRecords: s.missingNetLengthRecords,
+          weighedCount,
+          missingWeightEntries: s.missingWeightEntries,
+          averageWeightKg: weighedCount > 0 ? totalWeight / weighedCount : null,
+          gillnetRecords: s.gillnetRecords,
+          gillnetMissingLengthRecords: s.gillnetMissingLengthRecords,
           nonGillnetRecords: s.nonGillnetRecords,
           minLength: s.minLength,
           maxLength: s.maxLength,
@@ -250,23 +253,17 @@ export default function SpotsReportContent() {
     }));
   }, [spotsData, selectedMetric]);
 
-  const effortQuality = useMemo(() => spotsData.reduce((totals, spot) => ({
-    eligible: totals.eligible + spot.eligibleRecords,
-    missingLength: totals.missingLength + spot.missingNetLengthRecords,
+  // นับเชิงพรรณนาของเครื่องมือและช่วงขนาด — ไม่ได้ใช้เป็นตัวหารของอะไร
+  const gearQuality = useMemo(() => spotsData.reduce((totals, spot) => ({
+    gillnet: totals.gillnet + spot.gillnetRecords,
+    gillnetMissingLength: totals.gillnetMissingLength + spot.gillnetMissingLengthRecords,
     nonGillnet: totals.nonGillnet + spot.nonGillnetRecords,
     sizeRanges: totals.sizeRanges + spot.sizeRangeEntries,
-  }), { eligible: 0, missingLength: 0, nonGillnet: 0, sizeRanges: 0 }), [spotsData]);
+  }), { gillnet: 0, gillnetMissingLength: 0, nonGillnet: 0, sizeRanges: 0 }), [spotsData]);
 
   const overallSelectedMetric = useMemo(() => {
     const totalCount = spotsData.reduce((sum, spot) => sum + spot.totalCount, 0);
     const totalWeight = spotsData.reduce((sum, spot) => sum + spot.totalWeight, 0);
-    const effortUnits = spotsData.reduce((sum, spot) => sum + spot.effortUnits100m, 0);
-    if (selectedMetric === 'countPer100mDay') {
-      return effortUnits > 0 ? spotsData.reduce((sum, spot) => sum + spot.effortCatchCount, 0) / effortUnits : null;
-    }
-    if (selectedMetric === 'kgPer100mDay') {
-      return effortUnits > 0 ? spotsData.reduce((sum, spot) => sum + spot.effortCatchWeight, 0) / effortUnits : null;
-    }
     if (selectedMetric === 'averageWeightKg') return totalCount > 0 ? totalWeight / totalCount : null;
     if (selectedMetric === 'totalCount') return totalCount;
     if (selectedMetric === 'totalWeight') return totalWeight;
@@ -336,19 +333,11 @@ export default function SpotsReportContent() {
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {quality && (quality.missingSpot > 0 || quality.unmatchedSpecies > 0 || quality.fractionalCounts > 0 || selectedIncludesPartialMonth) && (
         <Alert severity="warning" sx={{ mb: 2 }}>
-          ใช้เฉพาะรายการยืนยันแล้ว · ไม่พบจุดจับ {quality.missingSpot} รายการ · รายการปลาที่จับคู่ catalog ไม่ได้ {quality.unmatchedSpecies}
+          ใช้เฉพาะรายการยืนยันแล้ว · ตัดกุ้งและรายการที่ไม่ระบุชนิดออก · ไม่พบจุดจับ {quality.missingSpot} รายการ · รายการปลาที่จับคู่ catalog ไม่ได้ {quality.unmatchedSpecies}
           {quality.fractionalCounts ? ` · จำนวนปลาเป็นทศนิยม ${quality.fractionalCounts} รายการ` : ''}
           {selectedIncludesPartialMonth ? ' · เดือนปัจจุบันยังเก็บข้อมูลไม่ครบ' : ''}
         </Alert>
       )}
-      {METRICS[selectedMetric].nominal && (
-        <Alert severity="info" sx={{ mb: 2 }}>
-          ดัชนีนี้คำนวณเฉพาะบันทึกเครื่องมือมองที่มีความยาวรวมซึ่งวางจริง โดยใช้ผลรวมปลา ÷ ผลรวมหน่วยความยาวมอง 100 เมตร
-          ({effortQuality.eligible} บันทึกคำนวณได้ · มองที่ขาดความยาว {effortQuality.missingLength} บันทึก · เครื่องมือชนิดอื่น {effortQuality.nonGillnet} บันทึก)
-          จำนวนเที่ยวต่อวันไม่ได้เก็บ จึงเป็นดัชนีต่อวันบันทึกและไม่ใช่ CPUE ต่อเที่ยว
-        </Alert>
-      )}
-
       {loading ? (
         <Box display="flex" justifyContent="center" py={8}><CircularProgress /></Box>
       ) : spotsData.length === 0 ? (
@@ -359,9 +348,9 @@ export default function SpotsReportContent() {
           <Grid container spacing={2} mb={3}>
             {[
               { label: 'จุดจับปลา', value: spotsData.length, unit: 'จุด', color: '#1976d2' },
-              { label: 'รวมชนิดพันธุ์ (ไม่ซ้ำ)', value: [...new Set(spotsData.flatMap(s => s.species.map(f => f.name)))].length, unit: 'ชนิด', color: '#388e3c' },
+              { label: 'รวมชนิดพันธุ์ (ไม่ซ้ำ)', value: [...new Set(spotsData.flatMap(s => s.species.map(f => f.speciesKey)))].length, unit: 'ชนิด', color: '#388e3c' },
               { label: METRICS[selectedMetric].label, value: formatMetric(overallSelectedMetric, selectedMetric), unit: METRICS[selectedMetric].unit, color: '#f57c00' },
-              { label: 'ช่วงขนาดที่มีข้อมูล', value: effortQuality.sizeRanges, unit: 'รายการปลา', color: '#7b1fa2' },
+              { label: 'ช่วงขนาดที่มีข้อมูล', value: gearQuality.sizeRanges, unit: 'รายการปลา', color: '#7b1fa2' },
             ].map(c => (
               <Grid size={{ xs: 6, sm: 3 }} key={c.label}>
                 <Card sx={{ borderTop: `4px solid ${c.color}` }}>
@@ -386,7 +375,12 @@ export default function SpotsReportContent() {
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="spot" tick={{ fontSize: 11 }} angle={-20} textAnchor="end" interval={0} />
                   <YAxis tick={{ fontSize: 12 }} />
-                  <ReTooltip />
+                  <ReTooltip
+                    formatter={value => [
+                      `${formatMetric(value, selectedMetric)} ${METRICS[selectedMetric].unit}`,
+                      METRICS[selectedMetric].label,
+                    ]}
+                  />
                   <Bar dataKey="value" name={`${METRICS[selectedMetric].label} (${METRICS[selectedMetric].unit})`} fill="#1976d2" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -395,9 +389,8 @@ export default function SpotsReportContent() {
               <Box sx={{ mt: 2, p: 2, bgcolor: '#e3f2fd', borderRadius: 1, borderLeft: '4px solid #1976d2' }}>
                 <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.8 }}>
                   <strong>การอ่านกราฟ:</strong> เปรียบเทียบ 10 จุดตาม{METRICS[selectedMetric].label}ในช่วงที่เลือก
-                  {METRICS[selectedMetric].nominal
-                    ? ' ค่านี้ปรับด้วยความยาวรวมของมองที่วางจริง แต่ยังไม่ปรับด้วยจำนวนเที่ยวต่อวัน'
-                    : ' ค่านี้เป็นผลรวมจากบันทึกและควรพิจารณาจำนวนบันทึก เครื่องมือ และฤดูกาลร่วมด้วย'}
+                  {' '}ค่านี้เป็นผลรวมจากบันทึกและไม่ได้ปรับด้วยความพยายามในการจับ
+                  จึงควรพิจารณาจำนวนบันทึก เครื่องมือ และฤดูกาลร่วมด้วย
                   ห้ามตีความขนาดแท่งเป็นความหนาแน่นประชากรปลาโดยตรง
                 </Typography>
               </Box>
@@ -420,8 +413,6 @@ export default function SpotsReportContent() {
                       <TableCell align="right">จำนวนตัว</TableCell>
                       <TableCell align="right">น้ำหนัก</TableCell>
                       <TableCell align="right">จำนวนบันทึก</TableCell>
-                      <TableCell align="right">ตัว/100 ม./วันบันทึก</TableCell>
-                      <TableCell align="right">กก./100 ม./วันบันทึก</TableCell>
                       <TableCell align="right">ช่วงขนาด</TableCell>
                     </TableRow>
                   </TableHead>

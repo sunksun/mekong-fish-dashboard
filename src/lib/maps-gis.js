@@ -1,7 +1,7 @@
 import { bangkokDateKey } from './fishing-analytics.js';
 import { getRecordDate, getFishName, isExcludedOrPlaceholder } from './firestore-helpers.js';
 import { PRIMARY_STUDY_END_EXCLUSIVE, PRIMARY_STUDY_START, recordMatchesResearchDataset } from './research-period.js';
-import { aggregateNominalCatchIndex, getFishingGearEffort } from './fishing-effort.js';
+import { getFishingGear } from './fishing-gear.js';
 
 export const numberOrNull = value => value === '' || value == null || !Number.isFinite(Number(value)) ? null : Number(value);
 export function coordinates(row) {
@@ -28,8 +28,8 @@ export function buildGisData({ spots, records, water, species, month = 'all', ve
     if (!day) { invalidDate++; return; }
     if (month !== 'all' && day.slice(0, 7) !== month) return;
     if (verified === 'verified' && r.verified !== true) return;
-    const effort = getFishingGearEffort(r);
-    if (gearFamily !== 'all' && effort.gearFamily !== gearFamily) return;
+    const gear = getFishingGear(r);
+    if (gearFamily !== 'all' && gear.gearFamily !== gearFamily) return;
     const spot = r.location?.spotId ? byId.get(r.location.spotId) : byName.get(String(r.location?.spotName || '').trim());
     if (!spot) { unmatched++; return; }
     const fish = (Array.isArray(r.fishList) ? r.fishList : []).filter(f => {
@@ -40,9 +40,9 @@ export function buildGisData({ spots, records, water, species, month = 'all', ve
     if (!fish.length) return;
     const g = groups.get(spot.id) || {
       records: 0, count: 0, weight: 0, fish: new Map(), unknownCount: 0,
-      nominalEligibleRecords: 0, missingNetLengthRecords: 0, nonGillnetRecords: 0,
-      nominalEffortUnits100m: 0, nominalCatchCount: 0, nominalCatchWeight: 0,
+      gillnetRecords: 0, gillnetMissingLengthRecords: 0, nonGillnetRecords: 0,
       minLength: null, maxLength: null, sizeRangeEntries: 0,
+      weighedCount: 0, missingWeightEntries: 0,
     };
     g.records++;
     let recordCount = 0;
@@ -52,9 +52,17 @@ export function buildGisData({ spots, records, water, species, month = 'all', ve
       const name = s?.thai_name || s?.common_name_thai || getFishName(f);
       const key = s?.id || name;
       const count = numberOrNull(f.count ?? f.quantity);
-      const weight = Math.max(0, numberOrNull(f.weight) ?? 0);
+      // ปลาที่ยังไม่ได้ชั่งต้องไม่เข้าตัวหารของน้ำหนักเฉลี่ยต่อตัว
+      const weightValue = numberOrNull(f.weight);
+      const weight = Math.max(0, weightValue ?? 0);
+      const weighed = weightValue !== null && weightValue >= 0;
       const item = g.fish.get(key) || { name, count: 0, status: String(s?.iucn_status || '').trim().toUpperCase() };
-      if (count === null || count < 0) g.unknownCount++; else { item.count += count; g.count += count; recordCount += count; }
+      if (count === null || count < 0) g.unknownCount++;
+      else {
+        item.count += count; g.count += count; recordCount += count;
+        if (weighed) g.weighedCount += count;
+      }
+      if (!weighed) g.missingWeightEntries += 1;
       g.weight += weight;
       recordWeight += weight;
       const minLength = numberOrNull(f.minLength);
@@ -66,32 +74,25 @@ export function buildGisData({ spots, records, water, species, month = 'all', ve
       }
       g.fish.set(key, item);
     });
-    if (effort.eligible) {
-      g.nominalEligibleRecords++;
-      g.nominalEffortUnits100m += effort.lengthUnits100m;
-      g.nominalCatchCount += recordCount;
-      g.nominalCatchWeight += recordWeight;
-    } else if (effort.gearFamily === 'gillnet') g.missingNetLengthRecords++;
+    if (gear.gearFamily === 'gillnet') {
+      g.gillnetRecords++;
+      if (gear.totalDeployedLengthMeters === null) g.gillnetMissingLengthRecords++;
+    }
     else g.nonGillnetRecords++;
     groups.set(spot.id, g);
   });
   const fishFeatures = spots.map(s => {
     const g = groups.get(s.id);
     const fish = g ? [...g.fish.values()].sort((a,b) => b.count-a.count) : [];
-    const nominal = aggregateNominalCatchIndex({
-      count: g?.nominalCatchCount || 0,
-      weight: g?.nominalCatchWeight || 0,
-      lengthUnits100m: g?.nominalEffortUnits100m || 0,
-    });
     return feature(s.id, coordinates(s), {
       name: s.spotName, kind: 'fish', records: g?.records || 0, count: g?.count || 0,
-      weight: g?.weight || 0, averageWeightKg: g?.count > 0 ? g.weight / g.count : null,
+      weight: g?.weight || 0,
+      averageWeightKg: g?.weighedCount > 0 ? g.weight / g.weighedCount : null,
+      weighedCount: g?.weighedCount || 0, missingWeightEntries: g?.missingWeightEntries || 0,
       diversity: fish.length, unknownCount: g?.unknownCount || 0,
-      countPer100mDay: nominal.countPer100mDay, kgPer100mDay: nominal.kgPer100mDay,
-      nominalEligibleRecords: g?.nominalEligibleRecords || 0,
-      missingNetLengthRecords: g?.missingNetLengthRecords || 0,
+      gillnetRecords: g?.gillnetRecords || 0,
+      gillnetMissingLengthRecords: g?.gillnetMissingLengthRecords || 0,
       nonGillnetRecords: g?.nonGillnetRecords || 0,
-      nominalEffortUnits100m: g?.nominalEffortUnits100m || 0,
       minLength: g?.minLength ?? null, maxLength: g?.maxLength ?? null,
       sizeRangeEntries: g?.sizeRangeEntries || 0,
       rare: fish.filter(f => ['CR','EN','VU','NT'].includes(f.status)), topFish: fish.slice(0,3),
@@ -122,5 +123,5 @@ export function buildGisData({ spots, records, water, species, month = 'all', ve
     const levels = daily.map(d=>d.level).filter(v=>v!==null), rains = daily.map(d=>d.rainfall).filter(v=>v!==null);
     return feature(id,s.position,{ kind:'water',name:s.name,daily, average:levels.length ? levels.reduce((a,b)=>a+b,0)/levels.length:null,min:levels.length?Math.min(...levels):null,max:levels.length?Math.max(...levels):null,rainfall:rains.length?rains.reduce((a,b)=>a+b,0):null,rainDays:rains.length,days:daily.length,ambiguousRainDays:[...s.days.values()].filter(d=>d.rain.length>1).length });
   });
-  return { fish:collection(fishFeatures), water:collection(waterFeatures), months:[...months].filter(m=>m>=PRIMARY_STUDY_START.slice(0,7) && m<PRIMARY_STUDY_END_EXCLUSIVE.slice(0,7)).sort().reverse(), species:species.map(s=>({id:s.id,name:[s.thai_name || s.common_name_thai,s.local_name].filter(Boolean).join(' / ')})).filter(s=>s.name), quality:{unmatched,invalidDate,missingCoordinates:fishFeatures.filter(f=>!f.geometry && f.properties.records).length,unlocatedStations:waterFeatures.filter(f=>!f.geometry).length,nominalIndexEligibleRecords:[...groups.values()].reduce((sum,g)=>sum+g.nominalEligibleRecords,0),missingNetLengthRecords:[...groups.values()].reduce((sum,g)=>sum+g.missingNetLengthRecords,0),nonGillnetRecords:[...groups.values()].reduce((sum,g)=>sum+g.nonGillnetRecords,0),tripCountCollected:false}, generatedAt:new Date().toISOString() };
+  return { fish:collection(fishFeatures), water:collection(waterFeatures), months:[...months].filter(m=>m>=PRIMARY_STUDY_START.slice(0,7) && m<PRIMARY_STUDY_END_EXCLUSIVE.slice(0,7)).sort().reverse(), species:species.map(s=>({id:s.id,name:[s.thai_name || s.common_name_thai,s.local_name].filter(Boolean).join(' / ')})).filter(s=>s.name), quality:{unmatched,invalidDate,missingCoordinates:fishFeatures.filter(f=>!f.geometry && f.properties.records).length,unlocatedStations:waterFeatures.filter(f=>!f.geometry).length,gillnetRecords:[...groups.values()].reduce((sum,g)=>sum+g.gillnetRecords,0),gillnetMissingLengthRecords:[...groups.values()].reduce((sum,g)=>sum+g.gillnetMissingLengthRecords,0),nonGillnetRecords:[...groups.values()].reduce((sum,g)=>sum+g.nonGillnetRecords,0)}, generatedAt:new Date().toISOString() };
 }

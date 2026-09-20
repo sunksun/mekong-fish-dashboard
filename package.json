@@ -18,7 +18,8 @@
     "canon:sensitivity": "node --env-file=.env.local scripts/sensitivity-biodiversity.mjs --until 2026-08-23",
     "canon:inspect": "node --env-file=.env.local scripts/inspect-out-of-window-records.mjs",
     "canon:all": "npm run canon:numbers && npm run canon:goldb && npm run canon:species && npm run canon:monthly",
-    "forms:generate": "node scripts/generate-evaluation-forms.mjs"
+    "forms:generate": "node scripts/generate-evaluation-forms.mjs",
+    "check:mesh": "node --env-file=.env.local scripts/check-mesh-sizes.mjs"
   },
   "dependencies": {
     "@emotion/cache": "^11.14.0",

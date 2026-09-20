@@ -59,22 +59,27 @@ export default function TrendsReportContent() {
           if (!byMonth[monthKey]) byMonth[monthKey] = {};
           if (!byYear[yearKey]) byYear[yearKey] = {};
           if (!monthlyEffort[monthKey]) monthlyEffort[monthKey] = {
-            totalCount: 0, totalWeight: 0, effortCount: 0, effortWeight: 0,
-            effortUnits100m: 0, eligibleRecords: 0, missingNetLengthRecords: 0,
+            totalCount: 0, totalWeight: 0, weighedCount: 0, gillnetRecords: 0, gillnetMissingLengthRecords: 0,
             minLength: null, maxLength: null, sizeRangeEntries: 0,
           };
           let recordCount = 0;
           let recordWeight = 0;
+          let recordWeighedCount = 0;
           let hasAnalyzedFish = false;
 
           (d.fishList || []).forEach(f => {
             const name = getFishName(f);
             if (isExcludedOrPlaceholder(name)) return; // ตัดกุ้งและปลาไม่ทราบชื่อ/placeholder ออกจากรายงาน
             const count = getFishCount(f);
-            const weight = Number(f.weight) || 0;
+            // ปลาที่ยังไม่ได้ชั่งต้องไม่เข้าตัวหารของน้ำหนักเฉลี่ยต่อตัว
+            const rawWeight = f.weight;
+            const parsedWeight = rawWeight === '' || rawWeight == null ? NaN : Number(rawWeight);
+            const weighed = Number.isFinite(parsedWeight) && parsedWeight >= 0;
+            const weight = weighed ? parsedWeight : 0;
             hasAnalyzedFish = true;
             recordCount += count;
             recordWeight += weight;
+            if (weighed) recordWeighedCount += count;
             byMonth[monthKey][name] = (byMonth[monthKey][name] || 0) + count;
             byYear[yearKey][name] = (byYear[yearKey][name] || 0) + count;
             if (!speciesMonthly[name]) speciesMonthly[name] = Array(12).fill(0);
@@ -91,12 +96,11 @@ export default function TrendsReportContent() {
           const stats = monthlyEffort[monthKey];
           stats.totalCount += recordCount;
           stats.totalWeight += recordWeight;
-          if (hasAnalyzedFish && d.nominalEffort?.eligible && Number(d.nominalEffort.lengthUnits100m) > 0) {
-            stats.effortCount += recordCount;
-            stats.effortWeight += recordWeight;
-            stats.effortUnits100m += Number(d.nominalEffort.lengthUnits100m);
-            stats.eligibleRecords += 1;
-          } else if (hasAnalyzedFish && d.gear?.family === 'gillnet') stats.missingNetLengthRecords += 1;
+          stats.weighedCount += recordWeighedCount;
+          if (hasAnalyzedFish && d.gear?.family === 'gillnet') {
+            stats.gillnetRecords += 1;
+            if (d.gear?.totalDeployedLengthMeters == null) stats.gillnetMissingLengthRecords += 1;
+          }
         });
 
         setRawData({ byMonth, byYear, speciesMonthly, monthlyEffort });
@@ -162,7 +166,15 @@ export default function TrendsReportContent() {
       const observed = Object.entries(rawData.byMonth)
         .filter(([key]) => key.endsWith(suffix) && key !== currentMonth)
         .map(([, speciesMap]) => Object.values(speciesMap).reduce((a, b) => a + b, 0));
-      return { month: label, catchCount: observed.length ? observed[0] : null, n: observed.length };
+      // เดิมโค้ดคืน observed[0] แต่คำบรรยายใต้กราฟเขียนว่าเป็น "ค่าเฉลี่ย"
+      // ตอนนี้มีข้อมูลปีเดียวจึงเท่ากันโดยบังเอิญ แต่พอเพิ่มปีที่ 2 จะผิดทันที
+      // (จะแสดงเฉพาะปีแรกแล้วทิ้งปีที่เหลือ) จึงคำนวณค่าเฉลี่ยจริงและส่ง n ออกไปด้วย
+      const totalAcrossYears = observed.reduce((a, b) => a + b, 0);
+      return {
+        month: label,
+        catchCount: observed.length ? Math.round((totalAcrossYears / observed.length) * 10) / 10 : null,
+        n: observed.length,
+      };
     });
   }, [rawData]);
 
@@ -171,16 +183,18 @@ export default function TrendsReportContent() {
     return MONTH_LABELS.map((month, index) => {
       const key = `${year}-${String(index + 1).padStart(2, '0')}`;
       const stats = rawData.monthlyEffort[key];
-      if (!stats) return { month, countIndex: null, weightIndex: null, averageWeight: null, minLength: null, maxLength: null, eligibleRecords: 0, missingLength: 0 };
+      if (!stats) return { month, averageWeight: null, minLength: null, maxLength: null, gillnetRecords: 0, missingLength: 0, sizeRangeEntries: 0, weighedCount: 0, hasData: false };
       return {
         month,
-        countIndex: stats.effortUnits100m > 0 ? stats.effortCount / stats.effortUnits100m : null,
-        weightIndex: stats.effortUnits100m > 0 ? stats.effortWeight / stats.effortUnits100m : null,
-        averageWeight: stats.totalCount > 0 ? stats.totalWeight / stats.totalCount : null,
+        hasData: true,
+        sizeRangeEntries: stats.sizeRangeEntries || 0,
+        weighedCount: stats.weighedCount || 0,
+        // หารด้วยจำนวนตัวที่ชั่งแล้วเท่านั้น ไม่ใช่จำนวนตัวทั้งหมด
+        averageWeight: stats.weighedCount > 0 ? stats.totalWeight / stats.weighedCount : null,
         minLength: stats.minLength,
         maxLength: stats.maxLength,
-        eligibleRecords: stats.eligibleRecords,
-        missingLength: stats.missingNetLengthRecords,
+        gillnetRecords: stats.gillnetRecords,
+        missingLength: stats.gillnetMissingLengthRecords,
       };
     });
   }, [rawData, year]);
@@ -203,7 +217,7 @@ export default function TrendsReportContent() {
         <ToggleButtonGroup value={mode} exclusive onChange={(_, v) => v && setMode(v)} size="small">
           <ToggleButton value="species">องค์ประกอบชนิดพันธุ์</ToggleButton>
           <ToggleButton value="seasonal">รูปแบบฤดูกาล</ToggleButton>
-          <ToggleButton value="effort">ดัชนีมองและขนาดปลา</ToggleButton>
+          <ToggleButton value="effort">ขนาดปลาและคุณภาพข้อมูลเครื่องมือ</ToggleButton>
         </ToggleButtonGroup>
         {(mode === 'seasonal' || mode === 'effort') && (
           <FormControl size="small" sx={{ minWidth: 120 }}>
@@ -219,9 +233,8 @@ export default function TrendsReportContent() {
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       <Alert severity="info" sx={{ mb: 2 }}>
-        {mode === 'effort'
-          ? 'ดัชนีมองปรับด้วยความยาวรวมที่วางจริง แต่ไม่ได้เก็บจำนวนเที่ยวต่อวัน จึงเป็นค่าต่อ 100 เมตร/วันบันทึกและไม่ใช่ CPUE ต่อเที่ยว'
-          : 'กราฟแสดงจำนวนที่บันทึกว่าจับได้ ไม่ใช่ขนาดประชากรปลา ตัวชี้วัดที่ปรับด้วยความยาวมองอยู่ในแท็บ “ดัชนีมองและขนาดปลา”'}
+        {'กราฟแสดงจำนวนที่บันทึกว่าจับได้ ไม่ใช่ขนาดประชากรปลา และไม่ได้ปรับด้วยความพยายามในการจับ '
+          + 'จึงต้องพิจารณาจำนวนบันทึก เครื่องมือที่ใช้ และฤดูกาลประกอบเสมอ'}
         {quality?.coverage?.currentMonthPartial ? ' เดือนปัจจุบันเป็นข้อมูลบางส่วนและถูกตัดออกจากค่าเฉลี่ยฤดูกาล' : ''}
       </Alert>
 
@@ -345,7 +358,7 @@ export default function TrendsReportContent() {
                   <Typography variant="subtitle1" fontWeight="bold" mb={2}>
                     จำนวนปลาที่จับได้รายเดือน ปี {toThaiYear(year)} แยกตามชนิดพันธุ์
                   </Typography>
-                  {monthlyForYear.every(d => d.total === 0) ? (
+                  {monthlyForYear.every(d => d.total === null || d.total === 0) ? (
                     <Alert severity="info">ไม่พบข้อมูลการจับปลาในปี {toThaiYear(year)}</Alert>
                   ) : (
                     <ResponsiveContainer width="100%" height={320}>
@@ -378,7 +391,7 @@ export default function TrendsReportContent() {
               <Card sx={{ mb: 3 }}>
                 <CardContent>
                   <Typography variant="subtitle1" fontWeight="bold" mb={2}>
-                    รูปแบบฤดูกาล — จำนวนจับรายเดือน ปี พ.ศ. 2569
+                    รูปแบบฤดูกาล — ค่าเฉลี่ยจำนวนจับรายเดือน ปี {toThaiYear(year)}
                   </Typography>
                   <ResponsiveContainer width="100%" height={280}>
                     <AreaChart data={seasonalPattern} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
@@ -386,14 +399,20 @@ export default function TrendsReportContent() {
                       <XAxis dataKey="month" tick={{ fontSize: 12 }} />
                       <YAxis tick={{ fontSize: 12 }} />
                       <ReTooltip />
-                      <Area type="monotone" dataKey="catchCount" name="จำนวนที่บันทึก (ตัว)" stroke="#1976d2" fill="#bbdefb" strokeWidth={2} />
+                      <Area type="monotone" dataKey="catchCount" name="ค่าเฉลี่ยจำนวนที่บันทึก (ตัว/เดือน)" stroke="#1976d2" fill="#bbdefb" strokeWidth={2} connectNulls={false} />
                     </AreaChart>
                   </ResponsiveContainer>
                   {/* คำบรรยายใต้กราฟ */}
                   <Box sx={{ mt: 2, p: 2, bgcolor: '#e3f2fd', borderRadius: 1, borderLeft: '4px solid #1976d2' }}>
                     <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.8 }}>
-                      <strong>การอ่านกราฟ:</strong> Area chart นี้แสดงข้อมูลหลักของ<strong>ปี พ.ศ. 2569</strong>
+                      <strong>การอ่านกราฟ:</strong> Area chart นี้แสดงข้อมูลหลักของ<strong>ปี {toThaiYear(year)}</strong>
                       โดยตัดเดือนปัจจุบันที่ยังเก็บข้อมูลไม่ครบออกจากเส้นสรุป
+                      <br />
+                      <strong>ฐานการคำนวณ:</strong> แต่ละจุดคือค่าเฉลี่ยของเดือนปฏิทินนั้นจากทุกปีที่มีข้อมูล
+                      โดยตัดเดือนปัจจุบันที่ยังเก็บข้อมูลไม่ครบออก · จำนวนปีที่นำมาเฉลี่ยของแต่ละเดือน (n):{' '}
+                      {seasonalPattern.filter(row => row.n > 0).map(row => `${row.month} n=${row.n}`).join(' · ') || 'ไม่มีข้อมูล'}
+                      <br />
+                      ขณะนี้มีข้อมูลปีเดียว ค่าจึงเท่ากับยอดรวมของเดือนนั้น เมื่อเก็บครบหลายปีแล้วจึงจะเป็นค่าเฉลี่ยฤดูกาลที่แท้จริง
                       <br />
                       <strong>การตีความ:</strong> ช่วงที่พื้นที่ใต้เส้นสูงคือเดือนที่ค่าเฉลี่ยจากบันทึกการจับสูง
                       แต่ยังไม่เท่ากับความชุกชุมของประชากรปลา เพราะจำนวนเที่ยวและเครื่องมือจับอาจต่างกัน
@@ -406,30 +425,6 @@ export default function TrendsReportContent() {
             </>
           ) : (
             <>
-              <Card sx={{ mb: 3 }}>
-                <CardContent>
-                  <Typography variant="subtitle1" fontWeight="bold" mb={2}>
-                    ดัชนีการจับต่อความยาวมอง รายเดือน ปี {toThaiYear(year)}
-                  </Typography>
-                  <ResponsiveContainer width="100%" height={320}>
-                    <ComposedChart data={effortTrend} margin={{ top: 5, right: 30, left: 0, bottom: 5 }}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="month" tick={{ fontSize: 12 }} />
-                      <YAxis yAxisId="count" tick={{ fontSize: 12 }} />
-                      <YAxis yAxisId="weight" orientation="right" tick={{ fontSize: 12 }} />
-                      <ReTooltip />
-                      <Legend />
-                      <Line yAxisId="count" type="monotone" dataKey="countIndex" name="ตัว/100 ม./วันบันทึก" stroke="#1976d2" strokeWidth={2} connectNulls={false} />
-                      <Line yAxisId="weight" type="monotone" dataKey="weightIndex" name="กก./100 ม./วันบันทึก" stroke="#388e3c" strokeWidth={2} connectNulls={false} />
-                    </ComposedChart>
-                  </ResponsiveContainer>
-                  <Alert severity="info" sx={{ mt: 2 }}>
-                    แต่ละเดือนคำนวณด้วยผลรวมปลาจากบันทึกมองที่ใช้ได้ ÷ ผลรวมหน่วยความยาวมอง 100 เมตร
-                    ช่องว่างหมายถึงไม่มีตัวหารที่ใช้ได้ ไม่ได้แทนค่าด้วยศูนย์ และไม่ได้คำนวณต่อเที่ยวเพราะงานวิจัยไม่ได้เก็บจำนวนเที่ยวจริง
-                  </Alert>
-                </CardContent>
-              </Card>
-
               <Card>
                 <CardContent>
                   <Typography variant="subtitle1" fontWeight="bold" mb={2}>
@@ -443,7 +438,7 @@ export default function TrendsReportContent() {
                       <YAxis yAxisId="length" orientation="right" tick={{ fontSize: 12 }} />
                       <ReTooltip />
                       <Legend />
-                      <Bar yAxisId="weight" dataKey="averageWeight" name="น้ำหนักเฉลี่ย (กก./ตัว)" fill="#80cbc4" />
+                      <Bar yAxisId="weight" dataKey="averageWeight" name="น้ำหนักเฉลี่ย (กก./ตัว, เฉพาะปลาที่ชั่งแล้ว)" fill="#80cbc4" />
                       <Line yAxisId="length" dataKey="minLength" name="ความยาวต่ำสุด (ซม.)" stroke="#f57c00" connectNulls={false} />
                       <Line yAxisId="length" dataKey="maxLength" name="ความยาวสูงสุด (ซม.)" stroke="#c62828" connectNulls={false} />
                     </ComposedChart>
@@ -452,8 +447,8 @@ export default function TrendsReportContent() {
                     เส้นความยาวเป็นค่าต่ำสุด–สูงสุดของกลุ่มตัวอย่างที่บันทึกในเดือนนั้น ไม่ใช่ข้อมูลความยาวรายตัว จึงใช้ดูขอบเขตขนาดและไม่ใช้สร้าง histogram หรือสมการน้ำหนัก–ความยาว
                   </Alert>
                   <TableContainer component={Paper} variant="outlined" sx={{ mt: 2 }}>
-                    <Table size="small"><TableHead><TableRow><TableCell>เดือน</TableCell><TableCell align="right">บันทึกที่คำนวณดัชนีได้</TableCell><TableCell align="right">มองที่ขาดความยาว</TableCell><TableCell align="right">ช่วงขนาด (ซม.)</TableCell></TableRow></TableHead><TableBody>
-                      {effortTrend.map(row => <TableRow key={row.month}><TableCell>{row.month}</TableCell><TableCell align="right">{row.eligibleRecords}</TableCell><TableCell align="right">{row.missingLength}</TableCell><TableCell align="right">{row.minLength == null ? '—' : `${row.minLength}–${row.maxLength}`}</TableCell></TableRow>)}
+                    <Table size="small"><TableHead><TableRow><TableCell>เดือน</TableCell><TableCell align="right">บันทึกมองที่มีความยาว</TableCell><TableCell align="right">มองที่ขาดความยาว</TableCell><TableCell align="right">ช่วงขนาด (ซม.)</TableCell><TableCell align="right">รายการปลาที่มีช่วงขนาด (n)</TableCell><TableCell align="right">ปลาที่ชั่งน้ำหนักแล้ว (ตัว)</TableCell></TableRow></TableHead><TableBody>
+                      {effortTrend.map(row => <TableRow key={row.month} sx={{ opacity: row.hasData ? 1 : 0.5 }}><TableCell>{row.month}</TableCell><TableCell align="right">{row.gillnetRecords}</TableCell><TableCell align="right">{row.missingLength}</TableCell><TableCell align="right">{row.minLength == null ? '—' : `${row.minLength}–${row.maxLength}`}</TableCell><TableCell align="right">{row.sizeRangeEntries || '—'}</TableCell><TableCell align="right">{row.weighedCount || '—'}</TableCell></TableRow>)}
                     </TableBody></Table>
                   </TableContainer>
                 </CardContent>
