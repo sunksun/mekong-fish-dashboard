@@ -78,3 +78,6 @@ deleted-users-backup-*.json
 
 # Claude Code local tooling config
 .agents/
+
+# Scratch จากการ refactor (ลบทิ้งได้)
+_to_delete/
