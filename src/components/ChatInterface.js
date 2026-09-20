@@ -18,6 +18,7 @@ import {
   Person
 } from '@mui/icons-material';
 import { authFetch } from '@/lib/api-client';
+import { chatErrorMessage, OFFLINE_CHAT_ERROR, SIGN_IN_REQUIRED } from '@/lib/chat-error-message';
 
 function sourceLabelTH(source) {
   if (source === 'fish_species') return 'ฐานข้อมูลชนิดปลา';
@@ -70,9 +71,15 @@ export default function ChatInterface({ placeholder = 'ถามเกี่ย�
         body: JSON.stringify({ message: userMessage })
       });
 
-      const data = await response.json();
+      // 429 / 401 ตอบกลับมาเป็น JSON แต่บาง error (เช่น proxy timeout) ไม่ใช่
+      let data = null;
+      try {
+        data = await response.json();
+      } catch {
+        data = null;
+      }
 
-      if (data.success || data.answer) {
+      if (response.ok && (data?.success || data?.answer)) {
         // เพิ่มคำตอบจาก AI
         setMessages(prev => [
           ...prev,
@@ -83,12 +90,13 @@ export default function ChatInterface({ placeholder = 'ถามเกี่ย�
           }
         ]);
       } else {
-        // เพิ่มข้อความ error
+        // แปลง status เป็นข้อความไทย — อย่าโยน data.error (ภาษาอังกฤษ สำหรับ log)
+        // ให้ผู้ใช้เห็นตรง ๆ
         setMessages(prev => [
           ...prev,
           {
             role: 'assistant',
-            content: data.answer || data.error || 'ขออภัยครับ เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง',
+            content: chatErrorMessage(response.status, data),
             error: true
           }
         ]);
@@ -99,7 +107,7 @@ export default function ChatInterface({ placeholder = 'ถามเกี่ย�
         ...prev,
         {
           role: 'assistant',
-          content: 'ขออภัยครับ ไม่สามารถเชื่อมต่อกับระบบ AI ได้ กรุณาลองใหม่อีกครั้ง',
+          content: error?.code === 'NOT_SIGNED_IN' ? SIGN_IN_REQUIRED : OFFLINE_CHAT_ERROR,
           error: true
         }
       ]);
@@ -193,7 +201,12 @@ export default function ChatInterface({ placeholder = 'ถามเกี่ย�
                 <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
                   {msg.content}
                 </Typography>
-                {msg.role === 'assistant' && msg.context?.retrieved?.length > 0 && (
+                {/* คำถามที่อยู่นอกขอบเขตข้อมูลหลักไม่ได้ตอบจากเอกสารที่ค้นเจอ — บันทึก
+                    ปี 2569 ที่ retrieve มาไม่ใช่หลักฐานของช่วงเวลาที่ผู้ใช้ถาม การโชว์
+                    มันใต้คำตอบทำให้เข้าใจผิดว่าเป็นที่มาของคำตอบ */}
+                {msg.role === 'assistant'
+                  && !msg.context?.outOfScopePeriod
+                  && msg.context?.retrieved?.length > 0 && (
                   <Box sx={{ mt: 1, pt: 1, borderTop: '1px dashed', borderColor: 'divider' }}>
                     <Typography variant="caption" color="text.secondary" fontWeight={600}>
                       แหล่งอ้างอิง (top-{msg.context.retrieved.length}):

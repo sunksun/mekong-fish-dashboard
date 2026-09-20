@@ -2,46 +2,14 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
 import { collection, addDoc } from 'firebase/firestore';
 import { logger } from '@/lib/logger';
-import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
+import { rateLimit, rateLimitKey, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { requireAuth } from '@/lib/api-auth';
 import { retrieve, DEFAULT_TOP_K } from '@/lib/rag/retriever';
 import { aggregateFishSpecies } from '@/lib/fishAggregation';
 import { getSpeciesAliasMap, extractSpeciesFromText } from '@/lib/fishNameMatch';
+import { COUNT_INTENT_RE, resolveAggregateScope } from '@/lib/chat-query-intent';
 
 export const dynamic = 'force-dynamic';
-
-// Questions asking for a count/total should be answered from a real
-// aggregation query, not summed from whatever chunks similarity search
-// happened to retrieve (see docs/audit/QA_CHAT_COUNT_VERIFICATION_PROMPT.md).
-const COUNT_INTENT_RE = /(กี่ตัว|จำนวนรวม|รวมทั้งหมด|น้ำหนักรวม|จับได้กี่|มีทั้งหมด|กี่ครั้ง)/;
-
-/**
- * Best-effort year filter extracted from the question text. Supports an
- * explicit ค.ศ. (2000-2099) or พ.ศ. (2500-2599) 4-digit year, or the
- * relative words "ปีนี้" / "ปีที่แล้ว" / "ปีก่อน". Returns null (no filter
- * → all-time) if nothing recognizable is found.
- */
-function detectYearRange(text) {
-  const ceMatch = text.match(/\b(20\d{2})\b/);
-  if (ceMatch) {
-    const y = Number(ceMatch[1]);
-    return { minDate: `${y}-01-01`, maxDate: `${y + 1}-01-01`, label: `ปี ค.ศ. ${y}` };
-  }
-  const beMatch = text.match(/\b(25\d{2})\b/);
-  if (beMatch) {
-    const y = Number(beMatch[1]) - 543;
-    return { minDate: `${y}-01-01`, maxDate: `${y + 1}-01-01`, label: `ปี พ.ศ. ${beMatch[1]}` };
-  }
-  if (text.includes('ปีนี้')) {
-    const y = new Date().getFullYear();
-    return { minDate: `${y}-01-01`, maxDate: `${y + 1}-01-01`, label: `ปีนี้ (${y})` };
-  }
-  if (text.includes('ปีที่แล้ว') || text.includes('ปีก่อน')) {
-    const y = new Date().getFullYear() - 1;
-    return { minDate: `${y}-01-01`, maxDate: `${y + 1}-01-01`, label: `ปีที่แล้ว (${y})` };
-  }
-  return null;
-}
 
 function getGeminiAI() {
   const { GoogleGenerativeAI } = require('@google/generative-ai');
@@ -66,6 +34,14 @@ export async function POST(request) {
   // client-only guard can be bypassed by calling the API directly.
   const auth = await requireAuth(request);
   if (auth instanceof NextResponse) return auth;
+
+  // Second quota, keyed on the verified uid rather than the IP. The IP check
+  // above reads X-Forwarded-For, which the caller controls: rotating that header
+  // hands out a fresh bucket every request, so on its own it cannot cap what one
+  // account spends on Gemini. The uid comes out of a verified Firebase ID token,
+  // so this is the limit that actually holds.
+  const userRl = rateLimitKey(auth.uid, { ...RATE_LIMITS.EXPENSIVE, key: 'chat:uid' });
+  if (userRl.limited) return tooManyRequests(userRl);
 
   try {
     const { message, mode, topK } = await request.json();
@@ -106,19 +82,30 @@ export async function POST(request) {
     // is what fixes the "แค้วัวปีนี้จับได้กี่ตัว" undercount: RAG's top-k
     // window can miss most matching records for species outside the
     // precomputed top-15 stats chunk, but this path scans every record.
+    //
+    // A question can also name a period that lies entirely OUTSIDE the primary
+    // study window (พ.ศ. 2569) — "ปี 2567", "ปีที่แล้ว". Aggregating over it
+    // yields 0 by construction, and presenting that 0 as a verified total tells
+    // the user there were no fish when really the period is out of scope. In
+    // that case we skip the aggregate and pass the scope note instead.
     let structuredAggregate = null;
+    let outOfScopePeriod = null;
     if (ragMode === 'rag' && COUNT_INTENT_RE.test(message)) {
       try {
-        const aliasMap = await getSpeciesAliasMap();
-        const species = extractSpeciesFromText(message, aliasMap);
-        if (species) {
-          const yearRange = detectYearRange(message);
-          const agg = await aggregateFishSpecies({
-            species,
-            minDate: yearRange?.minDate,
-            maxDate: yearRange?.maxDate,
-          });
-          structuredAggregate = { ...agg, yearLabel: yearRange?.label || 'ข้อมูลหลักปี พ.ศ. 2569' };
+        const scope = resolveAggregateScope(message);
+        if (!scope.inScope) {
+          outOfScopePeriod = scope.requestedLabel || 'ช่วงเวลาที่ถาม';
+        } else {
+          const aliasMap = await getSpeciesAliasMap();
+          const species = extractSpeciesFromText(message, aliasMap);
+          if (species) {
+            const agg = await aggregateFishSpecies({
+              species,
+              minDate: scope.range.minDate,
+              maxDate: scope.range.maxDate,
+            });
+            structuredAggregate = { ...agg, yearLabel: scope.periodLabel };
+          }
         }
       } catch (aggErr) {
         logger.warn('Structured aggregate lookup failed, falling back to RAG-only:', aggErr);
@@ -127,7 +114,7 @@ export async function POST(request) {
 
     // 2. Build prompt
     const prompt = ragMode === 'rag'
-      ? buildRagPrompt(message, retrievedChunks, structuredAggregate)
+      ? buildRagPrompt(message, retrievedChunks, structuredAggregate, outOfScopePeriod)
       : buildNoRagPrompt(message);
 
     // 3. Generate answer
@@ -156,6 +143,7 @@ export async function POST(request) {
         })),
         n_retrieved: retrievedChunks.length,
         structured_aggregate: structuredAggregate || null,
+        out_of_scope_period: outOfScopePeriod || null,
         response: answer,
         response_time_ms: responseTimeMs,
         retrieval_time_ms: retrievalMs,
@@ -183,6 +171,7 @@ export async function POST(request) {
         })),
         timing: { retrieval_ms: retrievalMs, generation_ms: generationMs, total_ms: responseTimeMs },
         structuredAggregate: structuredAggregate || null,
+        outOfScopePeriod: outOfScopePeriod || null,
       },
     });
   } catch (error) {
@@ -225,12 +214,29 @@ function buildNoRagPrompt(userMessage) {
  * Each chunk is numbered [1], [2] … so the model can cite them
  * and downstream faithfulness scoring can attribute claims to sources.
  */
-function buildRagPrompt(userMessage, chunks, structuredAggregate) {
+function buildRagPrompt(userMessage, chunks, structuredAggregate, outOfScopePeriod) {
   const header = `คุณคือผู้ช่วยตอบคำถามเกี่ยวกับปลาแม่น้ำโขงและระบบนิเวศแม่น้ำโขง
 โปรเจค: Mekong Fish Dashboard
 พื้นที่: แม่น้ำโขงตอนบน อ.เชียงคาน - อ.ปากชม จ.เลย
 ขอบเขตข้อมูลการจับปลาในผลวิจัยหลัก: พ.ศ. 2569 ตั้งแต่ 1 มกราคมถึงวันปัจจุบันเท่านั้น
 แหล่งข้อมูล: ศูนย์วิจัยและพัฒนาประมงน้ำจืดเลย, IUCN Red List`;
+
+  let scopeBlock = '';
+  if (outOfScopePeriod) {
+    scopeBlock = `\n\nหมายเหตุขอบเขตข้อมูล (สำคัญมาก):
+ผู้ใช้ถามถึง "${outOfScopePeriod}" ซึ่งอยู่นอกขอบเขตข้อมูลหลักของงานวิจัย (พ.ศ. 2569 ตั้งแต่ 1 มกราคม ถึงวันปัจจุบัน)
+ระบบจึง "ไม่ได้" คำนวณยอดรวมสำหรับช่วงเวลานั้น — ไม่มีตัวเลขยืนยันให้ใช้
+
+ข้อเท็จจริงที่ต้องพูดให้ถูก:
+- ฐานข้อมูลมีบันทึกการจับปลาช่วง พ.ศ. 2565–2568 อยู่จริง แต่เก็บไว้เป็น "ข้อมูลย้อนหลัง" เพื่ออ้างอิงเท่านั้น ไม่นับรวมในผลวิจัยหลัก
+- ห้ามพูดว่า "ไม่มีข้อมูลในระบบ", "ไม่พบข้อมูล", "ไม่มีการจับปลา" หรือ "0 ตัว" สำหรับช่วงเวลานี้เด็ดขาด — ผิดข้อเท็จจริงและทำให้ผู้ใช้เข้าใจผิด
+- ห้ามพูดว่าโครงการ "เริ่มเก็บข้อมูลปี พ.ศ. 2569" — ให้พูดว่า "ขอบเขตของผลวิจัยหลักคือปี พ.ศ. 2569" แทน
+- ห้ามพูดว่า "ตั้งแต่ พ.ศ. 2569 เป็นต้นไป" — ขอบเขตคือปี พ.ศ. 2569 ปีเดียว (1 มกราคม ถึงวันปัจจุบัน) ไม่รวมปีถัดไป
+- ห้ามนำบันทึกที่ค้นเจอด้านล่าง (ซึ่งเป็นข้อมูลปี พ.ศ. 2569) มาตอบเป็นตัวเลขของช่วงเวลาที่ผู้ใช้ถาม
+
+สิ่งที่ควรตอบ: บอกว่าช่วงเวลาที่ถามอยู่นอกขอบเขตผลวิจัยหลัก ระบบจึงไม่ได้สรุปยอดรวมให้
+มีเพียงข้อมูลย้อนหลังไว้อ้างอิง แล้วเสนอว่ายินดีตอบตัวเลขของปี พ.ศ. 2569 แทน\n`;
+  }
 
   let aggregateBlock = '';
   if (structuredAggregate) {
@@ -269,7 +275,7 @@ function buildRagPrompt(userMessage, chunks, structuredAggregate) {
 
 กรุณาตอบคำถาม:`;
 
-  return header + aggregateBlock + contextBlock + instructions;
+  return header + scopeBlock + aggregateBlock + contextBlock + instructions;
 }
 
 function sourceLabel(source) {

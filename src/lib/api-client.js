@@ -10,7 +10,11 @@ export async function authFetch(url, options = {}) {
   options.signal?.throwIfAborted();
   const user = auth.currentUser;
   if (!user) {
-    throw new Error('กรุณาเข้าสู่ระบบก่อนโหลดข้อมูล');
+    // `code` ให้ caller แยกกรณี "ยังไม่ล็อกอิน" ออกจาก network error ได้โดยไม่ต้อง
+    // ไปจับคู่ข้อความภาษาไทย ซึ่งเปลี่ยนเมื่อไหร่ก็พังเมื่อนั้น
+    const err = new Error('กรุณาเข้าสู่ระบบก่อนโหลดข้อมูล');
+    err.code = 'NOT_SIGNED_IN';
+    throw err;
   }
   const headers = new Headers(options.headers || {});
   // Do not send an unauthenticated request when token retrieval fails.
