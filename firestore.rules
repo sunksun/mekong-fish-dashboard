@@ -27,8 +27,10 @@ rules_version = '2';
 //     are document-level and cannot hide individual fields; restricting precise
 //     coordinates needs either a data change (stop duplicating them / move to a
 //     subcollection) or serving them through an API route. Decide in stage 2.
-//   • rag_embeddings: write open — npm run embed:build uses the client SDK with
-//     no auth. Migrate that script to firebase-admin, then set write to false.
+//   • rag_embeddings: CLOSED 2026-09-18 — build-embeddings.js now writes through
+//     firebase-admin (service account bypasses rules), so write is false. Read
+//     stays open because the retriever runs the Firebase client SDK server-side
+//     with no signed-in user; closing it needs the retriever on admin too.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -179,13 +181,20 @@ service cloud.firestore {
       allow create: if isAdminOrResearcher();
     }
 
-    // RAG embedding index — build script (offline), read for retrieval
-    // Note: write ต้องใช้ตอนรัน `npm run embed:build` ซึ่งเป็น trusted context
-    // เนื่องจาก script รันด้วย Firebase client SDK (ไม่มี auth) จึงต้องเปิด write ชั่วคราว
-    // ในการใช้งานจริงบน production ควรใช้ Firebase Admin SDK + service account
+    // RAG embedding index — เขียนโดย build script เท่านั้น, อ่านตอน retrieval
+    //
+    // write: false — คลังนี้คือ "แหล่งอ้างอิง" ที่ AI chat ยกมาตอบผู้ใช้พร้อม
+    // citation ถ้าเปิดให้เขียนได้ ใครก็ตามที่มี Firebase config (ซึ่งอยู่ใน
+    // client bundle อยู่แล้ว) จะยัดข้อความปลอมเข้ามาให้บอตพูดตาม หรือลบคลัง
+    // ทั้งก้อนได้ — `npm run embed:build` เขียนผ่าน firebase-admin
+    // (service account) ซึ่ง bypass rules อยู่แล้ว จึงไม่ต้องเปิด write ที่นี่
+    //
+    // read: true — retriever ฝั่ง server ใช้ Firebase client SDK โดยไม่มี user
+    // ที่ล็อกอิน ถ้าปิด read การค้นคืนจะพังทั้งระบบ การปิด read ต้องย้าย
+    // retriever ไป admin SDK ก่อน (ดู docs/RAG_ARCHITECTURE.md)
     match /rag_embeddings/{docId} {
       allow read: if true;
-      allow write: if true;
+      allow write: if false;
     }
 
     // Default: deny all other collections

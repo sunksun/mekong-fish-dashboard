@@ -34,6 +34,11 @@ export const RAG_COLLECTION = 'rag_embeddings';
 
 /**
  * Batch-insert embedded chunks. Uses writeBatch (max 500 ops).
+ *
+ * NOTE (2026-09-18): rag_embeddings is now `allow write: if false` in
+ * firestore.rules, so this client-SDK writer will be rejected. Nothing calls it
+ * today — the real indexer is src/scripts/build-embeddings.js, which writes with
+ * firebase-admin. Port this to the Admin SDK before wiring it up anywhere.
  */
 export async function upsertChunks(chunks) {
   const col = collection(db, RAG_COLLECTION);

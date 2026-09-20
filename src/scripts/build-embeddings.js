@@ -16,17 +16,14 @@
 
 /* eslint-disable no-console */
 
+import { standardsSummaryText } from '../lib/water-quality-helpers.js';
 import { initializeApp } from 'firebase/app';
 import {
   getFirestore,
   collection,
   getDocs,
-  writeBatch,
-  doc,
-  Timestamp,
-  query,
-  where,
 } from 'firebase/firestore';
+import admin from 'firebase-admin';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
 // ── Config ────────────────────────────────────────────────────
@@ -48,11 +45,29 @@ if (!firebaseConfig.projectId) {
   process.exit(1);
 }
 
+const RAG_COLLECTION = 'rag_embeddings';
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
+
+// Writes to rag_embeddings go through the Admin SDK, not the client SDK.
+// firestore.rules has `allow write: if false` on that collection — the corpus is
+// what the AI chat quotes back to users with citations, so an open write rule is
+// a content-injection hole. A service account bypasses rules, which is exactly
+// what an offline indexing script should use.
+if (!process.env.FIREBASE_SERVICE_ACCOUNT) {
+  console.error('❌ FIREBASE_SERVICE_ACCOUNT not set — rag_embeddings is write-protected and this');
+  console.error('   script needs the Admin SDK to write to it. Run with `node --env-file=.env.local`.');
+  process.exit(1);
+}
+if (!admin.apps.length) {
+  admin.initializeApp({
+    credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)),
+  });
+}
+const adminDb = admin.firestore();
+const ragCol = () => adminDb.collection(RAG_COLLECTION);
 const ai = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 const EMBEDDING_MODEL = process.env.EMBEDDING_MODEL || 'gemini-embedding-001';
-const RAG_COLLECTION = 'rag_embeddings';
 const PRIMARY_STUDY_YEAR = 2026;
 
 function isPrimaryFishingRecord(data) {
@@ -668,13 +683,7 @@ ${statusList}
 ค่าเฉลี่ยของพารามิเตอร์คุณภาพน้ำ (ณ snapshot ${dates[dates.length - 1] || '-'}):
 ${paramLines.filter(Boolean).join('\n')}
 
-เกณฑ์ตามมาตรฐาน MRC (Mekong River Commission) สำหรับแหล่งน้ำประเภทที่ 2:
-- pH: 5.0-9.0
-- DO (Dissolved Oxygen): ≥ 6.0 mg/L
-- TSS (Total Suspended Solids): ≤ 25 mg/L
-- อุณหภูมิ: 20-32°C
-- EC (Electrical Conductivity): ≤ 800 µS/cm
-- สารหนู (Arsenic): ≤ 10 µg/L`;
+${standardsSummaryText()}`;
 
   return {
     id: 'water_quality_overview',
@@ -903,14 +912,13 @@ ${months.map(([m, c]) => `- ${fmtThaiMonth(m)} (${m}): ${c} บันทึก`)
 
 // ── Vector store ops ──────────────────────────────────────────
 async function deleteBySource(source) {
-  const q = query(collection(db, RAG_COLLECTION), where('source', '==', source));
-  const snap = await getDocs(q);
+  const snap = await ragCol().where('source', '==', source).get();
   // Delete batch = 20 เพราะ 3072-dim embedding × 40KB × 50 = 2MB เกิน Firestore
   // transaction limit 1MB — ลด 4x เพื่อความปลอดภัย
   const BATCH_SIZE = 20;
   for (let i = 0; i < snap.docs.length; i += BATCH_SIZE) {
     const slice = snap.docs.slice(i, i + BATCH_SIZE);
-    const batch = writeBatch(db);
+    const batch = adminDb.batch();
     slice.forEach(d => batch.delete(d.ref));
     await batch.commit();
     await new Promise(r => setTimeout(r, 200));
@@ -919,7 +927,7 @@ async function deleteBySource(source) {
 }
 
 async function upsertChunks(chunks) {
-  const col = collection(db, RAG_COLLECTION);
+  const col = ragCol();
   // Firestore hard limit: 1MB/document, 10MB/batch
   // 3072-dim vector serialized ≈ 40KB + text — safe ต่อ doc ถ้า text < 900KB
   // Truncate text ยาวเกิน 200KB (เผื่อ metadata + embedding)
@@ -929,9 +937,9 @@ async function upsertChunks(chunks) {
   const BATCH_SIZE = 10;
   for (let i = 0; i < chunks.length; i += BATCH_SIZE) {
     const slice = chunks.slice(i, i + BATCH_SIZE);
-    const batch = writeBatch(db);
+    const batch = adminDb.batch();
     slice.forEach((chunk) => {
-      const ref = doc(col);
+      const ref = col.doc();
       batch.set(ref, {
         source: chunk.source,
         sourceDocId: chunk.sourceDocId,
@@ -939,7 +947,7 @@ async function upsertChunks(chunks) {
         text: chunk.text,
         metadata: chunk.metadata || {},
         embedding: chunk.embedding,
-        createdAt: Timestamp.now(),
+        createdAt: admin.firestore.Timestamp.now(),
       });
     });
     await batch.commit();
@@ -955,8 +963,7 @@ async function upsertChunks(chunks) {
  * key = `${sourceDocId}:${chunk_index}`
  */
 async function loadExistingKeys(sourceName) {
-  const q = query(collection(db, RAG_COLLECTION), where('source', '==', sourceName));
-  const snap = await getDocs(q);
+  const snap = await ragCol().where('source', '==', sourceName).get();
   const set = new Set();
   snap.forEach(d => {
     const data = d.data();
