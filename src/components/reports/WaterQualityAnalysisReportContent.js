@@ -13,6 +13,12 @@ import {
 import { Science, WarningAmber, InfoOutlined, TrendingUp } from '@mui/icons-material';
 import { authFetch } from '@/lib/api-client';
 import { thaiFormatYearMonth } from '@/lib/date-format';
+import {
+  ALPHA, correlationLabel, correlationSignificance, formatPValue, holmBonferroni, pearsonPValue,
+} from '@/lib/correlation-stats';
+import {
+  WQI_WEIGHTS, WQI_MIN_WEIGHT_COVERAGE, MRC_STANDARDS, STANDARD_SOURCE, STANDARD_SOURCE_LABEL, standardRangeText,
+} from '@/lib/water-quality-helpers';
 
 const WATERBODY_COLORS = { 'แม่น้ำโขง': '#1976d2', 'แม่น้ำเลย': '#f57c00' };
 const PARAM_LABELS = {
@@ -95,13 +101,26 @@ function OverviewCards({ data }) {
   const cards = data.waterbodies.map(wb => {
     const s = data.overallStats[wb];
     const monthlyData = data.monthlySummary[wb] || [];
-    const knownWqi = monthlyData.map(m => m.wqi).filter(value => value != null);
-    const avgWqi = knownWqi.length ? knownWqi.reduce((sum, value) => sum + value, 0) / knownWqi.length : null;
+    const known = monthlyData.filter(m => m.wqi != null);
+    // ถ่วงน้ำหนักด้วยจำนวนตัวอย่างของแต่ละเดือน — เดิมเฉลี่ยแบบไม่ถ่วงน้ำหนัก
+    // ทำให้เดือนที่วัดครั้งเดียวมีน้ำหนักเท่าเดือนที่วัด 30 ครั้ง
+    const totalSamples = known.reduce((sum, m) => sum + (m.wqiSampleCount || 0), 0);
+    const avgWqi = totalSamples > 0
+      ? known.reduce((sum, m) => sum + m.wqi * (m.wqiSampleCount || 0), 0) / totalSamples
+      : null;
+    const avgCoverage = known.length
+      ? known.reduce((sum, m) => sum + (m.wqiWeightCoverage || 0), 0) / known.length
+      : null;
     return {
       wb,
       n: s.n,
       dateRange: s.dateRange,
       avgWqi: avgWqi == null ? null : Math.round(avgWqi * 10) / 10,
+      wqiMonths: known.length,
+      wqiSamples: totalSamples,
+      wqiCoverage: avgCoverage,
+      doCount: monthlyData.filter(m => m.dissolvedOxygen != null).length,
+      tempCount: monthlyData.filter(m => m.temperature != null).length,
       avgDO: s.avg.dissolvedOxygen,
       avgTemp: s.avg.temperature,
     };
@@ -123,14 +142,24 @@ function OverviewCards({ data }) {
                 <Grid size={{ xs: 4 }}>
                   <Typography variant="caption" color="text.secondary">Project WQI เฉลี่ย</Typography>
                   <Typography variant="h5" fontWeight="bold">{c.avgWqi ?? '-'}</Typography>
+                  <Typography variant="caption" color="text.secondary" display="block">
+                    จาก {c.wqiSamples} ครั้งวัด ใน {c.wqiMonths} เดือน
+                    {c.wqiCoverage != null && ` · ข้อมูลพารามิเตอร์ครบเฉลี่ย ${Math.round(c.wqiCoverage * 100)}%`}
+                  </Typography>
                 </Grid>
                 <Grid size={{ xs: 4 }}>
                   <Typography variant="caption" color="text.secondary">DO เฉลี่ย (mg/L)</Typography>
                   <Typography variant="h5" fontWeight="bold">{c.avgDO?.toFixed(2) || '-'}</Typography>
+                  <Typography variant="caption" color="text.secondary" display="block">
+                    มีข้อมูล {c.doCount} เดือน
+                  </Typography>
                 </Grid>
                 <Grid size={{ xs: 4 }}>
                   <Typography variant="caption" color="text.secondary">อุณหภูมิเฉลี่ย (°C)</Typography>
                   <Typography variant="h5" fontWeight="bold">{c.avgTemp?.toFixed(1) || '-'}</Typography>
+                  <Typography variant="caption" color="text.secondary" display="block">
+                    มีข้อมูล {c.tempCount} เดือน
+                  </Typography>
                 </Grid>
               </Grid>
             </CardContent>
@@ -165,8 +194,20 @@ function WqiTimelineTab({ data }) {
           Project Water Quality Index รายเดือน
         </Typography>
         <Alert severity="info" icon={<InfoOutlined />} sx={{ mb: 2 }}>
-          ดัชนีคัดกรองของโครงการคำนวณจาก DO (30%), pH (15%), TSS (15%), Temperature (15%), EC (10%), As (15%){' '}
+          ดัชนีคัดกรองของโครงการคำนวณจาก DO ({Math.round(WQI_WEIGHTS.dissolvedOxygen * 100)}%), pH ({Math.round(WQI_WEIGHTS.pH * 100)}%),
+          TSS ({Math.round(WQI_WEIGHTS.tss * 100)}%), Temperature ({Math.round(WQI_WEIGHTS.temperature * 100)}%),
+          EC ({Math.round(WQI_WEIGHTS.ec * 100)}%), As ({Math.round(WQI_WEIGHTS.arsenic * 100)}%){' '}
           — ระดับ: <b>90-100 ดีมาก · 70-89 ดี · 50-69 ปานกลาง · 30-49 แย่ · &lt;30 แย่มาก</b>
+          <br />
+          คำนวณ WQI ของ<strong>แต่ละครั้งที่วัด</strong>ก่อน แล้วจึงเฉลี่ยรายเดือน (ไม่ใช่เฉลี่ยค่าพารามิเตอร์ก่อนแล้วคำนวณครั้งเดียว
+          ซึ่งจะกลบเหตุการณ์คุณภาพน้ำแย่ชั่วคราว)
+          <br />
+          บันทึกที่มีข้อมูลพารามิเตอร์รวมน้ำหนักไม่ถึง {Math.round(WQI_MIN_WEIGHT_COVERAGE * 100)}% จะไม่คำนวณ WQI
+          เพื่อไม่ให้ค่าที่มาจากพารามิเตอร์ตัวเดียวถูกนำมาเทียบกับค่าที่มาจากครบทั้ง 6 ตัว ·
+          เดือนที่ไม่มีข้อมูลจะเว้นช่องว่าง ไม่ลากเส้นเชื่อม
+          <br />
+          ดัชนีนี้<strong>ไม่ใช่ดัชนี WQI ทางการของ MRC หรือของกรมควบคุมมลพิษ</strong> แต่เป็นเครื่องมือคัดกรองที่โครงการกำหนดน้ำหนักขึ้นเอง
+          จึงใช้เปรียบเทียบภายในชุดข้อมูลนี้เท่านั้น ห้ามนำไปอ้างอิงข้ามงานวิจัย
         </Alert>
         <ResponsiveContainer width="100%" height={400}>
           <LineChart data={chartData}>
@@ -179,7 +220,7 @@ function WqiTimelineTab({ data }) {
             <ReferenceLine y={70} stroke="#66bb6a" strokeDasharray="3 3" label={{ value: 'ดี', position: 'right', fontSize: 10 }} />
             <ReferenceLine y={50} stroke="#fbc02d" strokeDasharray="3 3" label={{ value: 'ปานกลาง', position: 'right', fontSize: 10 }} />
             {data.waterbodies.map(wb => (
-              <Line key={wb} type="monotone" dataKey={wb} stroke={WATERBODY_COLORS[wb]} strokeWidth={2} connectNulls dot={{ r: 3 }} />
+              <Line key={wb} type="monotone" dataKey={wb} stroke={WATERBODY_COLORS[wb]} strokeWidth={2} connectNulls={false} dot={{ r: 3 }} />
             ))}
           </LineChart>
         </ResponsiveContainer>
@@ -232,7 +273,7 @@ function ParametersTab({ data }) {
                   {std?.min != null && <ReferenceLine y={std.min} stroke="#c62828" strokeDasharray="3 3" />}
                   {std?.max != null && <ReferenceLine y={std.max} stroke="#c62828" strokeDasharray="3 3" />}
                   {data.waterbodies.map(wb => (
-                    <Line key={wb} type="monotone" dataKey={wb} stroke={WATERBODY_COLORS[wb]} strokeWidth={2} connectNulls dot={{ r: 2 }} />
+                    <Line key={wb} type="monotone" dataKey={wb} stroke={WATERBODY_COLORS[wb]} strokeWidth={2} connectNulls={false} dot={{ r: 2 }} />
                   ))}
                 </LineChart>
               </ResponsiveContainer>
@@ -270,8 +311,9 @@ function ComplianceTab({ data }) {
                       <TableCell align="center">ผ่าน</TableCell>
                       <TableCell align="center">เตือน</TableCell>
                       <TableCell align="center">วิกฤต</TableCell>
-                      <TableCell align="center">ไม่มีข้อมูล</TableCell>
-                      <TableCell align="center">% ผ่านมาตรฐาน</TableCell>
+                      <TableCell align="center">ไม่ได้วัด</TableCell>
+                      <TableCell align="center">% ผ่านเกณฑ์</TableCell>
+                      <TableCell>เกณฑ์ที่ใช้ · ที่มา</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
@@ -285,18 +327,32 @@ function ComplianceTab({ data }) {
                         <TableCell align="center">
                           <Chip
                             size="small"
-                            label={r.passRate == null ? '—' : `${r.passRate}%`}
+                            label={r.passRate == null ? '—' : `${r.passRate}% (${r.pass}/${r.validTotal})`}
                             sx={{
                               bgcolor: r.passRate == null ? '#eeeeee' : r.passRate >= 90 ? '#c8e6c9' : r.passRate >= 70 ? '#fff9c4' : '#ffcdd2',
                               fontWeight: 'bold',
                             }}
                           />
                         </TableCell>
+                        <TableCell>
+                          <Typography variant="caption" display="block">{standardRangeText(r.param)}</Typography>
+                          <Typography variant="caption" color={MRC_STANDARDS[r.param]?.source === STANDARD_SOURCE.MRC ? 'primary.main' : 'text.secondary'}>
+                            {STANDARD_SOURCE_LABEL[MRC_STANDARDS[r.param]?.source] ?? 'ไม่ระบุที่มา'}
+                          </Typography>
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
               </TableContainer>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+                &quot;ไม่ได้วัด&quot; คือบันทึกของแหล่งน้ำนี้ที่ไม่ได้วัดพารามิเตอร์นั้น ·
+                % ผ่านเกณฑ์คิดจากเฉพาะบันทึกที่วัดจริง (แสดงเป็นเศษส่วนในวงเล็บ) ไม่ใช่จากบันทึกทั้งหมด {data.overallStats[wb]?.n ?? '-'} รายการ
+                <br />
+                เกณฑ์ที่ระบุว่า &quot;เกณฑ์ MRC&quot; อ้างอิงเกณฑ์คุณภาพน้ำสำหรับสิ่งมีชีวิตในน้ำของคณะกรรมาธิการแม่น้ำโขง ·
+                เกณฑ์ที่ระบุว่าเป็นของโครงการเป็นค่าเฝ้าระวังที่กำหนดขึ้นเองเพื่อคัดกรองข้อมูล <strong>ไม่ใช่มาตรฐานของ MRC</strong>
+                จึงห้ามรายงานว่าเป็นการ &quot;เกินมาตรฐาน MRC&quot;
+              </Typography>
             </CardContent>
           </Card>
         );
@@ -310,28 +366,55 @@ function CorrelationTab({ data }) {
   const corr = data.correlations;
   const params = ['temperature', 'pH', 'dissolvedOxygen', 'tss', 'ec', 'arsenic'];
 
+  // ทุกพารามิเตอร์ถูกทดสอบกับตัวชี้วัดปลา 2 ตัวในหน้าจอเดียว = 12 การทดสอบ
+  // จึงต้องปรับค่า p ด้วย Holm–Bonferroni ก่อนจะเรียกอะไรว่า "มีนัยสำคัญ"
+  const rows = useMemo(() => {
+    const raw = [];
+    for (const p of params) {
+      raw.push({ param: p, target: 'fishCount', r: corr.vsFishCount?.[p] ?? null, n: corr.nByParameter?.[p] ?? null });
+      raw.push({ param: p, target: 'speciesRichness', r: corr.vsSpeciesRichness?.[p] ?? null, n: corr.nByParameter?.[p] ?? null });
+    }
+    const adjusted = holmBonferroni(raw.map(item => pearsonPValue(item.r, item.n)));
+    return raw.map((item, i) => {
+      const sig = correlationSignificance(item.r, item.n);
+      const pAdj = adjusted[i];
+      return {
+        ...item,
+        p: sig?.p ?? null,
+        df: sig?.df ?? null,
+        pAdjusted: pAdj,
+        significantAdjusted: pAdj !== null && pAdj < ALPHA,
+      };
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [corr]);
+
+  const rowFor = (param, target) => rows.find(r => r.param === param && r.target === target);
+
   const chartData = params.map(p => ({
     param: PARAM_LABELS[p],
-    fishCount: corr.vsFishCount[p] ?? null,
-    nominalCount: corr.vsNominalCountIndex?.[p] ?? null,
-    speciesRichness: corr.vsSpeciesRichness[p] ?? null,
+    fishCount: rowFor(p, 'fishCount')?.r ?? null,
+    speciesRichness: rowFor(p, 'speciesRichness')?.r ?? null,
   }));
 
-  const interpret = (r) => {
-    if (r == null) return { label: 'ไม่มีข้อมูล', color: '#9e9e9e' };
-    const abs = Math.abs(r);
-    if (abs >= 0.7) return { label: r > 0 ? 'สัมพันธ์บวกแรง' : 'สัมพันธ์ลบแรง', color: r > 0 ? '#2e7d32' : '#c62828' };
-    if (abs >= 0.4) return { label: r > 0 ? 'สัมพันธ์บวกปานกลาง' : 'สัมพันธ์ลบปานกลาง', color: r > 0 ? '#66bb6a' : '#ef6c00' };
-    if (abs >= 0.2) return { label: 'สัมพันธ์อ่อน', color: '#fbc02d' };
-    return { label: 'ไม่พบสัมพันธ์', color: '#9e9e9e' };
+  // ติดป้ายความแรงเฉพาะค่าที่ผ่านนัยสำคัญหลังปรับแล้วเท่านั้น
+  const interpret = (row) => {
+    if (!row || row.r == null) return { label: 'ไม่มีข้อมูล', color: '#9e9e9e' };
+    if (row.p === null) return { label: 'ข้อมูลไม่พอทดสอบ', color: '#9e9e9e' };
+    if (!row.significantAdjusted) return { label: 'ยังไม่มีนัยสำคัญ', color: '#9e9e9e' };
+    return correlationLabel(row.r, row.n);
   };
+
+  const anySignificant = rows.some(r => r.significantAdjusted);
 
   return (
     <Stack spacing={2}>
       <Alert severity="info">
-        Pearson correlation coefficient (r) — {corr.note} · จำนวนคู่ข้อมูลของแต่ละพารามิเตอร์แสดงในตาราง
-        <br />ดัชนีมองคำนวณต่อความยาวรวม 100 เมตร/วันบันทึกจาก {data.fishingQuality?.nominalIndexEligibleRecords || 0} บันทึก
-        และตัดมองที่ขาดความยาว {data.fishingQuality?.missingNetLengthRecords || 0} บันทึก ไม่ใช่ CPUE ต่อเที่ยวเพราะไม่ได้เก็บจำนวนเที่ยวจริง
+        Pearson correlation coefficient (r) — {corr.note} · แสดง n, p และ p ที่ปรับแล้วของทุกพารามิเตอร์ในตาราง
+        <br />ตัวชี้วัดปลาเป็น<strong>ยอดดิบ</strong> ไม่ได้ปรับด้วยความพยายามในการจับ (โครงการไม่คำนวณดัชนีต่อหน่วยความพยายาม
+        เพราะข้อมูลความยาวมองและจำนวนเที่ยวต่อวันไม่ครบพอจะใช้เป็นตัวหาร)
+        <br />หน้านี้ทดสอบ {rows.length} คู่พร้อมกัน จึงปรับค่า p ด้วยวิธี Holm–Bonferroni ก่อนตัดสินนัยสำคัญที่ α = {ALPHA}
+        {!anySignificant && ' — ขณะนี้ยังไม่มีคู่ใดผ่านนัยสำคัญหลังปรับ'}
       </Alert>
 
       <Card>
@@ -347,11 +430,13 @@ function CorrelationTab({ data }) {
               <ReTooltip formatter={(v) => v?.toFixed(3)} />
               <Legend />
               <ReferenceLine y={0} stroke="#000" />
-              <Bar dataKey="fishCount" name="vs จำนวนปลา" fill="#1976d2" />
-              <Bar dataKey="nominalCount" name="vs ดัชนีมอง (ตัว/100 ม./วันบันทึก)" fill="#388e3c" />
+              <Bar dataKey="fishCount" name="vs จำนวนปลา (ยอดดิบ)" fill="#1976d2" />
               <Bar dataKey="speciesRichness" name="vs Species Richness" fill="#f57c00" />
             </BarChart>
           </ResponsiveContainer>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+            ความสูงของแท่งคือขนาดของ r เท่านั้น ยังไม่ได้บอกว่ามีนัยสำคัญหรือไม่ — ต้องอ่านคู่กับคอลัมน์ n และ p ในตารางด้านล่าง
+          </Typography>
         </CardContent>
       </Card>
 
@@ -364,38 +449,44 @@ function CorrelationTab({ data }) {
                 <TableRow>
                   <TableCell>พารามิเตอร์</TableCell>
                   <TableCell align="right">r (vs จำนวนปลา)</TableCell>
-                  <TableCell>ระดับ</TableCell>
-                  <TableCell align="right">r (vs ดัชนีมอง)</TableCell>
+                  <TableCell align="right">p (ปรับแล้ว)</TableCell>
                   <TableCell>ระดับ</TableCell>
                   <TableCell align="right">r (vs Species Richness)</TableCell>
+                  <TableCell align="right">p (ปรับแล้ว)</TableCell>
                   <TableCell>ระดับ</TableCell>
-                  <TableCell align="right">n</TableCell>
+                  <TableCell align="right">n (เดือน)</TableCell>
+                  <TableCell align="right">df</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {params.map(p => {
-                  const r1 = corr.vsFishCount[p];
-                  const r2 = corr.vsSpeciesRichness[p];
-                  const rNominal = corr.vsNominalCountIndex?.[p];
-                  const i1 = interpret(r1);
-                  const i2 = interpret(r2);
-                  const iNominal = interpret(rNominal);
+                  const rowCount = rowFor(p, 'fishCount');
+                  const rowSpecies = rowFor(p, 'speciesRichness');
+                  const i1 = interpret(rowCount);
+                  const i2 = interpret(rowSpecies);
                   return (
                     <TableRow key={p}>
                       <TableCell>{PARAM_LABELS[p]}</TableCell>
-                      <TableCell align="right">{r1?.toFixed(3) ?? '-'}</TableCell>
+                      <TableCell align="right">{rowCount?.r?.toFixed(3) ?? '-'}</TableCell>
+                      <TableCell align="right">{formatPValue(rowCount?.pAdjusted)}</TableCell>
                       <TableCell><Chip size="small" label={i1.label} sx={{ bgcolor: i1.color + '20', color: i1.color, fontWeight: 'bold' }} /></TableCell>
-                      <TableCell align="right">{rNominal?.toFixed(3) ?? '-'}</TableCell>
-                      <TableCell><Chip size="small" label={iNominal.label} sx={{ bgcolor: iNominal.color + '20', color: iNominal.color, fontWeight: 'bold' }} /></TableCell>
-                      <TableCell align="right">{r2?.toFixed(3) ?? '-'}</TableCell>
+                      <TableCell align="right">{rowSpecies?.r?.toFixed(3) ?? '-'}</TableCell>
+                      <TableCell align="right">{formatPValue(rowSpecies?.pAdjusted)}</TableCell>
                       <TableCell><Chip size="small" label={i2.label} sx={{ bgcolor: i2.color + '20', color: i2.color, fontWeight: 'bold' }} /></TableCell>
-                      <TableCell align="right">ดิบ {corr.nByParameter?.[p] ?? '-'} / ดัชนี {corr.nByParameterNominal?.[p] ?? '-'}</TableCell>
+                      <TableCell align="right">{rowCount?.n ?? '-'}</TableCell>
+                      <TableCell align="right">{rowCount?.df ?? '-'}</TableCell>
                     </TableRow>
                   );
                 })}
               </TableBody>
             </Table>
           </TableContainer>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+            n คือจำนวนเดือนที่มีทั้งค่าคุณภาพน้ำและข้อมูลการจับปลา (ต้องมีอย่างน้อย 3 เดือนจึงคำนวณ r ได้) ·
+            df = n − 2 · p ที่แสดงเป็นค่าหลังปรับ Holm–Bonferroni แล้ว ·
+            r ที่ยังไม่มีนัยสำคัญไม่ควรนำไปตีความว่ามีความสัมพันธ์ ไม่ว่าค่าจะสูงเพียงใด ·
+            ความสัมพันธ์เชิงสถิติไม่ใช่ความสัมพันธ์เชิงเหตุและผล
+          </Typography>
         </CardContent>
       </Card>
     </Stack>

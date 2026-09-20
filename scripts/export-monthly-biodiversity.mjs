@@ -12,7 +12,9 @@ import fs from 'node:fs';
 import { initializeApp } from 'firebase/app';
 import { getFirestore, collection, getDocs } from 'firebase/firestore';
 import { getFishCount, getFishName, isExcludedOrPlaceholder, getRecordDate, toMonthKey } from '../src/lib/firestore-helpers.js';
-import { shannonWiener, simpsonD, speciesRichness } from '../src/lib/biodiversity-helpers.js';
+import {
+  SIMPSON_FORM, SIMPSON_FORM_LABEL, isCountData, shannonWiener, simpsonD, speciesRichness,
+} from '../src/lib/biodiversity-helpers.js';
 
 const arg = (k) => { const i = process.argv.indexOf(k); return i > -1 ? process.argv[i + 1] : null; };
 const UNTIL = arg('--until') || '2026-06-30';
@@ -44,6 +46,11 @@ for (const r of recs) {
 }
 
 const TH = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+// เลือกสูตร Simpson ครั้งเดียวจากข้อมูลทั้งชุด ไม่ใช่แยกตามเดือน
+// มิฉะนั้นตัวเลขในตารางเดียวกันจะมาจากสองนิยาม เทียบกันไม่ได้
+const ALL_COUNTS = Object.values(overall);
+const SIMPSON_USED = isCountData(ALL_COUNTS) ? SIMPSON_FORM.UNBIASED : SIMPSON_FORM.BIASED;
+
 const rowOf = (label, sp, nRec, w) => {
   const arr = Object.values(sp);
   const ind = arr.reduce((a, b) => a + b, 0);
@@ -51,7 +58,7 @@ const rowOf = (label, sp, nRec, w) => {
     label,
     S: speciesRichness(sp),
     H: shannonWiener(arr),
-    D: simpsonD(arr),
+    D: simpsonD(arr, SIMPSON_USED),
     records: nRec,
     individuals: ind,
     weight: w,
@@ -80,6 +87,6 @@ for (const r of rows) console.log(line(fmt(r)));
 console.log('-'.repeat(105));
 console.log(line(fmt(total)));
 console.log(`\n✓ เขียน docs/monthly-biodiversity.csv (${rows.length} เดือน)`);
-console.log('  หมายเหตุ: D คำนวณด้วย simpsonD() ของระบบ = 1 - Σn(n-1)/N(N-1) (unbiased) จึงเป็นค่า 1-D');
+console.log(`  หมายเหตุ: D คำนวณด้วย ${SIMPSON_FORM_LABEL[SIMPSON_USED]} — ใช้สูตรเดียวตลอดทั้งชุดข้อมูล ทุกเดือนจึงเทียบกันได้`);
 console.log(`  ตัดกุ้งและชื่อ placeholder ออกก่อนคำนวณ ตรงกับที่ /api/reports/biodiversity ทำจริง`);
 process.exit(0);

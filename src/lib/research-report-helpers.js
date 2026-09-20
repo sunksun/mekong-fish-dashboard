@@ -122,10 +122,22 @@ export function buildSpeciesResolver(speciesRows) {
   };
 }
 
+/**
+ * ความครบถ้วนของเดือนที่มีข้อมูล
+ *
+ * ระวัง: `expectedMonths` นับเฉพาะช่วงตั้งแต่เดือนแรกถึงเดือนสุดท้ายที่มีข้อมูล
+ * ถ้าเก็บข้อมูลแค่ มี.ค.–พ.ค. จะได้ 3/3 ซึ่ง "ดูครบ" ทั้งที่ขาดไป 9 เดือนของปี
+ * จึงเพิ่ม `studyYearMonths` (เทียบกับ 12 เดือนของปีการศึกษา จนถึงเดือนปัจจุบัน)
+ * เพื่อให้หน้าเว็บรายงานตัวหารที่สื่อความหมายจริงได้
+ */
 export function monthCoverage(monthKeys, now = new Date()) {
   const unique = [...new Set((monthKeys || []).filter(Boolean))].sort();
   const currentMonth = bangkokMonthKey(now);
-  if (!unique.length) return { observedMonths: 0, expectedMonths: 0, missingMonths: [], currentMonthPartial: false };
+  const empty = {
+    observedMonths: 0, expectedMonths: 0, missingMonths: [], currentMonthPartial: false,
+    studyYearMonths: 0, studyYearMissingMonths: [], studyYear: null,
+  };
+  if (!unique.length) return empty;
   const missingMonths = [];
   let [year, month] = unique[0].split('-').map(Number);
   const last = unique.at(-1);
@@ -135,11 +147,26 @@ export function monthCoverage(monthKeys, now = new Date()) {
     month++;
     if (month === 13) { month = 1; year++; }
   }
+
+  // ตัวหารที่เทียบกับปีการศึกษาจริง: ทุกเดือนของปีนั้นที่ผ่านมาแล้วจนถึงเดือนปัจจุบัน
+  const studyYear = unique[0].slice(0, 4);
+  const lastMonthToExpect = currentMonth.startsWith(studyYear)
+    ? Number(currentMonth.slice(5, 7))
+    : 12;
+  const studyYearMissingMonths = [];
+  for (let m = 1; m <= lastMonthToExpect; m++) {
+    const key = `${studyYear}-${String(m).padStart(2, '0')}`;
+    if (!unique.includes(key)) studyYearMissingMonths.push(key);
+  }
+
   return {
     observedMonths: unique.length,
     expectedMonths: unique.length + missingMonths.length,
     missingMonths,
     currentMonthPartial: unique.includes(currentMonth),
+    studyYear,
+    studyYearMonths: lastMonthToExpect,
+    studyYearMissingMonths,
   };
 }
 
@@ -235,11 +262,13 @@ export function buildWaterLevelAnalysis(rows, stationName = 'เชียงค�
   }));
 
   const levelMean = mean(levels), levelStdDev = sampleStdDev(levels);
-  const anomalies = levelStdDev ? records.map(row => ({
+  const allAnomalies = levelStdDev ? records.map(row => ({
     date: row.date, level: row.currentLevel,
     zscore: Math.round(((row.currentLevel - levelMean) / levelStdDev) * 100) / 100,
     rainfall: row.rainfall,
-  })).filter(row => Math.abs(row.zscore) > 2.5).slice(-30) : [];
+  })).filter(row => Math.abs(row.zscore) > 2.5) : [];
+  const anomalies = allAnomalies.slice(-30);
+  const anomalyCount = allAnomalies.length;
 
   return {
     empty: false, station: stationName,
@@ -251,6 +280,9 @@ export function buildWaterLevelAnalysis(rows, stationName = 'เชียงค�
         mean: mean(rains), observedDays: rains.length, rainyDays: rains.filter(v => v > 0).length,
         heavyDays: rains.filter(v => v > HEAVY_RAIN_THRESHOLD).length },
       thresholds: CHIANG_KHAN_THRESHOLDS,
+      // ความครบถ้วนของเดือน — เดิม buildWaterLevelAnalysis ไม่เคยเรียก monthCoverage
+      // ทำให้กราฟรายเดือนข้ามเดือนที่ขาดไปเงียบ ๆ ราวกับข้อมูลต่อเนื่อง
+      coverage: monthCoverage(records.map(r => r.date.slice(0, 7))),
     },
     floodRisk: {
       criticalCount: criticalEvents.length, warningCount: warningEvents.length,
@@ -258,6 +290,7 @@ export function buildWaterLevelAnalysis(rows, stationName = 'เชียงค�
       warningDates: warningEvents.slice(-20).map(r => ({ date: r.date, level: r.currentLevel, change: r.change })),
     },
     heavyRainEvents, rainfallLagCorr, rainfallLagN, monthlyStats, yearlyStats,
-    dailySeries: records.map(r => ({ date: r.date, level: r.currentLevel, rainfall: r.rainfall })), anomalies,
+    dailySeries: records.map(r => ({ date: r.date, level: r.currentLevel, rainfall: r.rainfall })),
+    anomalies, anomalyCount, anomalyThreshold: 2.5,
   };
 }

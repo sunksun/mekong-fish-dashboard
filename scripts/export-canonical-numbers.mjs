@@ -16,7 +16,9 @@ import { getFirestore, collection, getDocs } from 'firebase/firestore';
 import {
   getFishCount, getFishName, getFishWeight, isExcludedOrPlaceholder, isVerified,
 } from '../src/lib/firestore-helpers.js';
-import { shannonWiener, simpsonD } from '../src/lib/biodiversity-helpers.js';
+import {
+  SIMPSON_FORM, SIMPSON_FORM_LABEL, isCountData, shannonWiener, simpsonD,
+} from '../src/lib/biodiversity-helpers.js';
 
 const argValue = (name) => { const i = process.argv.indexOf(name); return i > -1 ? process.argv[i + 1] : null; };
 const dayKey = (date) => new Intl.DateTimeFormat('en-CA', {
@@ -63,7 +65,9 @@ for (const r of records) for (const f of r.fishList || []) {
   counts[n] = (counts[n] || 0) + c; individuals += c;
 }
 const arr = Object.values(counts);
-const S = arr.length, H = shannonWiener(arr), D1 = simpsonD(arr);
+// สูตร Simpson ต้องระบุชัดเจนและใช้สูตรเดียวทั้งชุด เพราะสองสูตรให้ค่าต่างกัน
+const SIMPSON_USED = isCountData(arr) ? SIMPSON_FORM.UNBIASED : SIMPSON_FORM.BIASED;
+const S = arr.length, H = shannonWiener(arr), D1 = simpsonD(arr, SIMPSON_USED);
 const J = S > 1 ? H / Math.log(S) : 0;
 const Mg = individuals > 1 ? (S - 1) / Math.log(individuals) : 0;
 const top15 = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 15);

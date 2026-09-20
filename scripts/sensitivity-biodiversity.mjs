@@ -20,7 +20,9 @@ import fs from 'node:fs';
 import { initializeApp } from 'firebase/app';
 import { getFirestore, collection, getDocs } from 'firebase/firestore';
 import { getFishCount, getFishName, isExcludedOrPlaceholder, getRecordDate } from '../src/lib/firestore-helpers.js';
-import { shannonWiener, simpsonD, speciesRichness } from '../src/lib/biodiversity-helpers.js';
+import {
+  SIMPSON_FORM, isCountData, shannonWiener, simpsonD, speciesRichness,
+} from '../src/lib/biodiversity-helpers.js';
 
 const arg = (k) => { const i = process.argv.indexOf(k); return i > -1 ? process.argv[i + 1] : null; };
 const UNTIL = arg('--until') || '2026-06-30';
@@ -68,7 +70,8 @@ const metrics = (agg, nRec) => {
   const tot = arr.reduce((a, b) => a + b, 0);
   const S = speciesRichness(agg);
   const H = shannonWiener(arr);
-  const G = simpsonD(arr);                          // Gini-Simpson (1-D) แบบ unbiased
+  // ระบุสูตรชัดเจน: unbiased เมื่อเป็นจำนวนเต็มล้วน มิฉะนั้น Gini–Simpson
+  const G = simpsonD(arr, isCountData(arr) ? SIMPSON_FORM.UNBIASED : SIMPSON_FORM.BIASED);
   const sumP2 = arr.reduce((s, n) => s + (n / tot) ** 2, 0);
   return {
     records: nRec, individuals: tot, S, H, G,

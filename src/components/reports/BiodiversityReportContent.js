@@ -27,19 +27,19 @@ const BIODIVERSITY_METRICS = {
 
 const metricInfo = {
   H: {
-    label: "Shannon-Wiener (H')",
+    label: "Shannon-Wiener (H′) [nats]",
     color: '#1976d2',
-    desc: "วัดความหลากหลายจากสัดส่วนของชนิดตามฐานคำนวณที่เลือก โดยคำนึงถึงจำนวนชนิดและความสม่ำเสมอ",
+    desc: "H′ = −Σ p·ln p คำนวณด้วยลอการิทึมฐานธรรมชาติ (ln) หน่วยจึงเป็น nats — เทียบกับงานที่ใช้ log₂ (bits) หรือ log₁₀ โดยตรงไม่ได้ ต้องแปลงฐานก่อน",
   },
   D: {
-    label: "Simpson's (1-D)",
+    label: "Simpson's (1−D)",
     color: '#388e3c',
-    desc: "วัดความหลากหลายจากสัดส่วนของชนิดตามฐานคำนวณที่เลือก ค่า 0–1 และค่ายิ่งสูงหมายถึงกระจายระหว่างชนิดมากขึ้น",
+    desc: "ค่า 0–1 ยิ่งสูงยิ่งกระจายระหว่างชนิดมาก · สูตรที่ใช้จริงแสดงไว้ใต้การ์ดและในหมายเหตุของรายงาน",
   },
   S: {
     label: "Species Richness (S)",
     color: '#f57c00',
-    desc: "จำนวนชนิดปลาที่พบในแต่ละช่วงเวลา",
+    desc: "จำนวนชนิดที่พบดิบ ๆ ยังไม่ได้ทำ rarefaction — ค่านี้ขึ้นกับจำนวนบันทึกในช่วงนั้นโดยตรง ช่วงที่ออกเก็บข้อมูลมากกว่าย่อมพบชนิดมากกว่าเสมอ จึงต้องอ่านคู่กับจำนวนบันทึก",
   },
 };
 
@@ -102,7 +102,9 @@ export default function BiodiversityReportContent() {
   const delta = (key) => {
     if (!latest || !prev || latestIsPartial) return null;
     const d = latest[key] - prev[key];
-    return d > 0 ? `+${d.toFixed(3)}` : d.toFixed(3);
+    // S เป็นจำนวนชนิด (จำนวนเต็ม) การพิมพ์ "+2.000" ทำให้ดูเหมือนค่าต่อเนื่อง
+    const text = key === 'S' ? String(d) : d.toFixed(3);
+    return d > 0 ? `+${text}` : text;
   };
 
   return (
@@ -161,7 +163,9 @@ export default function BiodiversityReportContent() {
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {mode === 'monthly' && quality?.coverage?.currentMonthPartial && (
         <Alert severity="warning" sx={{ mb: 2 }}>
-          เดือนปัจจุบันยังเก็บข้อมูลไม่ครบ จึงไม่ควรเปรียบเทียบค่าล่าสุดกับเดือนเต็มโดยตรง · พบข้อมูล {quality.coverage.observedMonths}/{quality.coverage.expectedMonths} เดือนในช่วงที่มีข้อมูล
+          เดือนปัจจุบันยังเก็บข้อมูลไม่ครบ จึงไม่ควรเปรียบเทียบค่าล่าสุดกับเดือนเต็มโดยตรง
+          {' · '}พบข้อมูล {quality.coverage.observedMonths} เดือน จาก {quality.coverage.studyYearMonths || quality.coverage.expectedMonths} เดือนของปี {quality.coverage.studyYear ? toThaiYear(quality.coverage.studyYear) : ''} ที่ผ่านมาแล้ว
+          {quality.coverage.studyYearMissingMonths?.length > 0 && ` (ขาด ${quality.coverage.studyYearMissingMonths.length} เดือน)`}
         </Alert>
       )}
       {quality && (quality.unverified > 0 || quality.invalidDate > 0 || quality.unmatchedSpecies > 0 || quality.fractionalCounts > 0) && (
@@ -170,10 +174,21 @@ export default function BiodiversityReportContent() {
         </Alert>
       )}
       <Alert severity="info" sx={{ mb: 2 }}>
-        ดัชนีชุดนี้คำนวณแบบ{BIODIVERSITY_METRICS[metric].label}
+        ดัชนีชุดนี้คำนวณแบบ<strong>{BIODIVERSITY_METRICS[metric].label}</strong>
         {metric === 'occurrence' ? ' โดยนับแต่ละชนิดไม่เกิน 1 ครั้งต่อบันทึก ซึ่งเป็นความถี่ต่อบันทึก ไม่ใช่ต่อเที่ยวจับปลา' : ''}
         {metric === 'biomass' && quality?.missingWeightEntries ? ` และไม่รวมรายการปลาที่ไม่มีน้ำหนัก ${quality.missingWeightEntries} รายการ` : ''}
         {' '}ควรเปรียบเทียบช่วงเวลาที่มีวิธีเก็บและเครื่องมือใกล้เคียงกัน
+        <br />
+        <strong>สูตร Simpson ที่ใช้:</strong> {quality?.simpsonFormLabel ?? 'ไม่ระบุ'} — ใช้สูตรเดียวตลอดทั้งชุดข้อมูลนี้ ค่าทุกช่วงเวลาจึงเทียบกันได้
+        <br />
+        <strong>ข้อจำกัดของการเทียบข้ามฐานคำนวณ:</strong> H′ และ 1−D ที่คำนวณจากจำนวนตัว น้ำหนัก และความถี่การพบ เป็นดัชนีคนละตัว
+        ไม่ใช่ค่าเดียวกันที่มองต่างมุม — H′ แบบคลาสสิกนิยามบนจำนวนตัว ส่วน H′ บนน้ำหนักเป็นดัชนีความสม่ำเสมอของมวลชีวภาพ
+        จึง<strong>ห้ามนำค่าจากฐานคำนวณต่างกันมาเทียบกันหรือรายงานรวมกัน</strong> ให้เลือกฐานเดียวแล้วใช้ตลอดทั้งการวิเคราะห์
+        <br />
+        <strong>การคัดกรองที่มีผลต่อทุกตัวเลขในหน้านี้:</strong> ใช้เฉพาะบันทึกที่ยืนยันแล้วและอยู่ในปีการศึกษา ·
+        ตัดกุ้งทุกชนิดและรายการที่ไม่ระบุชนิด (&quot;ไม่ทราบชื่อปลา&quot;/&quot;ไม่ระบุ&quot;) ออก ·
+        ตัดรายการปลาที่ไม่ได้บันทึกจำนวน{quality?.invalidCounts ? ` ${quality.invalidCounts} รายการ` : ''} ·
+        การนับชนิดใช้ชื่อที่จับคู่กับ catalog แล้ว ไม่ใช่การจำแนกทางอนุกรมวิธาน
       </Alert>
 
       {loading ? (
@@ -249,13 +264,18 @@ export default function BiodiversityReportContent() {
                   {data.length >= 2 && (
                     <>
                       <br />
-                      <strong>แนวโน้มล่าสุด:</strong>{' '}
-                      {(() => {
-                        const dH = latest.H - prev.H;
-                        if (dH > 0.1) return `📈 ความหลากหลาย H' เพิ่มขึ้น (+${dH.toFixed(3)}) — บ่งบอกระบบนิเวศหลากหลายขึ้น`;
-                        if (dH < -0.1) return `📉 ความหลากหลาย H' ลดลง (${dH.toFixed(3)}) — ควรเฝ้าระวังการลดลงของชนิดปลา`;
-                        return `➡️ ความหลากหลายค่อนข้างคงที่ (${dH > 0 ? '+' : ''}${dH.toFixed(3)})`;
-                      })()}
+                      <strong>การเปลี่ยนแปลงล่าสุด:</strong>{' '}
+                      {latestIsPartial
+                        ? `ยังเทียบไม่ได้ — ${latest.period} เป็นเดือนที่เก็บข้อมูลไม่ครบ การเทียบกับเดือนเต็มจะทำให้ H′ ดูลดลงโดยไม่ได้สะท้อนความหลากหลายจริง`
+                        : (() => {
+                            const dH = latest.H - prev.H;
+                            const sign = dH > 0 ? '+' : '';
+                            // รายงานเฉพาะขนาดของการเปลี่ยนแปลง ไม่สรุปสาเหตุ
+                            // เพราะ H′ ที่ต่างกันระหว่างสองเดือนอาจเกิดจากจำนวนบันทึก
+                            // เครื่องมือ หรือฤดูกาล ไม่ใช่ความหลากหลายของระบบนิเวศ
+                            // และยังไม่มีการประมาณความแปรปรวนของ H′ จึงทดสอบนัยสำคัญไม่ได้
+                            return `H′ เปลี่ยนจาก ${prev.H} (${prev.period}, ${prev.records ?? '-'} บันทึก) เป็น ${latest.H} (${latest.period}, ${latest.records ?? '-'} บันทึก) = ${sign}${dH.toFixed(3)} nats — เป็นการเปลี่ยนแปลงของค่าที่วัดได้จากบันทึก ยังสรุปไม่ได้ว่าความหลากหลายของระบบนิเวศเปลี่ยนไป เพราะจำนวนบันทึก เครื่องมือ และฤดูกาลของสองช่วงไม่เท่ากัน และยังไม่ได้ทดสอบนัยสำคัญ`;
+                          })()}
                     </>
                   )}
                 </Typography>
@@ -279,6 +299,7 @@ export default function BiodiversityReportContent() {
                   <Legend />
                   <Bar yAxisId="left" dataKey="S" name="จำนวนชนิด (S)" fill={metricInfo.S.color} radius={[4, 4, 0, 0]} />
                   <Bar yAxisId="right" dataKey="totalIndividuals" name={`${BIODIVERSITY_METRICS[metric].valueLabel} (${BIODIVERSITY_METRICS[metric].unit})`} fill="#90caf9" radius={[4, 4, 0, 0]} />
+                  <Bar yAxisId="left" dataKey="records" name="จำนวนบันทึก (ความพยายามเก็บข้อมูล)" fill="#bdbdbd" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
 
@@ -289,8 +310,12 @@ export default function BiodiversityReportContent() {
                   จำนวนชนิดที่พบ (S) เทียบกับ{BIODIVERSITY_METRICS[metric].valueLabel}ทั้งหมด
                   <br />
                   <Box component="span" sx={{ color: metricInfo.S.color, fontWeight: 'bold' }}>● จำนวนชนิด (S):</Box>{' '}
-                  Species Richness — นับชนิดปลาที่ปรากฏในข้อมูลการจับ ค่าสูง = พบหลายชนิด
-                  (ค่าล่าสุด: <strong>{latest?.S ?? '-'} ชนิด</strong>)
+                  Species Richness — นับชนิดปลาที่ปรากฏในข้อมูลการจับ
+                  (ค่าล่าสุด: <strong>{latest?.S ?? '-'} ชนิด จาก {latest?.records ?? '-'} บันทึก</strong>)
+                  <br />
+                  <Box component="span" sx={{ color: '#c62828', fontWeight: 'bold' }}>⚠ S ยังไม่ได้ปรับด้วยความพยายาม:</Box>{' '}
+                  ช่วงที่มีบันทึกมากกว่าย่อมพบชนิดมากกว่าเสมอ การเทียบ S ข้ามช่วงเวลาจึงต้องดูจำนวนบันทึกของแต่ละช่วงในกราฟแท่งด้านล่างเสมอ
+                  ถ้าต้องการเทียบความร่ำรวยของชนิดอย่างเป็นธรรมต้องทำ rarefaction ซึ่งรายงานชุดนี้ยังไม่ได้ทำ
                   <br />
                   <Box component="span" sx={{ color: '#1976d2', fontWeight: 'bold' }}>● {BIODIVERSITY_METRICS[metric].valueLabel}:</Box>{' '}
                   ผลรวมตามฐานคำนวณที่เลือก (ค่าล่าสุด: <strong>{(latest?.totalIndividuals ?? 0).toLocaleString('th-TH', { maximumFractionDigits: 2 })} {BIODIVERSITY_METRICS[metric].unit}</strong>)
@@ -310,6 +335,11 @@ export default function BiodiversityReportContent() {
               <CardContent>
                 <Typography variant="subtitle1" fontWeight="bold" mb={2}>
                   ชนิดปลาที่พบมากที่สุด — {latest.period}
+                </Typography>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
+                  แสดง {latest.species.length} อันดับแรกจากทั้งหมด {latest.S} ชนิดที่พบในช่วงนี้
+                  {latest.S > latest.species.length ? ' (ตารางถูกตัด สัดส่วนจึงรวมกันไม่ครบ 100%)' : ''} ·
+                  สัดส่วนคิดจากยอดรวมทุกชนิดในช่วงนั้น ไม่ใช่ยอดรวมเฉพาะแถวที่แสดง
                 </Typography>
                 <TableContainer component={Paper} variant="outlined">
                   <Table size="small">

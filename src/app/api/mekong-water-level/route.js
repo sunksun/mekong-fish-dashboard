@@ -3,6 +3,26 @@ import * as cheerio from 'cheerio';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { logger } from '@/lib/logger';
 
+/**
+ * ค่าอ้างอิงของสถานีวัดระดับน้ำเชียงคาน (หน่วย: เมตร เหนือระดับศูนย์ของสถานี)
+ *
+ * ⚠ ค่าเหล่านี้ยังเป็นค่าตั้งต้น ไม่ได้คำนวณจากสถิติย้อนหลังของสถานีจริง
+ * จึงติดธง `provisional: true` ไว้และส่งออกไปกับ payload เพื่อให้หน้าเว็บและ
+ * ผู้ใช้ทราบว่าสถานะ (Above Max / Above LTA / Normal / Below LTA) ที่คำนวณจาก
+ * ค่าเหล่านี้ยังไม่ใช่การเทียบกับสถิติจริงของ MRC
+ *
+ * หมายเหตุ: ค่าชุดนี้เป็นคนละระบบอ้างอิงกับเกณฑ์เตือนภัยของโครงการ
+ * (CHIANG_KHAN_THRESHOLDS: Alarm 14.5 ม. / Flood 16.0 ม. ซึ่งวัดจากระดับทะเล)
+ * จึงห้ามนำมาเปรียบเทียบหรือใช้แทนกัน
+ */
+const CHIANG_KHAN_GAUGE = Object.freeze({
+  LTA: 5.0,       // Long Term Average (ค่าตั้งต้น)
+  maxLevel: 7.5,  // Historical maximum (ค่าตั้งต้น)
+  minLevel: 2.5,  // Historical minimum (ค่าตั้งต้น)
+  provisional: true,
+});
+
+
 // Enable caching with revalidation every 10 minutes (600 seconds)
 // Water level data changes slowly, so 10 minutes is reasonable
 export const revalidate = 600;
@@ -151,10 +171,7 @@ async function scrapeChiangKhanData() {
  * Convert scraped data to our API format
  */
 function convertScrapedDataToFormat(waterLevel, statusText, tableData) {
-  // MRC Thresholds for Chiang Khan
-  const LTA = 5.0;
-  const maxLevel = 7.5;
-  const minLevel = 2.5;
+  const { LTA, maxLevel, minLevel } = CHIANG_KHAN_GAUGE;
 
   // Determine status based on MRC Water Level Definitions
   let status, statusColor, statusDescription;
@@ -219,6 +236,9 @@ function convertScrapedDataToFormat(waterLevel, statusText, tableData) {
       status: status,
       statusColor: statusColor,
       statusDescription: statusDescription,
+      // สถานะนี้คำนวณจากค่าอ้างอิงตั้งต้น ยังไม่ใช่สถิติย้อนหลังจริงของสถานี
+      thresholdsProvisional: CHIANG_KHAN_GAUGE.provisional,
+      thresholds: { LTA: CHIANG_KHAN_GAUGE.LTA, max: CHIANG_KHAN_GAUGE.maxLevel, min: CHIANG_KHAN_GAUGE.minLevel },
       rawText: statusText,
       timestamp: new Date().toISOString()
     },
@@ -297,10 +317,7 @@ function generateMockWaterLevelData(station) {
   const currentLevel = data[data.length - 4].waterLevel;
   const avgLevel = parseFloat((data.slice(0, 7).reduce((sum, d) => sum + d.waterLevel, 0) / 7).toFixed(2));
 
-  // MRC Thresholds for Chiang Khan station (example values - should be from historical data)
-  const LTA = 5.0; // Long Term Average Level
-  const maxLevel = 7.5; // Historical maximum
-  const minLevel = 2.5; // Historical minimum
+  const { LTA, maxLevel, minLevel } = CHIANG_KHAN_GAUGE;
 
   // Determine status based on MRC Water Level Definitions
   let status, statusColor, statusDescription;
@@ -343,6 +360,9 @@ function generateMockWaterLevelData(station) {
       status: status,
       statusColor: statusColor,
       statusDescription: statusDescription,
+      // สถานะนี้คำนวณจากค่าอ้างอิงตั้งต้น ยังไม่ใช่สถิติย้อนหลังจริงของสถานี
+      thresholdsProvisional: CHIANG_KHAN_GAUGE.provisional,
+      thresholds: { LTA: CHIANG_KHAN_GAUGE.LTA, max: CHIANG_KHAN_GAUGE.maxLevel, min: CHIANG_KHAN_GAUGE.minLevel },
       timestamp: new Date().toISOString()
     },
     thresholds: {

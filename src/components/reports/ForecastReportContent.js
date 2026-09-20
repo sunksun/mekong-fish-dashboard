@@ -14,8 +14,16 @@ import {
 import { QueryStats, InfoOutlined, WarningAmber } from '@mui/icons-material';
 import { authFetch } from '@/lib/api-client';
 import { getFishCount, getFishName, isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
-import { thaiFormatYearMonth } from '@/lib/date-format';
+import { thaiFormatYearMonth, toThaiYear } from '@/lib/date-format';
 import { bangkokMonthKey } from '@/lib/research-report-helpers';
+import {
+  forecastHorizonCap,
+  centeredMovingAverage,
+  predictionInterval,
+  slopeSignificance,
+  tCritical95,
+  trendLabel as trendLabelFor,
+} from '@/lib/forecast-stats';
 
 // ---- Math helpers ----
 
@@ -51,24 +59,8 @@ function predict(model, x) {
   return model.slope * x + model.intercept;
 }
 
-function confidenceInterval(model, x, zScore = 1.96) {
-  // 95% CI for prediction
-  if (!model) return [null, null];
-  const yHat = predict(model, x);
-  const { se, xMean, sxx, n } = model;
-  const margin = zScore * se * Math.sqrt(1 + 1 / n + (x - xMean) ** 2 / sxx);
-  return [Math.max(0, yHat - margin), yHat + margin];
-}
-
-// Moving average smoothing
-function movingAverage(arr, window = 3) {
-  return arr.map((_, i) => {
-    const start = Math.max(0, i - Math.floor(window / 2));
-    const end = Math.min(arr.length, start + window);
-    const slice = arr.slice(start, end);
-    return slice.reduce((a, b) => a + b, 0) / slice.length;
-  });
-}
+// ช่วงพยากรณ์และค่าเฉลี่ยเคลื่อนที่ย้ายไป @/lib/forecast-stats แล้ว
+// (ของเดิมใช้ z = 1.96 กับข้อมูลหลักสิบเดือน และหน้าต่างเฉลี่ยเลื่อนตำแหน่งที่ขอบ)
 
 // Convert YYYY-MM to numeric index (months since 2020-01)
 function monthIndex(ym) {
@@ -120,8 +112,8 @@ export default function ForecastReportContent() {
   const [error, setError] = useState(null);
   const [forecastMonths, setForecastMonths] = useState(6);
   const [selectedSpecies, setSelectedSpecies] = useState('__total__');
-  const [forecastMetric, setForecastMetric] = useState('nominal');
-  const [nominalMonthly, setNominalMonthly] = useState({});
+  // ระบบไม่คำนวณดัชนีความพยายามแล้ว เหลือเฉพาะยอดดิบ
+  const [forecastMetric, setForecastMetric] = useState('raw');
   const [quality, setQuality] = useState(null);
 
   useEffect(() => {
@@ -136,12 +128,10 @@ export default function ForecastReportContent() {
       .then(res => {
         if (!res.success) throw new Error(res.error || 'โหลดข้อมูลไม่สำเร็จ');
         const byMonth = {};
-        const effortByMonth = {};
         (res.data || []).forEach(d => {
           const key = d.month;
           if (!key) return;
           if (!byMonth[key]) byMonth[key] = {};
-          if (!effortByMonth[key]) effortByMonth[key] = { count: 0, units: 0, eligibleRecords: 0 };
           let recordCount = 0;
           let hasAnalyzedFish = false;
           (d.fishList || []).forEach(f => {
@@ -152,16 +142,8 @@ export default function ForecastReportContent() {
             recordCount += count;
             byMonth[key][name] = (byMonth[key][name] || 0) + count;
           });
-          if (hasAnalyzedFish && d.nominalEffort?.eligible && Number(d.nominalEffort.lengthUnits100m) > 0) {
-            effortByMonth[key].count += recordCount;
-            effortByMonth[key].units += Number(d.nominalEffort.lengthUnits100m);
-            effortByMonth[key].eligibleRecords += 1;
-          }
         });
         setRawMonthly(byMonth);
-        setNominalMonthly(Object.fromEntries(Object.entries(effortByMonth).flatMap(([key, value]) => value.units > 0
-          ? [[key, { __nominal__: value.count / value.units }]]
-          : [])));
         setQuality(res.quality || null);
       })
       .catch(e => setError(e.message))
@@ -184,16 +166,21 @@ export default function ForecastReportContent() {
   }, [rawMonthly]);
 
   // Build historical series for selected species (or total)
-  const historicalSeries = useMemo(() => forecastMetric === 'nominal'
-    ? continuousSeries(nominalMonthly, '__nominal__')
-    : continuousSeries(rawMonthly, selectedSpecies), [forecastMetric, nominalMonthly, rawMonthly, selectedSpecies]);
+  const historicalSeries = useMemo(
+    () => continuousSeries(rawMonthly, selectedSpecies),
+    [rawMonthly, selectedSpecies],
+  );
 
   // Build smoothed + regression + forecast
-  const { chartData, model, r2Label, trendLabel, validation } = useMemo(() => {
+  const {
+    chartData, model, r2Label, trendLabel, slopeTest, validation,
+    trainingMonths, effectiveHorizon, maxHorizon, horizonCapped, clampedLowerBound,
+  } = useMemo(() => {
     const modelSeries = historicalSeries.filter(point => point.observed && !point.partial && point.y !== null);
-    if (modelSeries.length < 6) return { chartData: [], model: null, r2Label: '-', trendLabel: '-', validation: null };
+    if (modelSeries.length < 6) return { chartData: [], model: null, r2Label: '-', trendLabel: '-', slopeTest: null, validation: null,
+        trainingMonths: 0, effectiveHorizon: 0, maxHorizon: 0, horizonCapped: false, clampedLowerBound: 0 };
 
-    const smoothedVals = movingAverage(modelSeries.map(p => p.y), 3);
+    const smoothedVals = centeredMovingAverage(modelSeries.map(p => p.y), 3);
     const smoothByX = new Map(modelSeries.map((point, index) => [point.x, smoothedVals[index]]));
     const reg = linearRegression(modelSeries);
 
@@ -208,36 +195,55 @@ export default function ForecastReportContent() {
     }));
 
     // Forecast points
+    //
+    // ข้อจำกัดของช่วงพยากรณ์: การประมาณค่านอกช่วงข้อมูล (extrapolation) ด้วย
+    // เส้นตรงจะเชื่อถือได้เฉพาะในระยะสั้นเทียบกับความยาวของข้อมูลฝึก
+    // ถ้าฝึกด้วย 6 เดือนแล้วพยากรณ์ 12 เดือน เท่ากับทำนายไกลกว่าข้อมูลที่มีถึง 2 เท่า
+    // จึงจำกัดไว้ไม่เกินครึ่งหนึ่งของจำนวนเดือนที่ใช้ฝึก (ปัดลง) และอย่างน้อย 1 เดือน
+    const maxHorizon = forecastHorizonCap(modelSeries.length);
+    const effectiveHorizon = Math.min(forecastMonths, maxHorizon);
+    const horizonCapped = effectiveHorizon < forecastMonths;
+
     const lastX = Math.max(modelSeries.at(-1).x, historicalSeries.at(-1).x);
-    const forecast = Array.from({ length: forecastMonths }, (_, i) => {
+    let clampedLowerBound = 0;
+    const forecast = Array.from({ length: effectiveHorizon }, (_, i) => {
       const x = lastX + i + 1;
       const ym = indexToYM(x);
       const yHat = reg ? Math.round(Math.max(0, predict(reg, x)) * 10) / 10 : 0;
-      const [lo, hi] = reg ? confidenceInterval(reg, x) : [0, 0];
+      const [lo, hi] = reg ? predictionInterval(reg, x) : [0, 0];
+      // ขอบล่างของช่วงพยากรณ์ติดลบไม่ได้ (จับปลาติดลบไม่มีจริง) แต่การตัดที่ 0
+      // ทำให้ช่วงกลายเป็นอสมมาตร ต้องนับไว้เพื่อแจ้งผู้อ่าน ไม่ปล่อยให้เข้าใจว่า
+      // โมเดลแม่นกว่าความเป็นจริง
+      if (lo < 0) clampedLowerBound += 1;
       return {
         period: thaiFormatYearMonth(ym),
         forecast: yHat,
         ciLow: Math.round(Math.max(0, lo) * 10) / 10,
         ciHigh: Math.round(Math.max(0, hi) * 10) / 10,
+        ciLowRaw: Math.round(lo * 10) / 10,
+        ciClamped: lo < 0,
         ciRange: [Math.round(Math.max(0, lo) * 10) / 10, Math.round(Math.max(0, hi) * 10) / 10],
         isforecast: true,
       };
     });
 
     const r2 = reg ? Math.round(reg.r2 * 1000) / 1000 : null;
-    const slope = reg?.slope || 0;
-    const trendLabel = slope > 0.5
-      ? '📈 แนวโน้มเพิ่มขึ้น'
-      : slope < -0.5
-      ? '📉 แนวโน้มลดลง'
-      : '➡️ ค่อนข้างคงที่';
+    // ป้ายแนวโน้มอิง t-test ของความชัน ไม่ใช่เกณฑ์ ±0.5 ที่ขึ้นกับหน่วยของข้อมูล
+    const trendLabel = reg ? trendLabelFor(reg) : '-';
+    const slopeTest = reg ? slopeSignificance(reg) : null;
 
     return {
       chartData: [...hist, ...forecast],
       model: reg,
       r2Label: r2 !== null ? String(r2) : '-',
       trendLabel,
+      slopeTest,
       validation: rollingBacktest(modelSeries),
+      trainingMonths: modelSeries.length,
+      effectiveHorizon,
+      maxHorizon,
+      horizonCapped,
+      clampedLowerBound,
     };
   }, [historicalSeries, forecastMonths]);
 
@@ -251,8 +257,8 @@ export default function ForecastReportContent() {
     { value: '__total__', label: 'รวมทุกชนิด' },
     ...topSpecies.map(s => ({ value: s, label: s })),
   ];
-  const valueUnit = forecastMetric === 'nominal' ? 'ตัว/100 ม./วันบันทึก' : 'ตัว';
-  const valueLabel = forecastMetric === 'nominal' ? 'ดัชนีการจับต่อความยาวมอง' : 'จำนวนที่บันทึกว่าจับได้';
+  const valueUnit = 'ตัว';
+  const valueLabel = 'จำนวนที่บันทึกว่าจับได้';
 
   return (
     <Container maxWidth="xl" sx={{ py: 3 }}>
@@ -269,11 +275,13 @@ export default function ForecastReportContent() {
 
       <Alert severity="warning" icon={<WarningAmber />} sx={{ mb: 3 }}>
         ผลพยากรณ์เป็น <strong>การประมาณการเชิงสำรวจ</strong> จาก Linear Regression ของข้อมูลการจับที่ยืนยันแล้ว ไม่ใช่การพยากรณ์ประชากรปลา และไม่ควรใช้เป็นข้อสรุปเชิงนโยบายเพียงอย่างเดียว
-        {forecastMetric === 'nominal' && ' ดัชนีปรับด้วยความยาวมอง แต่ไม่ได้เก็บจำนวนเที่ยวต่อวัน จึงไม่ใช่ CPUE ต่อเที่ยว'}
       </Alert>
       {quality?.coverage && (
         <Alert severity="info" sx={{ mb: 2 }}>
-          มีข้อมูล {quality.coverage.observedMonths}/{quality.coverage.expectedMonths} เดือน · เดือนที่ไม่มีการเก็บข้อมูลแสดงเป็นช่องว่าง · เดือนปัจจุบันไม่ถูกใช้ฝึกโมเดล
+          มีข้อมูล {quality.coverage.observedMonths} เดือน จาก {quality.coverage.studyYearMonths || quality.coverage.expectedMonths} เดือนของปี {quality.coverage.studyYear ? toThaiYear(quality.coverage.studyYear) : ''} ที่ผ่านมาแล้ว
+          {quality.coverage.studyYearMissingMonths?.length > 0 && ` (ขาด ${quality.coverage.studyYearMissingMonths.length} เดือน)`}
+          {' · '}ภายในช่วงที่มีข้อมูล ({quality.coverage.observedMonths}/{quality.coverage.expectedMonths} เดือน) ขาดไป {quality.coverage.missingMonths?.length ?? 0} เดือน
+          {' · '}เดือนที่ไม่มีการเก็บข้อมูลแสดงเป็นช่องว่าง · เดือนปัจจุบันไม่ถูกใช้ฝึกโมเดล
         </Alert>
       )}
 
@@ -282,7 +290,6 @@ export default function ForecastReportContent() {
       <FormControl size="small" sx={{ minWidth: 280, mb: 2 }}>
         <InputLabel>ตัวแปรพยากรณ์</InputLabel>
         <Select value={forecastMetric} label="ตัวแปรพยากรณ์" onChange={e => setForecastMetric(e.target.value)}>
-          <MenuItem value="nominal">ดัชนีจำนวนต่อมอง 100 ม./วันบันทึก</MenuItem>
           <MenuItem value="raw">จำนวนตัวรวม (ค่าดิบ)</MenuItem>
         </Select>
       </FormControl>
@@ -306,23 +313,35 @@ export default function ForecastReportContent() {
             </FormControl>
             )}
 
-            <Box sx={{ minWidth: 240 }}>
+            <Box sx={{ minWidth: 260 }}>
               <Typography variant="caption" color="text.secondary">
-                จำนวนเดือนที่พยากรณ์ล่วงหน้า: <strong>{forecastMonths} เดือน</strong>
+                จำนวนเดือนที่พยากรณ์ล่วงหน้า: <strong>{effectiveHorizon} เดือน</strong>
+                {horizonCapped && ` (จำกัดจาก ${forecastMonths})`}
               </Typography>
               <Slider
                 value={forecastMonths}
-                min={3}
+                min={1}
                 max={12}
                 step={1}
-                marks={[{ value: 3, label: '3' }, { value: 6, label: '6' }, { value: 12, label: '12' }]}
+                marks={[{ value: 1, label: '1' }, { value: 3, label: '3' }, { value: 6, label: '6' }, { value: 12, label: '12' }]}
                 onChange={(_, v) => setForecastMonths(v)}
                 size="small"
               />
+              <Typography variant="caption" color={horizonCapped ? 'warning.main' : 'text.secondary'} sx={{ display: 'block' }}>
+                ข้อมูลฝึก {trainingMonths} เดือน → พยากรณ์ได้สูงสุด {maxHorizon} เดือน
+                (ไม่เกินครึ่งหนึ่งของข้อมูลฝึก)
+              </Typography>
             </Box>
 
             <Box display="flex" gap={1} flexWrap="wrap">
-              <Chip label={trendLabel} color="primary" variant="outlined" size="small" />
+              <Chip label={trendLabel} color={slopeTest?.significant ? 'primary' : 'default'} variant="outlined" size="small" />
+              {slopeTest && (
+                <Chip
+                  label={`t = ${slopeTest.t.toFixed(2)} (วิกฤต ${slopeTest.tCritical.toFixed(2)}, df = ${slopeTest.df})`}
+                  size="small"
+                  variant="outlined"
+                />
+              )}
               <Tooltip title="R² คือสัดส่วนความแปรปรวนในข้อมูลฝึกที่เส้นแนวโน้มอธิบายได้ ไม่ใช่ค่าความแม่นยำของการพยากรณ์" arrow>
                 <Chip
                   icon={<InfoOutlined />}
@@ -445,7 +464,8 @@ export default function ForecastReportContent() {
                   แท่งฟ้าคือจำนวนจริง เส้นน้ำเงินคือค่าเฉลี่ยเคลื่อนที่ 3 เดือน เส้นเขียวประคือเส้นแนวโน้ม (regression)
                   <br />
                   <Box component="span" sx={{ color: '#f57c00', fontWeight: 'bold' }}>● พยากรณ์ (ขวาของเส้นแดง):</Box>{' '}
-                  เส้นส้มคือค่าคาดการณ์ แถบสีฟ้าคือช่วงคาดการณ์ 95% โดยประมาณ
+                  เส้นส้มคือค่าคาดการณ์ แถบสีฟ้าคือช่วงพยากรณ์ 95%
+                  {slopeTest ? ` (คำนวณด้วยการแจกแจง t, df = ${slopeTest.df} — ไม่ใช่การแจกแจงปกติ เพราะตัวอย่างมีขนาดเล็ก)` : ''}
                   {model && (
                     <>
                       <br />
@@ -459,12 +479,7 @@ export default function ForecastReportContent() {
                   )}
                   <br />
                   <strong>การตีความ:</strong>{' '}
-                  {forecastMetric === 'nominal' ? (
-                    <>
-                      กราฟนี้คำนวณดัชนีรายเดือนจากผลรวมจำนวนปลา ÷ ผลรวมหน่วยความยาวมอง 100 เมตร เฉพาะบันทึกมองที่มีความยาวใช้ได้
-                      ผลลัพธ์เป็นต่อวันบันทึกและใช้ตั้งสมมติฐานเท่านั้น เพราะไม่มีจำนวนเที่ยวจริงและจำนวนเดือนฝึกยังจำกัด
-                    </>
-                  ) : selectedSpecies === '__total__' ? (
+                  {selectedSpecies === '__total__' ? (
                     <>
                       กราฟนี้คำนวณ <strong>ผลรวมของปลาทุกชนิด</strong> ในแต่ละเดือน เพื่อพยากรณ์ปริมาณการจับปลาโดยภาพรวมในอนาคต
                       ใช้เป็นฉากทัศน์เบื้องต้นสำหรับตั้งคำถามวิจัย และต้องตรวจร่วมกับข้อมูลความพยายามจับและภาคสนาม
@@ -479,6 +494,18 @@ export default function ForecastReportContent() {
                   <strong>ข้อควรระวัง:</strong> โมเดล Linear Regression เหมาะกับแนวโน้มเชิงเส้น —
                   ไม่ครอบคลุมเหตุการณ์พิเศษ เช่น น้ำท่วม ภัยแล้ง หรือการเปลี่ยนแปลงนโยบาย
                   ควรใช้คู่กับข้อมูลภาคสนามเพื่อการตัดสินใจ
+                  <br />
+                  <strong>ขอบเขตการพยากรณ์:</strong> ทำนายไกลจากข้อมูลจริงได้สูงสุด {maxHorizon} เดือน
+                  เพราะใช้ข้อมูลฝึกเพียง {trainingMonths} เดือน — การทำนายไกลกว่าข้อมูลที่มีคือการคาดเดาที่ไม่มีข้อมูลรองรับ
+                  {clampedLowerBound > 0 && (
+                    <>
+                      {' '}<Box component="span" sx={{ color: 'warning.main', fontWeight: 'bold' }}>
+                        ⚠ ขอบล่างของช่วงพยากรณ์ {clampedLowerBound} เดือนติดลบตามการคำนวณ จึงถูกตัดให้เป็น 0
+                        (เพราะจำนวนปลาติดลบไม่มีจริง) ช่วงที่แสดงจึง<strong>ไม่สมมาตร</strong> และแคบกว่าความไม่แน่นอนจริงของโมเดล
+                        ในทางปฏิบัติหมายความว่าโมเดลยังแยกไม่ออกระหว่าง &quot;จับได้น้อยมาก&quot; กับ &quot;ไม่มีการจับเลย&quot;
+                      </Box>
+                    </>
+                  )}
                 </Typography>
               </Box>
             </CardContent>
@@ -488,7 +515,7 @@ export default function ForecastReportContent() {
           <Card sx={{ mb: 3 }}>
             <CardContent>
               <Typography variant="subtitle1" fontWeight="bold" mb={2}>
-                ตารางพยากรณ์ {forecastMonths} เดือนข้างหน้า
+                ตารางพยากรณ์ {effectiveHorizon} เดือนข้างหน้า
               </Typography>
               <TableContainer component={Paper} variant="outlined">
                 <Table size="small">
@@ -498,6 +525,7 @@ export default function ForecastReportContent() {
                       <TableCell align="right">พยากรณ์ ({valueUnit})</TableCell>
                       <TableCell align="right">ขอบล่าง 95%</TableCell>
                       <TableCell align="right">ขอบบน 95%</TableCell>
+                      <TableCell>หมายเหตุ</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
@@ -507,6 +535,11 @@ export default function ForecastReportContent() {
                         <TableCell align="right"><strong>{row.forecast}</strong></TableCell>
                         <TableCell align="right">{row.ciLow}</TableCell>
                         <TableCell align="right">{row.ciHigh}</TableCell>
+                        <TableCell>
+                          {row.ciClamped
+                            ? <Typography variant="caption" color="warning.main">ขอบล่างตามสูตรคือ {row.ciLowRaw} จึงถูกตัดเป็น 0</Typography>
+                            : ''}
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -530,9 +563,10 @@ export default function ForecastReportContent() {
                     <TableHead>
                       <TableRow sx={{ bgcolor: 'grey.100' }}>
                         <TableCell>ชนิดปลา</TableCell>
-                        <TableCell align="right">เดือนที่มีข้อมูล</TableCell>
+                        <TableCell align="right">เดือนที่มีข้อมูล (n)</TableCell>
                         <TableCell align="right">เฉลี่ย/เดือน (ตัว)</TableCell>
                         <TableCell align="right">แนวโน้ม (slope)</TableCell>
+                        <TableCell align="right">t (df)</TableCell>
                         <TableCell align="right">R²</TableCell>
                         <TableCell>ทิศทาง</TableCell>
                       </TableRow>
@@ -548,17 +582,42 @@ export default function ForecastReportContent() {
                           : 0;
                         const slope = reg ? Math.round(reg.slope * 100) / 100 : 0;
                         const r2 = reg ? Math.round(reg.r2 * 1000) / 1000 : 0;
-                        const dir = slope > 0.3 ? '📈' : slope < -0.3 ? '📉' : '➡️';
+                        // ใช้การทดสอบนัยสำคัญของความชันแบบเดียวกับกราฟหลัก
+                        // เกณฑ์ slope ±0.3 แบบเดิมขึ้นกับหน่วยของข้อมูล ปลาที่จับได้
+                        // หลักร้อยตัวจะติดป้าย "เพิ่มขึ้น" เสมอ ส่วนปลาหายากจะไม่ติดเลย
+                        const speciesTest = reg ? slopeSignificance(reg) : null;
+                        // ต้องมีอย่างน้อย 4 เดือนจึงจะประเมินแนวโน้มได้อย่างมีความหมาย
+                        // (n = 2 ให้ R² = 1 เสมอโดยไม่มีข้อมูลใดรองรับ)
+                        const tooFewPoints = series.length < 4;
+                        const dir = tooFewPoints
+                          ? '·'
+                          : !speciesTest?.significant
+                          ? '➡️'
+                          : reg.slope > 0 ? '📈' : '📉';
                         return (
                           <TableRow key={sp} hover>
                             <TableCell>{sp}</TableCell>
                             <TableCell align="right">{series.length}</TableCell>
                             <TableCell align="right">{avg}</TableCell>
-                            <TableCell align="right" sx={{ color: slope > 0 ? 'success.main' : slope < 0 ? 'error.main' : 'text.secondary' }}>
+                            <TableCell align="right" sx={{ color: !tooFewPoints && speciesTest?.significant ? (slope > 0 ? 'success.main' : 'error.main') : 'text.disabled' }}>
                               {slope > 0 ? '+' : ''}{slope}
                             </TableCell>
-                            <TableCell align="right">{r2}</TableCell>
-                            <TableCell>{dir}</TableCell>
+                            <TableCell align="right">
+                              {tooFewPoints || !speciesTest
+                                ? '-'
+                                : `${speciesTest.t.toFixed(2)} (${speciesTest.df})`}
+                            </TableCell>
+                            <TableCell align="right" sx={{ color: tooFewPoints ? 'text.disabled' : 'inherit' }}>
+                              {tooFewPoints ? '-' : r2}
+                            </TableCell>
+                            <TableCell>
+                              {dir}
+                              {tooFewPoints && (
+                                <Typography variant="caption" color="text.secondary" sx={{ ml: 0.5 }}>
+                                  ข้อมูลน้อยเกินไป
+                                </Typography>
+                              )}
+                            </TableCell>
                           </TableRow>
                         );
                       })}
@@ -574,6 +633,13 @@ export default function ForecastReportContent() {
                     <strong>slope</strong> = อัตราการเปลี่ยนแปลงเฉลี่ยต่อเดือน (ตัว) — บวกหมายถึงเพิ่มขึ้น, ลบหมายถึงลดลง
                     <br />
                     <strong>R²</strong> = ความสอดคล้องของเส้นแนวโน้มกับข้อมูลฝึก (0–1) และต้องดู MAE/RMSE จาก backtest ก่อนประเมินการใช้งาน
+                    <br />
+                    <strong>t (df)</strong> = ค่าสถิติทดสอบความชันและองศาอิสระ (df = n − 2) —
+                    ลูกศร 📈/📉 จะขึ้นก็ต่อเมื่อความชันผ่านการทดสอบนัยสำคัญที่ α = 0.05 เท่านั้น
+                    ➡️ หมายถึงยังไม่พบแนวโน้มที่มีนัยสำคัญ ไม่ใช่ว่า &quot;คงที่&quot;
+                    <br />
+                    ชนิดที่มีข้อมูลน้อยกว่า 4 เดือนจะไม่ประเมินแนวโน้ม เพราะเส้นตรงลากผ่านจุด 2 จุดได้พอดีเสมอ
+                    ทำให้ R² = 1 โดยไม่ได้แปลว่าโมเดลดี
                     <br />
                     <strong>ทิศทาง</strong>: 📈 = เพิ่มขึ้น, 📉 = ลดลง, ➡️ = ค่อนข้างคงที่ —
                     ใช้ติดตามว่าชนิดใดอาจเสี่ยงต่อการลดลงและควรเฝ้าระวัง

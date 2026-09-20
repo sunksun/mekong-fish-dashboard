@@ -14,16 +14,15 @@ import { Waves, InfoOutlined } from '@mui/icons-material';
 import { authFetch } from '@/lib/api-client';
 import { getFishName, getFishCount, isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
 import { toThaiYear } from '@/lib/date-format';
+import { correlationSignificance, formatPValue } from '@/lib/correlation-stats';
 import { PRIMARY_STUDY_YEAR } from '@/lib/research-period';
 
 const CURRENT_YEAR = PRIMARY_STUDY_YEAR;
 const YEAR_OPTIONS = [PRIMARY_STUDY_YEAR];
 const FISH_METRICS = {
-  countPer100mDay: { label: 'ดัชนีจำนวนต่อมอง 100 ม./วันบันทึก', short: 'ตัว/100 ม./วันบันทึก', nominal: true },
-  kgPer100mDay: { label: 'ดัชนีน้ำหนักต่อมอง 100 ม./วันบันทึก', short: 'กก./100 ม./วันบันทึก', nominal: true },
   fishCount: { label: 'จำนวนปลารวม (ค่าดิบ)', short: 'ตัว' },
   fishWeight: { label: 'น้ำหนักปลารวม (ค่าดิบ)', short: 'กก.' },
-  averageWeight: { label: 'น้ำหนักเฉลี่ยต่อตัว', short: 'กก./ตัว' },
+  averageWeight: { label: 'น้ำหนักเฉลี่ยต่อตัว (เฉพาะปลาที่ชั่งแล้ว)', short: 'กก./ตัว' },
   minLength: { label: 'ความยาวต่ำสุดของกลุ่มตัวอย่าง', short: 'ซม.', sizeRange: true },
   maxLength: { label: 'ความยาวสูงสุดของกลุ่มตัวอย่าง', short: 'ซม.', sizeRange: true },
 };
@@ -41,14 +40,28 @@ function pearsonR(xs, ys) {
   return den === 0 ? null : Math.round((num / den) * 1000) / 1000;
 }
 
-function rInterpretation(r) {
+/**
+ * ป้ายสรุปค่า r — ต้องผ่านการทดสอบนัยสำคัญก่อนจึงจะติดป้ายความแรงได้
+ *
+ * เดิมฟังก์ชันนี้ตัดสินจาก |r| อย่างเดียว ทำให้ r = 0.85 ที่ n = 4 ขึ้นป้าย
+ * "แข็งแกร่งมาก" ทั้งที่ p ≈ 0.15 คือยังแยกจากความบังเอิญไม่ได้เลย
+ * ที่ n = 3 ค่า r ต้องเกิน 0.997 จึงจะมีนัยสำคัญที่ α = 0.05
+ */
+function rInterpretation(r, n) {
+  if (r === null) return 'ไม่มีข้อมูล';
+  const sig = correlationSignificance(r, n);
+  if (!sig) return `ข้อมูลไม่พอทดสอบ (r = ${r}, n = ${n})`;
   const abs = Math.abs(r);
   const dir = r >= 0 ? 'บวก' : 'ลบ';
-  if (abs >= 0.8) return `ความสัมพันธ์${dir}แข็งแกร่งมาก (r = ${r})`;
-  if (abs >= 0.6) return `ความสัมพันธ์${dir}แข็งแกร่ง (r = ${r})`;
-  if (abs >= 0.4) return `ความสัมพันธ์${dir}ปานกลาง (r = ${r})`;
-  if (abs >= 0.2) return `ความสัมพันธ์${dir}อ่อน (r = ${r})`;
-  return `แทบไม่มีความสัมพันธ์ (r = ${r})`;
+  const stat = `r = ${r}, n = ${n}, df = ${sig.df}, ${formatPValue(sig.p)}`;
+  if (!sig.significant) {
+    return `ยังไม่มีนัยสำคัญทางสถิติ (${stat})`;
+  }
+  const strength = abs >= 0.8 ? 'แข็งแกร่งมาก'
+    : abs >= 0.6 ? 'แข็งแกร่ง'
+    : abs >= 0.4 ? 'ปานกลาง'
+    : 'อ่อน';
+  return `ความสัมพันธ์${dir}${strength} (${stat})`;
 }
 
 export default function CorrelationReportContent() {
@@ -58,7 +71,7 @@ export default function CorrelationReportContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [quality, setQuality] = useState(null);
-  const [fishMetric, setFishMetric] = useState('countPer100mDay');
+  const [fishMetric, setFishMetric] = useState('fishCount');
 
   useEffect(() => {
     setLoading(true);
@@ -80,21 +93,29 @@ export default function CorrelationReportContent() {
           const key = d.month;
           if (!key) return;
           if (!monthMap[key]) monthMap[key] = {
-            totalCount: 0, totalWeight: 0, records: 0,
-            effortCount: 0, effortWeight: 0, effortUnits100m: 0,
-            eligibleRecords: 0, missingNetLengthRecords: 0,
+            totalCount: 0, totalWeight: 0, weighedCount: 0, missingWeightEntries: 0, records: 0,
+            gillnetRecords: 0, gillnetMissingLengthRecords: 0,
             minLength: null, maxLength: null,
           };
           let recordCount = 0;
           let recordWeight = 0;
+          let recordWeighedCount = 0;
+          let recordMissingWeightEntries = 0;
           let hasAnalyzedFish = false;
           (d.fishList || []).forEach(f => {
             if (isExcludedOrPlaceholder(getFishName(f))) return; // ตัดกุ้งและปลาไม่ทราบชื่อ/placeholder ออกจากรายงาน
             const count = getFishCount(f);
-            const weight = parseFloat(f.weight) || 0;
+            // แยก "ยังไม่ได้ชั่ง" ออกจาก "ชั่งได้ 0 กก." — ปลาที่ไม่ได้ชั่งต้องไม่เข้า
+            // ตัวหารของน้ำหนักเฉลี่ยต่อตัว มิฉะนั้นค่าเฉลี่ยจะต่ำกว่าความจริงเสมอ
+            const rawWeight = f.weight;
+            const parsedWeight = rawWeight === '' || rawWeight == null ? NaN : Number(rawWeight);
+            const weighed = Number.isFinite(parsedWeight) && parsedWeight >= 0;
+            const weight = weighed ? parsedWeight : 0;
             hasAnalyzedFish = true;
             recordCount += count;
             recordWeight += weight;
+            if (weighed) recordWeighedCount += count;
+            else recordMissingWeightEntries += 1;
             const minLength = Number(f.minLength);
             const maxLength = Number(f.maxLength);
             if (Number.isFinite(minLength) && minLength > 0 && Number.isFinite(maxLength) && maxLength >= minLength) {
@@ -104,12 +125,12 @@ export default function CorrelationReportContent() {
           });
           monthMap[key].totalCount += recordCount;
           monthMap[key].totalWeight += recordWeight;
-          if (hasAnalyzedFish && d.nominalEffort?.eligible && Number(d.nominalEffort.lengthUnits100m) > 0) {
-            monthMap[key].effortCount += recordCount;
-            monthMap[key].effortWeight += recordWeight;
-            monthMap[key].effortUnits100m += Number(d.nominalEffort.lengthUnits100m);
-            monthMap[key].eligibleRecords += 1;
-          } else if (hasAnalyzedFish && d.gear?.family === 'gillnet') monthMap[key].missingNetLengthRecords += 1;
+          monthMap[key].weighedCount += recordWeighedCount;
+          monthMap[key].missingWeightEntries += recordMissingWeightEntries;
+          if (hasAnalyzedFish && d.gear?.family === 'gillnet') {
+            monthMap[key].gillnetRecords += 1;
+            if (d.gear?.totalDeployedLengthMeters == null) monthMap[key].gillnetMissingLengthRecords += 1;
+          }
           monthMap[key].records += 1;
         });
         setFishingData(monthMap);
@@ -149,13 +170,13 @@ export default function CorrelationReportContent() {
         waterLevel: avgWater,
         fishCount: hasFishingRecords ? (fish.totalCount || 0) : null,
         fishWeight: hasFishingRecords ? Math.round((fish.totalWeight || 0) * 10) / 10 : null,
-        countPer100mDay: fish.effortUnits100m > 0 ? fish.effortCount / fish.effortUnits100m : null,
-        kgPer100mDay: fish.effortUnits100m > 0 ? fish.effortWeight / fish.effortUnits100m : null,
-        averageWeight: hasFishingRecords && fish.totalCount > 0 ? fish.totalWeight / fish.totalCount : null,
+        // ตัวหารคือจำนวนตัวที่ชั่งน้ำหนักแล้วเท่านั้น
+        averageWeight: hasFishingRecords && fish.weighedCount > 0 ? fish.totalWeight / fish.weighedCount : null,
+        missingWeightEntries: fish.missingWeightEntries || 0,
         minLength: fish.minLength ?? null,
         maxLength: fish.maxLength ?? null,
-        eligibleRecords: fish.eligibleRecords || 0,
-        missingNetLengthRecords: fish.missingNetLengthRecords || 0,
+        gillnetRecords: fish.gillnetRecords || 0,
+        gillnetMissingLengthRecords: fish.gillnetMissingLengthRecords || 0,
         records: fish.records || 0,
       };
     });
@@ -172,10 +193,15 @@ export default function CorrelationReportContent() {
     );
   }, [fishMetric, scatterPoints]);
 
-  const effortCounts = useMemo(() => combined.reduce((totals, row) => ({
-    eligible: totals.eligible + row.eligibleRecords,
-    missingLength: totals.missingLength + row.missingNetLengthRecords,
-  }), { eligible: 0, missingLength: 0 }), [combined]);
+  const significance = useMemo(
+    () => (r === null ? null : correlationSignificance(r, scatterPoints.length)),
+    [r, scatterPoints.length]
+  );
+
+  const gearCounts = useMemo(() => combined.reduce((totals, row) => ({
+    gillnet: totals.gillnet + row.gillnetRecords,
+    gillnetMissingLength: totals.gillnetMissingLength + row.gillnetMissingLengthRecords,
+  }), { gillnet: 0, gillnetMissingLength: 0 }), [combined]);
   const metric = FISH_METRICS[fishMetric];
 
   return (
@@ -210,8 +236,8 @@ export default function CorrelationReportContent() {
         {r !== null && (
           <Chip
             icon={<InfoOutlined />}
-            label={rInterpretation(r)}
-            color={Math.abs(r) >= 0.6 ? 'primary' : Math.abs(r) >= 0.4 ? 'warning' : 'default'}
+            label={rInterpretation(r, scatterPoints.length)}
+            color={significance?.significant ? 'primary' : 'default'}
             variant="outlined"
           />
         )}
@@ -223,8 +249,18 @@ export default function CorrelationReportContent() {
       )}
       <Alert severity="info" sx={{ mb: 2 }}>
         วิเคราะห์เฉพาะเดือนที่มีทั้งระดับน้ำและค่า {metric.label} (n = {scatterPoints.length}) ผลเป็นความสัมพันธ์เชิงสำรวจและไม่แสดงเหตุ–ผล
-        {metric.nominal ? ` ดัชนีใช้บันทึกมองที่มีความยาว ${effortCounts.eligible} บันทึก และตัดมองที่ขาดความยาว ${effortCounts.missingLength} บันทึก จำนวนเที่ยวต่อวันไม่ได้เก็บ จึงไม่ใช่ CPUE ต่อเที่ยว` : ' ตัวแปรนี้ไม่ได้ปรับด้วยจำนวนเที่ยวหรือความยาวเครื่องมือ'}
+        {` ตัวแปรนี้เป็นยอดดิบ ไม่ได้ปรับด้วยความพยายามในการจับ (บันทึกเครื่องมือมอง ${gearCounts.gillnet} รายการ ในจำนวนนี้ไม่ได้บันทึกความยาว ${gearCounts.gillnetMissingLength} รายการ)`}
         {metric.sizeRange ? ' ค่าความยาวเป็นขอบเขตของกลุ่มตัวอย่าง ไม่ใช่ค่าเฉลี่ยรายตัว' : ''}
+        {quality?.missingWeightEntries ? ` · รายการปลาที่ไม่ได้บันทึกน้ำหนัก ${quality.missingWeightEntries} รายการ (${quality.missingWeightFishCount ?? 0} ตัว) ไม่ถูกนับในน้ำหนักรวมและไม่เข้าตัวหารของน้ำหนักเฉลี่ย` : ''}
+        <br />
+        <strong>ข้อจำกัดของขนาดตัวอย่าง:</strong> ข้อมูลมีอย่างมาก 12 เดือน การตัดสินจากค่า |r| อย่างเดียวจึงไม่พอ
+        ระบบจึงทดสอบนัยสำคัญด้วย t = r·√((n−2)/(1−r²)) ที่ df = n − 2 และจะติดป้ายความแรงเฉพาะเมื่อ p &lt; 0.05 เท่านั้น
+        {significance && ` — ค่าปัจจุบัน: df = ${significance.df}, ${formatPValue(significance.p)}`}
+        <br />
+        <strong>การทดสอบหลายครั้ง:</strong> ตัวเลือก &quot;ตัวชี้วัดปลา&quot; มี {Object.keys(FISH_METRICS).length} แบบ
+        ถ้าไล่ดูทุกแบบแล้วเลือกรายงานเฉพาะแบบที่ได้ p &lt; 0.05 โอกาสเจอผลลวงจะสูงกว่า 5% มาก
+        ({Math.round((1 - Math.pow(0.95, Object.keys(FISH_METRICS).length)) * 100)}% โดยประมาณ)
+        จึงควรกำหนดตัวชี้วัดที่จะวิเคราะห์ไว้ล่วงหน้า ไม่ใช่เลือกหลังเห็นผล
       </Alert>
 
       {loading ? (
@@ -249,7 +285,7 @@ export default function CorrelationReportContent() {
                     <ReTooltip />
                     <Legend />
                     <Bar yAxisId="fish" dataKey={fishMetric} name={metric.label} fill="#90caf9" radius={[4, 4, 0, 0]} />
-                    <Line yAxisId="water" type="monotone" dataKey="waterLevel" name="ระดับน้ำ (ม.)" stroke="#1976d2" strokeWidth={2} dot={{ r: 4 }} connectNulls />
+                    <Line yAxisId="water" type="monotone" dataKey="waterLevel" name="ระดับน้ำ (ม.)" stroke="#1976d2" strokeWidth={2} dot={{ r: 4 }} connectNulls={false} />
                   </ComposedChart>
                 </ResponsiveContainer>
               )}
@@ -264,12 +300,10 @@ export default function CorrelationReportContent() {
                   {r !== null && (
                     <>
                       <br />
-                      <strong>สรุป:</strong> {rInterpretation(r)} —{' '}
-                      {Math.abs(r) >= 0.6
-                        ? 'พบรูปแบบร่วมกันค่อนข้างชัด แต่ยังสรุปไม่ได้ว่าระดับน้ำเป็นสาเหตุ'
-                        : Math.abs(r) >= 0.4
-                        ? 'พบความสัมพันธ์ระดับปานกลาง แต่ยังบอกเหตุและผลไม่ได้'
-                        : 'ยังไม่พบความสัมพันธ์เชิงเส้นชัดเจนจากชุดข้อมูลนี้'}
+                      <strong>สรุป:</strong> {rInterpretation(r, scatterPoints.length)} —{' '}
+                      {significance?.significant
+                        ? 'ความสัมพันธ์นี้แยกจากความบังเอิญได้ที่ระดับ α = 0.05 แต่ยังสรุปไม่ได้ว่าระดับน้ำเป็นสาเหตุ'
+                        : 'ยังแยกจากความบังเอิญไม่ได้ที่ระดับ α = 0.05 — ไม่ว่าค่า r จะสูงเพียงใดก็ไม่ควรนำไปตีความว่ามีความสัมพันธ์'}
                     </>
                   )}
                 </Typography>
@@ -329,7 +363,7 @@ export default function CorrelationReportContent() {
                   <ReTooltip />
                   <Legend />
                   <Bar yAxisId="weight" dataKey="fishWeight" name="น้ำหนัก (กก.)" fill="#a5d6a7" radius={[4, 4, 0, 0]} />
-                  <Line yAxisId="water" type="monotone" dataKey="waterLevel" name="ระดับน้ำ (ม.)" stroke="#1976d2" strokeWidth={2} dot={{ r: 3 }} connectNulls />
+                  <Line yAxisId="water" type="monotone" dataKey="waterLevel" name="ระดับน้ำ (ม.)" stroke="#1976d2" strokeWidth={2} dot={{ r: 3 }} connectNulls={false} />
                 </ComposedChart>
               </ResponsiveContainer>
 
