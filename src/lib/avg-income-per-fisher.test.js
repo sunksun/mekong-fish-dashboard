@@ -211,3 +211,17 @@ test('extractRecordDate: returns null for missing or invalid dates', () => {
   assert.equal(extractRecordDate({ catchDate: 'not-a-date' }), null);
   assert.equal(extractRecordDate(null), null);
 });
+
+test('verifiedOnly: false counts pending records too (dashboard policy)', () => {
+  const records = [
+    verifiedRecord({ id: 'u1', date: '2026-08-01T00:00:00Z', price: 50, weight: 10 }),                     // 500
+    { ...verifiedRecord({ id: 'u2', date: '2026-08-10T00:00:00Z', price: 30, weight: 10 }), verified: false }, // 300
+  ];
+  const strict = computeAvgIncomePerFisherForPreviousMonth(records, REF);
+  assert.equal(strict.fisherCount, 1);
+  assert.equal(strict.avgIncomePerFisher, 500);
+  const inclusive = computeAvgIncomePerFisherForPreviousMonth(records, REF, { verifiedOnly: false });
+  assert.equal(inclusive.fisherCount, 2);
+  assert.equal(inclusive.totalIncome, 800);
+  assert.equal(inclusive.avgIncomePerFisher, 400);
+});

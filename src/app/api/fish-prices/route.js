@@ -4,7 +4,7 @@ import { withCors, corsPreflightResponse } from '@/lib/cors';
 import { getCachedFishingRecordsDocs } from '@/lib/fishing-records-cache';
 import { getCachedFeaturedFishPhotos } from '@/lib/featured-fish-photos-cache';
 import { bangkokYearMonth } from '@/lib/avg-income-per-fisher';
-import { isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
+import { getFishCount, isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
 import { recordMatchesResearchDataset } from '@/lib/research-period';
 
 export async function OPTIONS() {
@@ -21,6 +21,9 @@ export async function GET(request) {
     const latest = searchParams.get('latest'); // '1' = หาวันล่าสุดที่มีข้อมูลราคา
     const requestedName = searchParams.get('name')?.trim();
     const fishOnly = searchParams.get('fishOnly') === '1';
+    // series=N → คืนราคาเฉลี่ยรายเดือนย้อนหลัง N เดือน (นับรวมเดือนปัจจุบัน) ของปลาที่ระบุ
+    // ใน request เดียว — เดิม dashboard ยิง 6 request ต่อการเลือกปลาหนึ่งชนิด
+    const seriesMonths = Number.parseInt(searchParams.get('series') || '', 10);
 
     if (month && !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
       return withCors(NextResponse.json({ success: false, error: 'Invalid month format' }, { status: 400 }));
@@ -50,6 +53,40 @@ export async function GET(request) {
     };
 
     const primaryDocs = allDocs.filter(doc => recordMatchesResearchDataset(doc.data()));
+
+    if (Number.isInteger(seriesMonths) && seriesMonths > 0) {
+      if (!requestedName) {
+        return withCors(NextResponse.json({ success: false, error: 'series requires name' }, { status: 400 }));
+      }
+      const months = Math.min(seriesMonths, 36);
+      const nowKey = bangkokYearMonth(new Date());
+      const [nowY, nowM] = nowKey.split('-').map(Number);
+      const keys = Array.from({ length: months }, (_, i) => {
+        const d = new Date(Date.UTC(nowY, nowM - 1 - (months - 1 - i), 1));
+        return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+      });
+      const pricesByMonth = Object.fromEntries(keys.map(k => [k, []]));
+      primaryDocs.forEach(doc => {
+        const data = doc.data();
+        const ts = toDate(data.catchDate || data.date || data.timestamp);
+        if (!ts) return;
+        const key = bangkokYearMonth(ts);
+        if (!pricesByMonth[key]) return;
+        (data.fishList || []).forEach(fish => {
+          const name = (fish.name || fish.commonName || '').toString().trim();
+          if (name !== requestedName) return;
+          const price = parseFloat(fish.price);
+          if (Number.isFinite(price) && price > 0) pricesByMonth[key].push(price);
+        });
+      });
+      const series = keys.map(key => {
+        const prices = pricesByMonth[key];
+        const avgPrice = prices.length ? Math.round((prices.reduce((a, b) => a + b, 0) / prices.length) * 100) / 100 : null;
+        return { month: key, avgPrice, sampleCount: prices.length };
+      });
+      return withCors(NextResponse.json({ success: true, name: requestedName, series }));
+    }
+
     let snapshot = { forEach: (fn) => primaryDocs.forEach(fn) };
     let resolvedDate = null; // วันที่จริงที่ใช้ (ISO YYYY-MM-DD) — คืนกลับใน response
 
@@ -101,7 +138,9 @@ export async function GET(request) {
         if (requestedName && name !== requestedName) return;
         const price = parseFloat(fish.price) || 0;
         const weight = parseFloat(fish.weight) || 0;
-        const count = parseInt(fish.count) || 0;
+        // ใช้ helper เดียวกับทั้งระบบ (รองรับ quantity และ default 1 เมื่อไม่ได้กรอก)
+        // เดิม parseInt(fish.count) || 0 ทำให้ totalCount ต่ำกว่าหน้าอื่น
+        const count = getFishCount(fish);
 
         if (!fishMap.has(name)) {
           fishMap.set(name, {
@@ -150,7 +189,9 @@ export async function GET(request) {
         maxPrice: maxPriceVal,
         totalWeight: isNaN(entry.totalWeight) ? 0 : Math.round(entry.totalWeight * 100) / 100,
         totalCount: entry.totalCount || 0,
-        recordCount: entry.recordCount || 0
+        recordCount: entry.recordCount || 0,
+        // จำนวนรายการที่มีราคา — ตัวหารของ avgPrice (ค่าเฉลี่ยแบบไม่ถ่วงน้ำหนัก)
+        priceSampleCount: entry.prices.length
       });
     });
 

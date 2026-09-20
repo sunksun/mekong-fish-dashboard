@@ -24,6 +24,7 @@ import fs from 'node:fs';
 import { initializeApp } from 'firebase/app';
 import { getFirestore, collection, getDocs } from 'firebase/firestore';
 import { getFishCount, getFishName, isExcludedOrPlaceholder } from '../src/lib/firestore-helpers.js';
+import { computeFishListTotals } from '../src/lib/fish-value.js';
 
 const arg = (k) => { const i = process.argv.indexOf(k); return i > -1 ? process.argv[i + 1] : null; };
 const dayKey = (date) => new Intl.DateTimeFormat('en-CA', {
@@ -57,7 +58,8 @@ const bySeason = { ฝน: 0, แล้ง: 0 };
 const seasonSpecies = { ฝน: {}, แล้ง: {} };
 let noGear = 0, noSpot = 0, noDate = 0;
 for (const r of recs) {
-  weight += Number(r.totalWeight) || 0;
+  // คำนวณจาก fishList ด้วย helper เดียวกับ /dashboard และ export-canonical-numbers.mjs
+  weight += computeFishListTotals(r.fishList).totalWeight;
   const dt = toDate(r.date);
   let season = null;
   if (dt) {

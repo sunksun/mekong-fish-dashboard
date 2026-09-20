@@ -19,6 +19,7 @@ import {
 import {
   SIMPSON_FORM, SIMPSON_FORM_LABEL, isCountData, shannonWiener, simpsonD,
 } from '../src/lib/biodiversity-helpers.js';
+import { computeFishListTotals } from '../src/lib/fish-value.js';
 
 const argValue = (name) => { const i = process.argv.indexOf(name); return i > -1 ? process.argv[i + 1] : null; };
 const dayKey = (date) => new Intl.DateTimeFormat('en-CA', {
@@ -51,9 +52,17 @@ if (argUntil) records = records.filter((r) => {
 // ── records ────────────────────────────────────────────────────────────────
 const verified = records.filter(isVerified).length;
 const withPhoto = records.filter((r) => (r.fishList || []).some((f) => f.photo)).length;
-const totalWeight = records.reduce((s, r) => s + (Number(r.totalWeight) || 0), 0);
-const totalValue = records.reduce((s, r) => s + (Number(r.estimatedValue ?? r.totalValue) || 0), 0);
-const activeFishers = new Set(records.map((r) => r.userId).filter(Boolean)).size;
+// น้ำหนัก/มูลค่า: คำนวณใหม่จาก fishList ด้วย helper เดียวกับหน้า /dashboard
+// (computeFishListTotals = Σ weight, Σ price×weight) แทนการอ่านฟิลด์ totalWeight /
+// estimatedValue ที่เก็บระดับ record — ฟิลด์เหล่านั้นเคยถูกบันทึกด้วยสูตร price×count
+// และต้อง migrate ย้อนหลัง ถ้าอ่านตรง ๆ ตัวเลขในเอกสารนี้กับบน dashboard จะไม่ตรงกัน
+// ตัวเลขที่เก็บไว้ยังรายงานคู่กันเพื่อให้เห็นว่าเบี่ยงจากค่าคำนวณเท่าไร
+const totalWeight = records.reduce((s, r) => s + computeFishListTotals(r.fishList).totalWeight, 0);
+const totalValue = records.reduce((s, r) => s + computeFishListTotals(r.fishList).totalValue, 0);
+const storedWeight = records.reduce((s, r) => s + (Number(r.totalWeight) || 0), 0);
+const storedValue = records.reduce((s, r) => s + (Number(r.estimatedValue ?? r.totalValue) || 0), 0);
+// ชาวประมง: ระบุตัวด้วย fisherInfo.id ก่อน แล้วค่อย userId — ลำดับเดียวกับ /dashboard
+const activeFishers = new Set(records.map((r) => r.fisherInfo?.id || r.userId).filter(Boolean)).size;
 
 // ── biodiversity (ตัดกุ้ง + placeholder เหมือนที่ /api/reports/biodiversity ทำ) ──
 const counts = {};
@@ -104,9 +113,13 @@ const md = `# CANONICAL_NUMBERS — ชุดตัวเลขอ้างอ�
 | น้ำหนักรวม | **${fmt(totalWeight)} กก.** |
 | มูลค่าประเมินรวม | **${fmt(totalValue)} บาท** |
 
-> ⚠️ น้ำหนักและมูลค่าอ่านจากฟิลด์ \`totalWeight\` / \`estimatedValue\` ซึ่งถูกแก้ย้อนหลังเมื่อ
-> 2026-08-15 (totalWeight 220 records, estimatedValue 272 records) ตัวเลขใด ๆ ที่คำนวณ
-> **ก่อน** วันนั้นใช้ไม่ได้ — รวมถึง Gold Answer หมวด B ชุดเดิม
+> น้ำหนักและมูลค่า **คำนวณใหม่จาก \`fishList\`** (Σ น้ำหนัก, Σ ราคา/กก. × น้ำหนัก) ด้วย
+> \`computeFishListTotals\` — helper ตัวเดียวกับหน้า /dashboard จึงตรงกันเสมอ
+> ค่าที่เก็บในฟิลด์ \`totalWeight\` / \`estimatedValue\` ระดับ record ขณะรัน:
+> ${fmt(storedWeight)} กก. / ${fmt(storedValue)} บาท
+> (ต่างจากค่าคำนวณ ${fmt(storedWeight - totalWeight)} กก. / ${fmt(storedValue - totalValue)} บาท —
+> ถ้าไม่ใช่ 0 แปลว่ายังมี record ที่ฟิลด์สรุปไม่ตรงกับ fishList)
+> ตัวเลขใด ๆ ที่คำนวณก่อน migration 2026-08-15 ใช้ไม่ได้ — รวมถึง Gold Answer หมวด B ชุดเดิม
 
 ## 2. ความหลากหลายทางชีวภาพ
 

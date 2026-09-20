@@ -36,7 +36,7 @@ import { TextField, InputAdornment } from '@mui/material';
 import { Search } from '@mui/icons-material';
 import DashboardLayout from '@/components/Layout/DashboardLayout';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, query, where, Timestamp } from 'firebase/firestore';
+import { collection, getDocs } from 'firebase/firestore';
 import { getFishCount, getRecordDate, isExcludedOrPlaceholder, isVerified } from '@/lib/firestore-helpers';
 import { computeAvgIncomePerFisherForPreviousMonth, formatThaiYearMonthFull, bangkokYearMonth } from '@/lib/avg-income-per-fisher';
 import { computeFishListTotals } from '@/lib/fish-value';
@@ -97,7 +97,7 @@ export default function DashboardPage() {
   const router = useRouter();
   const [stats, setStats] = useState({
     totalUsers: 0, totalCatch: 0, totalWeight: 0,
-    totalValue: 0, activeToday: 0, avgPerFisher: 0,
+    totalValue: 0, avgPerFisher: 0,
     avgIncomePerFisherPreviousMonth: 0
   });
   const [avgIncomePreviousMonthLabel, setAvgIncomePreviousMonthLabel] = useState('');
@@ -128,10 +128,12 @@ export default function DashboardPage() {
 
         // Run all fetches in parallel — ให้ error propagate ขึ้น setError ด้านล่าง
         // (เดิมใช้ .catch(() => ({ size: 0 })) กลืน error ทำให้ KPI = 0 โดยไม่แจ้งผู้ใช้)
-        const [usersSnap, recordsSnap, todaySnap] = await Promise.all([
+        // หมายเหตุ: หน้านี้อ่าน fishingRecords ทั้ง collection ครั้งเดียวเท่านั้น —
+        // รายชื่อปลาสำหรับช่องค้นหาก็ดึงจาก snapshot นี้ (เดิมอ่านซ้ำอีกรอบเต็ม ๆ)
+        // และเลิก query "บันทึกวันนี้" ที่ไม่ได้แสดงผลบนหน้า
+        const [usersSnap, recordsSnap] = await Promise.all([
           getDocs(collection(db, 'users')),
           getDocs(recordsRef),
-          getDocs(query(recordsRef, where('createdAt', '>=', Timestamp.fromDate((() => { const d = new Date(); d.setHours(0,0,0,0); return d; })())))),
         ]);
 
         // ── Basic stats ──────────────────────────────────────────────────
@@ -141,6 +143,7 @@ export default function DashboardPage() {
         const shrimpByMonth = {}; // YYYY-MM → { count, weight }
 
         const activeFisherIds = new Set();
+        const fishNameSet = new Set();
         const primaryRecordDocs = recordsSnap.docs.filter(doc => recordMatchesResearchDataset(doc.data(), 'primary', now));
         primaryRecordDocs.forEach(doc => {
           const d = doc.data();
@@ -174,19 +177,24 @@ export default function DashboardPage() {
             }
 
             if (isExcludedOrPlaceholder(name)) return;
+            fishNameSet.add(name);
             speciesAgg[name] = (speciesAgg[name] || 0) + cnt;
           });
         });
+        setAllFishNames(Array.from(fishNameSet).sort());
 
         // จัด shrimp เป็น series 12 เดือนล่าสุด (ก่อนปัจจุบัน-11 → ปัจจุบัน)
+        // key ของแกนต้องสร้างด้วย bangkokYearMonth เช่นเดียวกับตอนจัดกลุ่มข้อมูล
+        // มิฉะนั้นผู้ใช้ที่เบราว์เซอร์อยู่คนละ timezone จะเห็นเดือนเลื่อน
         const thMonths = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+        const [nowY, nowM] = bangkokYearMonth(now).split('-').map(Number);
         const shrimpSeries = [];
         for (let i = 11; i >= 0; i--) {
-          const dt = new Date(now.getFullYear(), now.getMonth() - i, 1);
-          const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+          const dt = new Date(Date.UTC(nowY, nowM - 1 - i, 1));
+          const key = `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}`;
           const v = shrimpByMonth[key] || { count: 0, weight: 0, countIncomplete: false };
           shrimpSeries.push({
-            month: `${thMonths[dt.getMonth()]} ${dt.getFullYear() + 543}`,
+            month: `${thMonths[dt.getUTCMonth()]} ${dt.getUTCFullYear() + 543}`,
             count: v.count,
             countIncomplete: v.countIncomplete,
             weight: Math.round(v.weight * 10) / 10,
@@ -201,8 +209,13 @@ export default function DashboardPage() {
         const avgPerFisher = activeFisherCount > 0 ? totalWeight / activeFisherCount : 0;
 
         // รายได้เฉลี่ยต่อชาวประมง เฉพาะเดือนก่อนหน้าเดือนปัจจุบัน (Asia/Bangkok)
+        // verifiedOnly: false — ให้นับชุดเดียวกับการ์ดอื่นทุกใบบนหน้านี้ (ทุก record
+        // ในชุดข้อมูลหลัก) เดิมการ์ดนี้ใบเดียวกรอง verified ทำให้ตัวเลขบนหน้าเดียวกัน
+        // มาจากสองเกณฑ์โดยไม่มีอะไรบอกผู้ใช้ — การ์ด "คิวตรวจสอบ" คือตัวบอกว่ามีของรอตรวจ
         const allRecordsData = primaryRecordDocs.map(doc => doc.data());
-        const { avgIncomePerFisher, previousMonthKey } = computeAvgIncomePerFisherForPreviousMonth(allRecordsData, now);
+        const { avgIncomePerFisher, previousMonthKey } = computeAvgIncomePerFisherForPreviousMonth(
+          allRecordsData, now, { verifiedOnly: false }
+        );
         setAvgIncomePreviousMonthLabel(formatThaiYearMonthFull(previousMonthKey));
 
         setStats({
@@ -210,7 +223,6 @@ export default function DashboardPage() {
           totalCatch,
           totalWeight: parseFloat(totalWeight.toFixed(1)),
           totalValue: Math.round(totalValue),
-          activeToday: todaySnap.size,
           avgPerFisher: parseFloat(avgPerFisher.toFixed(1)),
           avgIncomePerFisherPreviousMonth: avgIncomePerFisher
         });
@@ -238,28 +250,6 @@ export default function DashboardPage() {
     fetchAll();
   }, [now]);
 
-  // ดึงรายชื่อปลาทั้งหมดที่มีในระบบ (สำหรับ autocomplete)
-  useEffect(() => {
-    const fetchFishNames = async () => {
-      try {
-        const { getDocs: gd, collection: col } = await import('firebase/firestore');
-        const snap = await gd(col(db, 'fishingRecords'));
-        const nameSet = new Set();
-        snap.forEach(doc => {
-          if (!recordMatchesResearchDataset(doc.data())) return;
-          (doc.data().fishList || []).forEach(f => {
-            const n = (f.name || f.commonName || '').trim();
-            if (n && !isExcludedOrPlaceholder(n)) nameSet.add(n);
-          });
-        });
-        setAllFishNames(Array.from(nameSet).sort());
-      } catch (e) {
-        console.error(e);
-      }
-    };
-    fetchFishNames();
-  }, []);
-
   // ดึงราคาปลารายเดือนเมื่อเลือกชนิดปลา
   useEffect(() => {
     if (!selectedFish) return;
@@ -267,33 +257,27 @@ export default function DashboardPage() {
       setFishTrendLoading(true);
       try {
         const thMonths = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
-        // ดึง 6 เดือนย้อนหลัง
-        const months = Array.from({ length: 6 }, (_, i) => {
-          const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
+        // request เดียวได้ทั้ง 6 เดือน (เดิมยิง 6 request ต่อการเลือกปลาหนึ่งชนิด
+        // เลือกเร็ว ๆ 10 ชนิดก็ชน rate limit 60/นาที)
+        const res = await fetch(`/api/fish-prices?series=6&name=${encodeURIComponent(selectedFish)}`);
+        const data = await res.json();
+        const series = data.success ? data.series : [];
+        setFishTrendData(series.map(({ month, avgPrice, sampleCount }) => {
+          const [y, m] = month.split('-').map(Number);
           return {
-            key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
-            label: `${thMonths[d.getMonth()]} ${String(d.getFullYear() + 543).slice(-2)}`
+            month: `${thMonths[m - 1]} ${String(y + 543).slice(-2)}`,
+            avgPrice,
+            sampleCount,
           };
-        });
-
-        const results = await Promise.all(months.map(async ({ key, label }) => {
-          try {
-            const res = await fetch(`/api/fish-prices?month=${key}&fishOnly=1&name=${encodeURIComponent(selectedFish)}`);
-            const data = await res.json();
-            if (!data.success) return { month: label, avgPrice: null };
-            const fish = data.data.find(f => f.name === selectedFish);
-            return { month: label, avgPrice: fish ? fish.avgPrice : null };
-          } catch {
-            return { month: label, avgPrice: null };
-          }
         }));
-        setFishTrendData(results);
+      } catch {
+        setFishTrendData([]);
       } finally {
         setFishTrendLoading(false);
       }
     };
     fetchTrend();
-  }, [selectedFish, now]);
+  }, [selectedFish]);
 
   useEffect(() => {
     const fetchPrices = async () => {
@@ -422,7 +406,7 @@ export default function DashboardPage() {
                 icon={AttachMoney}
                 color="primary"
                 loading={loading}
-                subtitle={avgIncomePreviousMonthLabel ? `ข้อมูลเดือน${avgIncomePreviousMonthLabel}` : ''}
+                subtitle={avgIncomePreviousMonthLabel ? `ข้อมูลเดือน${avgIncomePreviousMonthLabel} · ราคาขาย × น้ำหนัก ÷ จำนวนชาวประมงที่มีบันทึกในเดือนนั้น` : ''}
               />
             </Grid>
           </Grid>
@@ -474,9 +458,14 @@ export default function DashboardPage() {
             <Card sx={{ height: '100%' }}>
               <CardContent>
                 <Box display="flex" alignItems="center" justifyContent="space-between" mb={1}>
-                  <Typography variant="h6" fontWeight={600}>
-                    ราคาปลาเฉลี่ย
-                  </Typography>
+                  <Box>
+                    <Typography variant="h6" fontWeight={600}>
+                      ราคาปลาเฉลี่ย — 10 ชนิดราคาสูงสุด
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      ค่าเฉลี่ยของราคา (บาท/กก.) ที่บันทึกในเดือนที่เลือก ไม่ถ่วงน้ำหนักด้วยปริมาณ — เรียงตามราคา ไม่ใช่ปริมาณที่จับได้
+                    </Typography>
+                  </Box>
                   <FormControl size="small" sx={{ minWidth: 140 }}>
                     <Select
                       value={selectedPriceMonth}
@@ -508,7 +497,14 @@ export default function DashboardPage() {
                         tick={{ fontSize: 12 }} tickLine={false}
                       />
                       <Tooltip
-                        formatter={(v) => [`${v.toLocaleString()} บาท/กก.`, 'ราคาเฉลี่ย']}
+                        formatter={(v, _name, item) => {
+                          const p = item?.payload || {};
+                          const n = p.priceSampleCount ?? 0;
+                          const range = p.minPrice != null && p.maxPrice != null && p.minPrice !== p.maxPrice
+                            ? ` · ช่วง ${p.minPrice.toLocaleString()}–${p.maxPrice.toLocaleString()}`
+                            : '';
+                          return [`${v.toLocaleString()} บาท/กก. (จาก ${n.toLocaleString()} รายการ${range})`, 'ราคาเฉลี่ย'];
+                        }}
                         contentStyle={{ fontSize: 12 }}
                       />
                       <Bar dataKey="avgPrice" radius={[0, 4, 4, 0]}>
@@ -535,7 +531,7 @@ export default function DashboardPage() {
                     ย้อนหลัง 12 เดือน
                   </Typography>
                 </Box>
-                {shrimpMonthly.length === 0 || shrimpMonthly.every(m => m.weight === 0) ? (
+                {shrimpMonthly.length === 0 || shrimpMonthly.every(m => m.weight === 0 && m.count === 0) ? (
                   <Alert severity="info">ยังไม่มีข้อมูลการจับกุ้งจ่มในช่วง 12 เดือนล่าสุด</Alert>
                 ) : (
                   <ResponsiveContainer width="100%" height={320}>
@@ -659,7 +655,9 @@ export default function DashboardPage() {
                         domain={['auto', 'auto']}
                       />
                       <Tooltip
-                        formatter={(v) => v !== null ? [`${v.toLocaleString()} บาท/กก.`, 'ราคาเฉลี่ย'] : ['ไม่มีข้อมูล', '']}
+                        formatter={(v, _name, item) => v !== null
+                          ? [`${v.toLocaleString()} บาท/กก. (จาก ${(item?.payload?.sampleCount ?? 0).toLocaleString()} รายการ)`, 'ราคาเฉลี่ย']
+                          : ['ไม่มีข้อมูล', '']}
                         contentStyle={{ fontSize: 12 }}
                       />
                       <Legend wrapperStyle={{ fontSize: 12 }} />

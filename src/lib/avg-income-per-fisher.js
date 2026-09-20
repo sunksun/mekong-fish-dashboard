@@ -79,18 +79,27 @@ export function extractRecordDate(record) {
  * ตัวหาร = จำนวนชาวประมงไม่ซ้ำ (fisherInfo.id || userId) ที่มีรายการเข้าเงื่อนไขในเดือนก่อนหน้า
  * รายการที่ระบุตัวชาวประมงไม่ได้จะไม่ถูกนำมารวมทั้งตัวเศษและตัวหาร
  *
+ * ค่าเริ่มต้นนับเฉพาะ record ที่ verified แล้ว (`verifiedOnly: true`)
+ * หน้า dashboard ส่ง `verifiedOnly: false` เพื่อให้การ์ดนี้นับชุดเดียวกับการ์ดอื่น
+ * ทุกใบบนหน้า (น้ำหนักรวม/มูลค่ารวม/จำนวนครั้ง นับทุก record ในชุดข้อมูลหลัก
+ * เหมือน scripts/export-canonical-numbers.mjs) — เดิมการ์ดนี้ใบเดียวกรอง verified
+ * ทำให้ตัวเลขบนหน้าเดียวกันมาจากสองเกณฑ์โดยไม่มีอะไรบอกผู้ใช้
+ *
  * @param {Array<object>} records fishingRecords docs (plain data, not snapshots)
  * @param {Date} referenceDate ใช้กำหนด "เดือนปัจจุบัน" (default: now)
+ * @param {{ verifiedOnly?: boolean }} [options]
  * @returns {{ totalIncome: number, fisherCount: number, avgIncomePerFisher: number, previousMonthKey: string }}
  */
-export function computeAvgIncomePerFisherForPreviousMonth(records, referenceDate = new Date()) {
+export function computeAvgIncomePerFisherForPreviousMonth(records, referenceDate = new Date(), options = {}) {
+  const { verifiedOnly = true } = options;
   const previousMonthKey = bangkokPreviousYearMonth(referenceDate);
 
   let totalIncome = 0;
   const fisherIds = new Set();
 
   for (const record of records || []) {
-    if (!record || !isVerified(record)) continue;
+    if (!record) continue;
+    if (verifiedOnly && !isVerified(record)) continue;
 
     const recDate = extractRecordDate(record);
     if (!recDate) continue;
