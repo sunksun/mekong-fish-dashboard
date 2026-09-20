@@ -356,6 +356,43 @@ const FishingRecordsPage = () => {
     }
   }, [canViewRecords, fetchRecords]);
 
+  // เปิด modal แก้ไขจาก URL: /fishing/records?edit=<recordId>
+  // ใช้โดยหน้า /fish-prices (รายการราคาผิดปกติ) ให้ admin กดลิงก์แล้วมาแก้ record
+  // ตรงนี้ได้เลย โดยไม่ต้องหาในตาราง — ดึง record ในรูปแบบ dashboard เดียวกับ
+  // รายการปกติผ่าน ?recordId= เพื่อให้ handleOpenEditDialog ได้ shape ที่คุ้นเคย
+  // อ่านจาก window.location แทน useSearchParams เพื่อไม่ต้องครอบ Suspense ทั้งหน้า
+  const deepLinkHandledRef = useRef(false);
+  useEffect(() => {
+    if (!canManageRecords || deepLinkHandledRef.current) return;
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    const editId = url.searchParams.get('edit');
+    if (!editId) return;
+    deepLinkHandledRef.current = true;
+    // ลบ ?edit ออกจาก URL ทันที เพื่อไม่ให้ refresh แล้วเด้ง modal ซ้ำ
+    url.searchParams.delete('edit');
+    window.history.replaceState(window.history.state, '', url.pathname + (url.search || '') + url.hash);
+
+    (async () => {
+      try {
+        const res = await fetch(`/api/fishing-records?recordId=${encodeURIComponent(editId)}&dataset=all&limit=1&_t=${Date.now()}`);
+        const result = await res.json();
+        const record = result.success ? (result.data || [])[0] : null;
+        if (record) {
+          handleOpenEditDialog(record);
+        } else {
+          setError(`ไม่พบบันทึก ${editId} ที่ต้องการแก้ไข`);
+        }
+      } catch (err) {
+        console.error('Error opening record from URL:', err);
+        setError('ไม่สามารถเปิดบันทึกที่ต้องการแก้ไขได้');
+      }
+    })();
+    // handleOpenEditDialog ถูกประกาศเป็น const ในคอมโพเนนต์ (ไม่ใช่ useCallback)
+    // จึงไม่ใส่ใน deps — effect นี้ตั้งใจให้รันครั้งเดียวเมื่อได้สิทธิ์
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canManageRecords]);
+
   useEffect(() => {
     if (canViewRecords) {
       fetchStats();

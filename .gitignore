@@ -81,3 +81,6 @@ deleted-users-backup-*.json
 
 # Scratch จากการ refactor (ลบทิ้งได้)
 _to_delete/
+
+# ไฟล์แผน/สำรองการแก้ราคาปลา (มีข้อมูลดิบ)
+scripts/price-fixes*.json

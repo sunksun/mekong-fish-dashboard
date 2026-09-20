@@ -24,6 +24,13 @@ export async function GET(request) {
     // series=N → คืนราคาเฉลี่ยรายเดือนย้อนหลัง N เดือน (นับรวมเดือนปัจจุบัน) ของปลาที่ระบุ
     // ใน request เดียว — เดิม dashboard ยิง 6 request ต่อการเลือกปลาหนึ่งชนิด
     const seriesMonths = Number.parseInt(searchParams.get('series') || '', 10);
+    // above=N → รายการปลา (ราย fishList item) ที่ราคา/กก. สูงกว่า N พร้อม record id
+    // สำหรับหน้า /fish-prices ให้ admin ไล่แก้ราคาที่กรอกผิด (เพดานจริงในพื้นที่ ~400–500)
+    const aboveRaw = searchParams.get('above');
+    const abovePrice = aboveRaw != null && aboveRaw !== '' ? Number(aboveRaw) : null;
+    if (aboveRaw != null && aboveRaw !== '' && !(Number.isFinite(abovePrice) && abovePrice >= 0)) {
+      return withCors(NextResponse.json({ success: false, error: 'Invalid above value' }, { status: 400 }));
+    }
 
     if (month && !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
       return withCors(NextResponse.json({ success: false, error: 'Invalid month format' }, { status: 400 }));
@@ -33,8 +40,9 @@ export async function GET(request) {
     }
 
     // ดึงทุก records แล้ว filter ใน JS (รองรับทั้ง catchDate และ date field) — ใช้ cache 5 นาที
+    // โหมด above= เป็นเครื่องมือตรวจแก้ข้อมูลของ admin — ต้องเห็นผลหลังแก้ทันที ไม่รอ cache 15 นาที
     const [allDocs, featuredPhotos] = await Promise.all([
-      getCachedFishingRecordsDocs(),
+      getCachedFishingRecordsDocs({ fresh: abovePrice != null }),
       getCachedFeaturedFishPhotos(),
     ]);
 
@@ -53,6 +61,45 @@ export async function GET(request) {
     };
 
     const primaryDocs = allDocs.filter(doc => recordMatchesResearchDataset(doc.data()));
+
+    if (abovePrice != null) {
+      // มัธยฐานราคาต่อชนิดจากรายการที่ราคา ≤ เพดาน — ให้ผู้แก้เห็นว่าค่าปกติของชนิดนั้นคือเท่าไร
+      const normalBySpecies = {};
+      primaryDocs.forEach(doc => {
+        (doc.data().fishList || []).forEach(fish => {
+          const p = parseFloat(fish.price);
+          if (p > 0 && p <= abovePrice) (normalBySpecies[(fish.name || fish.commonName || '').toString().trim()] ||= []).push(p);
+        });
+      });
+      const median = (arr) => { const a = [...arr].sort((x, y) => x - y); const m = Math.floor(a.length / 2); return a.length ? (a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2) : null; };
+      const items = [];
+      primaryDocs.forEach(doc => {
+        const data = doc.data();
+        const ts = toDate(data.catchDate || data.date || data.timestamp);
+        (data.fishList || []).forEach((fish, index) => {
+          const price = parseFloat(fish.price);
+          if (!(price > abovePrice)) return;
+          const name = (fish.name || fish.commonName || '').toString().trim();
+          const weight = parseFloat(fish.weight) || 0;
+          items.push({
+            recordId: doc.id,
+            index,
+            date: ts ? bangkokDayKey(ts) : null,
+            fisherName: data.fisherInfo?.name || data.fisherName || null,
+            verified: data.verified === true,
+            name,
+            localName: fish.localName || '',
+            price,
+            weight,
+            count: getFishCount(fish),
+            value: Math.round(price * weight * 100) / 100,
+            speciesMedianPrice: median(normalBySpecies[name] || []),
+          });
+        });
+      });
+      items.sort((a, b) => b.price - a.price);
+      return withCors(NextResponse.json({ success: true, above: abovePrice, count: items.length, data: items }));
+    }
 
     if (Number.isInteger(seriesMonths) && seriesMonths > 0) {
       if (!requestedName) {

@@ -244,6 +244,7 @@ export async function GET(request) {
     const page = parseInt(searchParams.get('page') || '0');
     const minDate = searchParams.get('minDate'); // Year Filter (e.g., '2025-01-01')
     const dataset = searchParams.get('dataset') || 'primary';
+    const recordId = searchParams.get('recordId') || null;
 
     // Query + transform + filter is shared with the PDF export route so both
     // stay in sync — see src/lib/fishing-records-query.js.
@@ -258,6 +259,7 @@ export async function GET(request) {
         userId,
         page,
         pageSize,
+        recordId,
       });
 
     const endIndex = page * pageSize + pageSize;

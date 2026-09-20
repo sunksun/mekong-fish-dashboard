@@ -15,9 +15,11 @@ const CACHE_TTL_MS = 900 * 1000; // matches landing-data's revalidate = 900
 let cache = null;
 let cacheTime = 0;
 
-export async function getCachedFishingRecordsDocs() {
+// options.fresh = true → ข้าม cache แล้วอ่านใหม่ (และเติม cache ให้ด้วย) ใช้กับ
+// เครื่องมือของ admin ที่ต้องเห็นผลการแก้ไขทันที เช่น /api/fish-prices?above=
+export async function getCachedFishingRecordsDocs({ fresh = false } = {}) {
   const now = Date.now();
-  if (cache && now - cacheTime < CACHE_TTL_MS) {
+  if (!fresh && cache && now - cacheTime < CACHE_TTL_MS) {
     return cache;
   }
   const snap = await getDocs(collection(db, 'fishingRecords'));

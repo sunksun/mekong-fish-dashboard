@@ -37,6 +37,10 @@ export async function queryFishingRecords({
   userId = null,
   page = 0,
   pageSize = 10,
+  // recordId: คืนเฉพาะ record นี้ (ในรูปแบบ dashboard เดียวกับรายการปกติ) — ใช้โดย
+  // /fishing/records?edit=<id> เพื่อเปิด modal แก้ไขจากหน้าอื่น เช่น /fish-prices
+  // ไม่ผ่านตัวกรอง dataset/ค้นหา เพราะผู้ใช้ระบุตัว record มาแล้ว
+  recordId = null,
 } = {}) {
   const searchTerm = search || '';
 
@@ -95,9 +99,11 @@ export async function queryFishingRecords({
 
   // Collect all unique user IDs from ALL docs (before pagination)
   const normalizedDataset = normalizeResearchDataset(dataset);
-  const allDocs = querySnapshot.docs.filter((docSnapshot) =>
-    recordMatchesResearchDataset(docSnapshot.data(), normalizedDataset)
-  );
+  const allDocs = recordId
+    ? querySnapshot.docs.filter((docSnapshot) => docSnapshot.id === recordId)
+    : querySnapshot.docs.filter((docSnapshot) =>
+      recordMatchesResearchDataset(docSnapshot.data(), normalizedDataset)
+    );
   const userIds = new Set();
   allDocs.forEach((docSnapshot) => {
     const data = docSnapshot.data();
