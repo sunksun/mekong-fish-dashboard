@@ -734,17 +734,33 @@ const FishingRecordsPage = () => {
     setEditLoading(true);
 
     try {
-      // Prepare fishList data for mobile app format
-      const fishList = editFormData.fishData.map(fish => ({
-        name: fish.species,
-        localName: fish.localName ?? '', // preserve local_name; omitting it here dropped it from fishList on every save
-        count: fish.quantity,
-        weight: fish.weight,
-        price: fish.weight > 0 ? (fish.estimatedValue / fish.weight) : 0,
-        photo: fish.photo || null,
-        minLength: fish.minLength,
-        maxLength: fish.maxLength
-      }));
+      // Prepare fishList data for mobile app format.
+      // editFormData.fishData is positionally aligned with the record's original
+      // fishList — carry over each fish's stable identity so the server's strict
+      // verification merge can still match a per-fish-verified fish. Dropping the
+      // stored `id` (or flipping the photo used in the legacy fingerprint) made
+      // the merge fail with 409 → the generic "เกิดข้อผิดพลาดในการอัพเดทข้อมูล"
+      // whenever a reviewed fish was edited (looked like "can't save without a photo").
+      const originalFishList = Array.isArray(editingRecord.fishList) ? editingRecord.fishList : [];
+      const fishList = editFormData.fishData.map((fish, index) => {
+        const original = originalFishList[index] || {};
+        // Keep the original photo unless the user explicitly set a new one, so the
+        // legacy fingerprint (photo+name) stays stable for reviewed fish.
+        const photo = fish.photo || original.photo || null;
+        const item = {
+          name: fish.species,
+          localName: fish.localName ?? '', // preserve local_name; omitting it here dropped it from fishList on every save
+          count: fish.quantity,
+          weight: fish.weight,
+          price: fish.weight > 0 ? (fish.estimatedValue / fish.weight) : 0,
+          photo,
+          minLength: fish.minLength,
+          maxLength: fish.maxLength
+        };
+        // Preserve the stable per-fish id when the record uses ids (id-based merge).
+        if (original.id != null && original.id !== '') item.id = original.id;
+        return item;
+      });
 
       // คำนวณ totalWeight/totalValue จาก fishData ทุกรายการ
       // (server always recomputes these from fishList regardless — see api/fishing-records/[id]/route.js —
@@ -849,7 +865,9 @@ const FishingRecordsPage = () => {
       alert('อัพเดทข้อมูลสำเร็จ');
     } catch (error) {
       console.error('Error updating record:', error);
-      alert('เกิดข้อผิดพลาดในการอัพเดทข้อมูล');
+      // แสดงข้อความจริงจาก API ด้วย เดิม alert รวมทุกกรณีเป็นข้อความเดียว
+      // ทำให้ 409 (เช่น รายการถูกแก้จากที่อื่น ต้องรีโหลด) ดูเหมือนบั๊กทั่วไป
+      alert(`เกิดข้อผิดพลาดในการอัพเดทข้อมูล${error?.message ? `: ${error.message}` : ''}`);
     } finally {
       setEditLoading(false);
     }
