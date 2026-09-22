@@ -85,7 +85,9 @@ export default function FishPricesPage() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const res = await fetch('/api/fish-prices');
+        // fishOnly=1 — ตัดกุ้ง/placeholder "ไม่ระบุ" ออก ให้ตารางตรงกับหัวข้อ "ชนิดปลา"
+        // และสอดคล้องกับหน้า dashboard ที่ส่ง fishOnly=1 เช่นกัน
+        const res = await fetch('/api/fish-prices?fishOnly=1');
         const result = await res.json();
         if (result.success) {
           setData(result.data);
@@ -252,7 +254,7 @@ export default function FishPricesPage() {
                 <TableCell align="right" sx={{ color: 'white', fontWeight: 'bold' }}>ราคาเฉลี่ย (บาท/กก.)</TableCell>
                 <TableCell align="right" sx={{ color: 'white', fontWeight: 'bold' }}>ราคาต่ำสุด</TableCell>
                 <TableCell align="right" sx={{ color: 'white', fontWeight: 'bold' }}>ราคาสูงสุด</TableCell>
-                <TableCell align="right" sx={{ color: 'white', fontWeight: 'bold' }}>น้ำหนักรวมเฉลี่ย (กก.)</TableCell>
+                <TableCell align="right" sx={{ color: 'white', fontWeight: 'bold' }}>น้ำหนักเฉลี่ยต่อบันทึก (กก.)</TableCell>
                 <TableCell align="right" sx={{ color: 'white', fontWeight: 'bold' }}>จำนวนบันทึก</TableCell>
               </TableRow>
             </TableHead>

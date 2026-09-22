@@ -72,7 +72,7 @@ const FisherTooltip = ({ active, payload, periodLabel }) => {
         </Typography>
         <br />
         <Typography variant="caption" color="text.secondary">
-          ทั้งหมด: {fisher.recordCountTotal} ครั้ง
+          ปี {PRIMARY_STUDY_YEAR + 543}: {fisher.recordCountTotal} ครั้ง
         </Typography>
       </Box>
     </Box>
@@ -344,7 +344,7 @@ export default function UserStatisticsPage() {
                     <TableCell width={50} align="center"><Typography variant="caption" fontWeight="bold" color="white">#</Typography></TableCell>
                     <TableCell><Typography variant="caption" fontWeight="bold" color="white">ชื่อ-นามสกุล</Typography></TableCell>
                     <TableCell align="center"><Typography variant="caption" fontWeight="bold" color="white">{periodLabel}</Typography></TableCell>
-                    <TableCell align="center"><Typography variant="caption" fontWeight="bold" color="white">ครั้งทั้งหมด (ตลอดเวลา)</Typography></TableCell>
+                    <TableCell align="center"><Typography variant="caption" fontWeight="bold" color="white">ครั้งทั้งหมด (ปี {PRIMARY_STUDY_YEAR + 543})</Typography></TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>

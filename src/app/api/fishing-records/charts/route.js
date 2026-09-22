@@ -44,10 +44,14 @@ export async function GET(request) {
           local_name: data.local_name || '',
           iucn_status: (data.iucn_status || '').trim().toUpperCase(),
         };
-        [data.thai_name, data.common_name_thai, data.local_name]
+        // local_name อาจเก็บชื่อพ้อง/ชื่อท้องถิ่นหลายชื่อคั่นด้วย comma เช่น "สวาย, เผาะ"
+        // ต้อง split ให้แต่ละชื่อ map เข้า species เดียวกัน (สอดคล้องกับ caught-species/route.js
+        // และ fishNameMatch.js) มิฉะนั้น record ที่ตั้งชื่อด้วยชื่อพ้องจะ map IUCN ไม่เจอ
+        const aliases = [data.thai_name, data.common_name_thai]
+          .concat(String(data.local_name || '').split(','))
           .map((name) => String(name || '').trim())
-          .filter(Boolean)
-          .forEach((name) => fishSpeciesMap.set(name, speciesInfo));
+          .filter(Boolean);
+        aliases.forEach((name) => fishSpeciesMap.set(name, speciesInfo));
       }
     });
 

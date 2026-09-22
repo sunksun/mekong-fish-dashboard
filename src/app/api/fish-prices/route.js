@@ -197,7 +197,9 @@ export async function GET(request) {
             prices: [],
             totalWeight: 0,
             totalCount: 0,
-            recordCount: 0
+            // นับ record ไม่ซ้ำ (ระดับ doc) ไม่ใช่ต่อ fishList item — ให้คอลัมน์
+            // "จำนวนบันทึก" ตรงกับความหมาย และ "น้ำหนักรวมเฉลี่ย" = น้ำหนักต่อบันทึกจริง
+            recordIds: new Set()
           });
         }
 
@@ -212,7 +214,7 @@ export async function GET(request) {
           entry.totalWeight += weight;
         }
         entry.totalCount += count;
-        entry.recordCount += 1;
+        entry.recordIds.add(docSnapshot.id);
       });
     });
 
@@ -236,7 +238,7 @@ export async function GET(request) {
         maxPrice: maxPriceVal,
         totalWeight: isNaN(entry.totalWeight) ? 0 : Math.round(entry.totalWeight * 100) / 100,
         totalCount: entry.totalCount || 0,
-        recordCount: entry.recordCount || 0,
+        recordCount: entry.recordIds.size,
         // จำนวนรายการที่มีราคา — ตัวหารของ avgPrice (ค่าเฉลี่ยแบบไม่ถ่วงน้ำหนัก)
         priceSampleCount: entry.prices.length
       });

@@ -79,7 +79,7 @@ export function describeMonthlyTrends(rows, periodLabel) {
   return `${periodLabel}: จำนวนครั้งสูงสุดอยู่ใน ${catchesPeak.month} (${formatNumber(catchesPeak.catches, 0)} ครั้ง) น้ำหนักสูงสุดอยู่ใน ${weightPeak.month} (${formatNumber(weightPeak.weight)} กก.) และมูลค่าสูงสุดอยู่ใน ${valuePeak.month} (${formatNumber(valuePeak.value, 0)} บาท)`;
 }
 
-function describeRankedRows(rows, periodLabel, { key, label, unit, subject, scope, prefix, finding }) {
+function describeRankedRows(rows, periodLabel, { key, label, unit, subject, scope, prefix, finding, note }) {
   if (!Array.isArray(rows) || rows.length === 0) {
     return `ยังไม่มีข้อมูล${subject}สำหรับ${periodLabel}`;
   }
@@ -87,7 +87,8 @@ function describeRankedRows(rows, periodLabel, { key, label, unit, subject, scop
   const top = maxBy(rows, key);
   const total = rows.reduce((sum, row) => sum + Number(row?.[key] || 0), 0);
   const percent = total > 0 ? (Number(top[key] || 0) / total) * 100 : 0;
-  return `${periodLabel}: ${prefix}${top[label]} ${finding} ${formatNumber(top[key], 0)} ${unit} คิดเป็น ${formatNumber(percent)}% ของ${scope}`;
+  const main = `${periodLabel}: ${prefix}${top[label]} ${finding} ${formatNumber(top[key], 0)} ${unit} คิดเป็น ${formatNumber(percent)}% ของ${scope}`;
+  return note ? `${main} — ${note}` : main;
 }
 
 export function describeSpeciesDistribution(rows, periodLabel) {
@@ -99,6 +100,8 @@ export function describeSpeciesDistribution(rows, periodLabel) {
     scope: 'จำนวนปลาในชนิดที่แสดงบนกราฟ',
     prefix: 'ชนิดปลา ',
     finding: 'พบมากที่สุด',
+    // ข้อ 1+2: กราฟนี้นับ "จำนวนตัว" และตัดกุ้งออก จึงไม่ตรงกับการ์ดน้ำหนักรวม (นับ กก. รวมกุ้ง)
+    note: 'นับเป็นจำนวนตัว และไม่รวมกุ้ง/รายการที่ไม่ระบุชนิด จึงไม่เท่ากับการ์ดน้ำหนักรวมด้านบน (ที่นับกิโลกรัมและรวมทุกชนิด)',
   });
 }
 
@@ -111,6 +114,8 @@ export function describeCatchByMethod(rows, periodLabel) {
     scope: 'รายการที่แสดงบนกราฟ',
     prefix: 'วิธี ',
     finding: 'มีจำนวนรายการสูงสุด',
+    // ข้อ 2: นับ "จำนวนครั้งที่บันทึก (record)" ไม่ใช่จำนวนตัวปลา
+    note: 'นับเป็นจำนวนครั้งที่บันทึก (1 บันทึก = 1 ครั้ง) ไม่ใช่จำนวนตัวปลา',
   });
 }
 
@@ -123,6 +128,8 @@ export function describeCatchByWaterSource(rows, periodLabel) {
     scope: 'รายการที่แสดงบนกราฟ',
     prefix: 'แหล่งน้ำ ',
     finding: 'มีจำนวนรายการสูงสุด',
+    // ข้อ 2: นับ "จำนวนครั้งที่บันทึก (record)" ไม่ใช่จำนวนตัวปลา
+    note: 'นับเป็นจำนวนครั้งที่บันทึก (1 บันทึก = 1 ครั้ง) ไม่ใช่จำนวนตัวปลา',
   });
 }
 
@@ -137,5 +144,11 @@ export function describeRareFish(rows, periodLabel) {
   }));
   const lowest = totals.reduce((result, row) => row.total < result.total ? row : result, totals[0]);
   const status = lowest.iucnStatus ? ` [${lowest.iucnStatus}]` : '';
-  return `${periodLabel}: กราฟแสดงปลาที่มีสถานะ IUCN จำนวน ${formatNumber(rows.length, 0)} ชนิด โดย ${lowest.displayName || lowest.species}${status} มีจำนวนรวมน้อยที่สุด ${formatNumber(lowest.total, 0)} ตัว`;
+  // ข้อ 4: กราฟแบ่งตามปี พ.ศ. แต่รายงานหลักจำกัดที่ปีการศึกษาเดียว จึงมักเห็นปีเดียว
+  const years = new Set();
+  rows.forEach((row) => Object.keys(row.yearData || {}).forEach((y) => years.add(y)));
+  const yearNote = years.size <= 1
+    ? ' — ช่วงที่เลือกมีข้อมูลปีเดียว แกนปีจึงแสดงปีเดียว'
+    : '';
+  return `${periodLabel}: กราฟแสดงปลาที่มีสถานะ IUCN จำนวน ${formatNumber(rows.length, 0)} ชนิด โดย ${lowest.displayName || lowest.species}${status} มีจำนวนรวมน้อยที่สุด ${formatNumber(lowest.total, 0)} ตัว${yearNote}`;
 }

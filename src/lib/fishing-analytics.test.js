@@ -34,6 +34,26 @@ test('chart descriptions change with the displayed data and period', () => {
   ], 'ปี พ.ศ. 2568'), /ปลา ข \[VU\].*น้อยที่สุด 1 ตัว/);
 });
 
+test('chart descriptions clarify units, scope, and single-year axis', () => {
+  // ข้อ 1+2: กราฟชนิดปลานับ "ตัว" และไม่รวมกุ้ง — ต้องบอกว่าต่างจากการ์ดน้ำหนักรวม
+  assert.match(
+    describeSpeciesDistribution([{ species: 'ปลาบึก', count: 3 }], 'ทุกปี'),
+    /นับเป็นจำนวนตัว.*ไม่รวมกุ้ง.*ไม่เท่ากับการ์ดน้ำหนักรวม/
+  );
+  // ข้อ 2: วิธีจับ/แหล่งน้ำ นับ "ครั้ง (record)" ไม่ใช่จำนวนตัว
+  assert.match(describeCatchByMethod([{ method: 'อวน', count: 2 }], 'ทุกปี'), /1 บันทึก = 1 ครั้ง.*ไม่ใช่จำนวนตัวปลา/);
+  assert.match(describeCatchByWaterSource([{ source: 'แก่ง', count: 2 }], 'ทุกปี'), /1 บันทึก = 1 ครั้ง.*ไม่ใช่จำนวนตัวปลา/);
+  // ข้อ 4: มีข้อมูลปีเดียว → ต้องมีหมายเหตุแกนปีเดียว; หลายปี → ไม่มีหมายเหตุนี้
+  assert.match(
+    describeRareFish([{ species: 'a', displayName: 'ปลา ก', iucnStatus: 'EN', yearData: { 2569: 2 } }], 'ปี พ.ศ. 2569'),
+    /แสดงปีเดียว/
+  );
+  assert.doesNotMatch(
+    describeRareFish([{ species: 'a', displayName: 'ปลา ก', iucnStatus: 'EN', yearData: { 2568: 2, 2569: 1 } }], 'ทุกปี'),
+    /แสดงปีเดียว/
+  );
+});
+
 test('chart descriptions explain empty data', () => {
   assert.match(describeMonthlyTrends([], 'ทุกปี'), /ยังไม่มีข้อมูล/);
   assert.match(describeSpeciesDistribution([], 'ทุกปี'), /ยังไม่มีข้อมูล/);

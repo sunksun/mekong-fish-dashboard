@@ -367,7 +367,7 @@ export default function FishingAnalyticsPage() {
             <StatCard
               title="น้ำหนักรวม"
               value={(analytics.totalWeight ?? 0).toFixed(1)}
-              subtitle="กิโลกรัม"
+              subtitle="กิโลกรัม (รวมทุกชนิด รวมกุ้ง)"
               icon={Scale}
               color="success"
               trend={trends?.totalWeight ?? undefined}
@@ -397,6 +397,15 @@ export default function FishingAnalyticsPage() {
             />
           </Grid>
         </Grid>
+
+        {/* ข้อ 3: อธิบายว่าทำไมการ์ดไม่มีป้าย % เทรนด์ในบางช่วง (ไม่มีข้อมูลช่วงก่อนหน้าให้เทียบ) */}
+        {!statsError && trends === null && (
+          <Alert severity="info" sx={{ mb: 3 }}>
+            ยังไม่แสดงการเปลี่ยนแปลงเป็นเปอร์เซ็นต์ เพราะ{selectedMonth === 0
+              ? `ยังไม่มีข้อมูลของปีก่อนหน้า (พ.ศ. ${selectedYear - 1}) ให้เปรียบเทียบ`
+              : 'ยังไม่มีข้อมูลของเดือนก่อนหน้าให้เปรียบเทียบ'}
+          </Alert>
+        )}
 
         {chartLoading ? (
           <Box display="flex" justifyContent="center" p={4}>
