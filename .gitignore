@@ -84,3 +84,6 @@ _to_delete/
 
 # ไฟล์แผน/สำรองการแก้ราคาปลา (มีข้อมูลดิบ)
 scripts/price-fixes*.json
+
+# สำรองข้อมูลจากสคริปต์แก้ไข (มี snapshot record ดิบ ใช้ rollback เฉพาะเครื่อง)
+scripts/backups/
