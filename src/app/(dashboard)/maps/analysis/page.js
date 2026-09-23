@@ -16,8 +16,7 @@ import {
 import {
   Water,
   Cloud,
-  Warning,
-  Psychology
+  FormatListNumbered
 } from '@mui/icons-material';
 import DashboardLayout from '@/components/Layout/DashboardLayout';
 import MonthlyGisMap from '@/components/maps/MonthlyGisMap';
@@ -29,10 +28,21 @@ import { collection, getDocs, orderBy, query, limit } from 'firebase/firestore';
 import {
   orderMekongFlowSpots,
 } from '@/lib/maps-analysis';
+import { bangkokDateKey } from '@/lib/fishing-analytics';
+import { PRIMARY_STUDY_START, PRIMARY_STUDY_END_EXCLUSIVE } from '@/lib/research-period';
+import { getRecordDate } from '@/lib/firestore-helpers';
+
+// กรอง waterLevels ให้ตรงกับที่แผนที่ GIS ใช้ (buildGisData) — ตัด simulated/mock
+// และจำกัดช่วงปีการศึกษา ไม่งั้นการ์ดสรุปกับแผนที่จะโชว์ค่าคนละชุด
+const isRealInStudyPeriod = (r) => {
+  if (r.isSimulated === true || /simulated|mock/i.test(String(r.source || ''))) return false;
+  const day = bangkokDateKey(getRecordDate(r));
+  if (!day) return false;
+  return day >= PRIMARY_STUDY_START && day < PRIMARY_STUDY_END_EXCLUSIVE && day <= bangkokDateKey(new Date());
+};
 
 export default function SpatialAnalysisPage() {
   const [waterLevels, setWaterLevels] = useState([]);
-  const [wisdomEntries, setWisdomEntries] = useState([]);
   const [selectedCatchMonth, setSelectedCatchMonth] = useState('all');
   const [gisData, setGisData] = useState(null);
   const [gisError, setGisError] = useState('');
@@ -46,20 +56,17 @@ export default function SpatialAnalysisPage() {
   useEffect(() => {
     const loadAll = async () => {
       try {
-        const [wlSnap, wisdomSnap] = await Promise.all([
-          getDocs(query(collection(db, 'waterLevels'), orderBy('date', 'desc'), limit(30))),
-          getDocs(query(collection(db, 'fishingWisdom'), limit(100)))
-        ]);
+        // ดึงเผื่อ 60 แถวแล้วกรอง simulated/นอกช่วงออก เพื่อให้เหลือข้อมูลจริงพอ
+        // (เดิม limit 30 แล้วไม่กรอง ทำให้การ์ดอาจโชว์แถว simulated/นอกปีการศึกษา
+        //  ที่แผนที่ไม่นับ — ตัวเลขบนหน้าเดียวกันจึงขัดกัน)
+        const wlSnap = await getDocs(
+          query(collection(db, 'waterLevels'), orderBy('date', 'desc'), limit(60))
+        );
 
-        // ── Water levels ──────────────────────────────────────────────────
+        // ── Water levels (กรองให้ตรงกับแผนที่ GIS) ─────────────────────────
         const wlData = [];
         wlSnap.forEach(doc => wlData.push({ id: doc.id, ...doc.data() }));
-        setWaterLevels(wlData);
-
-        // ── Wisdom ───────────────────────────────────────────────────────
-        const wisdomData = [];
-        wisdomSnap.forEach(doc => wisdomData.push({ id: doc.id, ...doc.data() }));
-        setWisdomEntries(wisdomData);
+        setWaterLevels(wlData.filter(isRealInStudyPeriod));
       } catch (err) {
         console.error('Error loading analysis data:', err);
       } finally {
@@ -122,7 +129,7 @@ export default function SpatialAnalysisPage() {
           วิเคราะห์เชิงพื้นที่
         </Typography>
         <Typography variant="body1" color="text.secondary" mb={3}>
-          ภาพรวมระดับน้ำ ปริมาณน้ำฝน และภูมิปัญญาท้องถิ่นแม่น้ำโขง
+          ภาพรวมระดับน้ำ ปริมาณน้ำฝน และการจับปลาแม่น้ำโขง
         </Typography>
 
         {/* ── Section 1: Summary Cards ── */}
@@ -132,7 +139,7 @@ export default function SpatialAnalysisPage() {
             gridTemplateColumns: {
               xs: 'minmax(0, 1fr)',
               sm: 'repeat(2, minmax(0, 1fr))',
-              lg: 'repeat(4, minmax(0, 1fr))'
+              lg: 'repeat(3, minmax(0, 1fr))'
             },
             gap: 2,
             mb: 3
@@ -175,24 +182,12 @@ export default function SpatialAnalysisPage() {
             <Card sx={{ height: '100%' }}>
               <CardContent>
                 <Box display="flex" alignItems="center" gap={2}>
-                  <Warning sx={{ fontSize: 40, color: alertCount > 0 ? 'warning.main' : 'success.main' }} />
+                  {/* นับจำนวนแถวข้อมูลที่โหลด ไม่ใช่การเตือนภัย — ใช้ไอคอนกลาง ๆ
+                      (เดิมใช้ Warning สีส้ม ชวนเข้าใจผิดว่าเป็น alert ระดับน้ำ) */}
+                  <FormatListNumbered sx={{ fontSize: 40, color: 'info.main' }} />
                   <Box>
                     <Typography variant="h4" fontWeight="bold">{alertCount}</Typography>
-                    <Typography variant="body2" color="text.secondary">รายการระดับน้ำที่โหลด (สูงสุด 30)</Typography>
-                  </Box>
-                </Box>
-              </CardContent>
-            </Card>
-          </Box>
-
-          <Box sx={{ minWidth: 0 }}>
-            <Card sx={{ height: '100%' }}>
-              <CardContent>
-                <Box display="flex" alignItems="center" gap={2}>
-                  <Psychology sx={{ fontSize: 40, color: 'secondary.main' }} />
-                  <Box>
-                    <Typography variant="h4" fontWeight="bold">{wisdomEntries.length}</Typography>
-                    <Typography variant="body2" color="text.secondary">ภูมิปัญญาท้องถิ่น</Typography>
+                    <Typography variant="body2" color="text.secondary">รายการระดับน้ำที่โหลด (สูงสุด 60)</Typography>
                   </Box>
                 </Box>
               </CardContent>
