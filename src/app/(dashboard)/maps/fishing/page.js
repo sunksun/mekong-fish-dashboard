@@ -46,6 +46,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { db } from '@/lib/firebase';
 import { collection, addDoc, getDocs, orderBy, query, doc, updateDoc, deleteDoc, limit } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
+import { validateSpotCoordinates } from '@/lib/fishing-spot-validation';
 
 // ฟังก์ชันแปลงข้อมูลจาก Firestore
 const transformFirestoreFishingSpot = (doc) => {
@@ -58,7 +59,16 @@ const transformFirestoreFishingSpot = (doc) => {
     latitude: data.latitude || 0,
     longitude: data.longitude || 0,
     status: data.status || 'active',
-    createdAt: data.createdAt ? data.createdAt.toDate?.()?.toISOString()?.split('T')[0] || data.createdAt : new Date().toISOString().split('T')[0],
+    // แสดงเฉพาะวันที่จริง — ถ้า createdAt ไม่ใช่ Timestamp/parse ไม่ได้ ให้เป็น '-'
+    // (เดิม fallback เป็น "วันนี้" ทำให้จุดเก่าที่ข้อมูลเพี้ยนดูเหมือนเพิ่งสร้าง)
+    createdAt: (() => {
+      const iso = data.createdAt?.toDate?.()?.toISOString?.();
+      if (iso) return iso.split('T')[0];
+      if (typeof data.createdAt === 'string' && !Number.isNaN(Date.parse(data.createdAt))) {
+        return data.createdAt.split('T')[0];
+      }
+      return '-';
+    })(),
     createdBy: data.createdBy || ''
   };
 };
@@ -140,11 +150,12 @@ export default function FishingSpotsPage() {
     let filtered = fishingSpots;
     
     if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
+      // ตั้งชื่อ searchTerm ไม่ให้ชนกับ query ของ Firestore ที่ import มา (อ่านสับสน)
+      const searchTerm = searchQuery.toLowerCase();
       filtered = filtered.filter(spot =>
-        spot.spotName.toLowerCase().includes(query) ||
-        spot.location.toLowerCase().includes(query) ||
-        spot.description.toLowerCase().includes(query)
+        spot.spotName.toLowerCase().includes(searchTerm) ||
+        spot.location.toLowerCase().includes(searchTerm) ||
+        spot.description.toLowerCase().includes(searchTerm)
       );
     }
     
@@ -155,26 +166,15 @@ export default function FishingSpotsPage() {
     setSearchQuery(event.target.value);
   };
 
-  // Form validation
+  // Form validation — พิกัดใช้ helper ร่วม (กัน 0,0 ที่จะหายจากแผนที่ + เตือนเมื่อ
+  // อยู่นอกกรอบแม่น้ำโขง เช่น สลับ lat/lng หรือพิมพ์ตกหลัก)
   const validateForm = () => {
-    const errors = {};
-    
+    const errors = validateSpotCoordinates(formData.latitude, formData.longitude);
+
     if (!formData.spotName.trim()) {
       errors.spotName = 'กรุณากรอกชื่อจุดจับปลา';
     }
-    
-    if (!formData.latitude) {
-      errors.latitude = 'กรุณากรอกค่าละติจูด';
-    } else if (isNaN(formData.latitude) || formData.latitude < -90 || formData.latitude > 90) {
-      errors.latitude = 'ค่าละติจูดต้องอยู่ระหว่าง -90 ถึง 90';
-    }
-    
-    if (!formData.longitude) {
-      errors.longitude = 'กรุณากรอกค่าลองติจูด';
-    } else if (isNaN(formData.longitude) || formData.longitude < -180 || formData.longitude > 180) {
-      errors.longitude = 'ค่าลองติจูดต้องอยู่ระหว่าง -180 ถึง 180';
-    }
-    
+
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
   };
