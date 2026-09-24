@@ -28,6 +28,7 @@ import Link from 'next/link';
 import DashboardLayout from '@/components/Layout/DashboardLayout';
 import { useAuth } from '@/contexts/AuthContext';
 import { USER_ROLES } from '@/types';
+import { formatFishName } from '@/lib/fish-name-format';
 
 // เพดานราคาปลาที่ขายจริงในพื้นที่ (ผู้ดูแลยืนยัน 2026-09-20: ไม่เกิน 400–500 บาท/กก.)
 const DEFAULT_PRICE_CEILING = 500;
@@ -185,8 +186,7 @@ export default function FishPricesPage() {
                         <TableCell>{fmtThaiDate(x.date)}</TableCell>
                         <TableCell>{x.fisherName || '-'}</TableCell>
                         <TableCell>
-                          {x.name || '(ไม่ระบุ)'}
-                          {x.localName && <Typography variant="caption" color="text.secondary" display="block">({x.localName})</Typography>}
+                          {formatFishName(x) || '(ไม่ระบุ)'}
                         </TableCell>
                         <TableCell align="right">
                           <Typography fontWeight="bold" color="error.main">{fmtBaht(x.price)}</Typography>
@@ -283,13 +283,8 @@ export default function FishPricesPage() {
                     </TableCell>
                     <TableCell>
                       <Typography fontWeight={rank <= 3 ? 'bold' : 'normal'}>
-                        {row.name}
+                        {formatFishName(row)}
                       </Typography>
-                      {row.localName && (
-                        <Typography variant="caption" color="text.secondary">
-                          ({row.localName})
-                        </Typography>
-                      )}
                     </TableCell>
                     <TableCell>
                       {row.photo ? (
@@ -297,7 +292,7 @@ export default function FishPricesPage() {
                           component="img"
                           src={row.photo}
                           alt={row.name}
-                          onClick={() => setLightbox({ src: row.photo, name: row.name })}
+                          onClick={() => setLightbox({ src: row.photo, name: row.name, localName: row.localName })}
                           sx={{
                             width: 56, height: 56, objectFit: 'cover', borderRadius: 1,
                             cursor: 'pointer',
@@ -362,7 +357,7 @@ export default function FishPricesPage() {
             <Typography
               sx={{ textAlign: 'center', color: 'white', mt: 1, fontWeight: 'bold', textShadow: '0 1px 4px rgba(0,0,0,0.8)' }}
             >
-              {lightbox.name}
+              {formatFishName(lightbox)}
             </Typography>
           </>
         )}

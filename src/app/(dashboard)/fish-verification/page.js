@@ -61,6 +61,7 @@ import {
   resolveReconcileDecision
 } from '@/lib/fish-verification';
 import { createDialogRequestController, createLockstepDialogState } from '@/lib/dialog-request-controller';
+import { formatFishName } from '@/lib/fish-name-format';
 
 export default function FishVerificationPage() {
   const { hasAnyRole } = useAuth();
@@ -584,14 +585,9 @@ export default function FishVerificationPage() {
                     )}
                   </Box>
                   <CardContent sx={{ py: 1, px: 1.5, '&:last-child': { pb: 1 } }}>
-                    <Typography variant="body2" fontWeight="bold" noWrap>
-                      {fish.name}
+                    <Typography variant="body2" fontWeight="bold" noWrap title={formatFishName(fish)}>
+                      {formatFishName(fish)}
                     </Typography>
-                    {fish.localName && (
-                      <Typography variant="caption" color="text.secondary" noWrap display="block">
-                        {fish.localName}
-                      </Typography>
-                    )}
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5 }}>
                       <Chip label={`${fish.recordCount} ครั้ง`} size="small" variant="outlined" sx={{ fontSize: 10, height: 20 }} />
                       <ListAlt sx={{ fontSize: 14, color: 'text.secondary' }} />
@@ -638,10 +634,7 @@ export default function FishVerificationPage() {
                       )}
                     </TableCell>
                     <TableCell>
-                      <Typography fontWeight="medium">{fish.name}</Typography>
-                      {fish.localName && (
-                        <Typography variant="caption" color="text.secondary">({fish.localName})</Typography>
-                      )}
+                      <Typography fontWeight="medium">{formatFishName(fish)}</Typography>
                     </TableCell>
                     <TableCell align="right">{fish.recordCount.toLocaleString('th-TH')}</TableCell>
                     <TableCell align="center">
@@ -671,10 +664,7 @@ export default function FishVerificationPage() {
         <Dialog open={lightbox.open} onClose={closeLightbox} maxWidth="md" fullWidth>
           <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pb: 1 }}>
             <Box>
-              <Typography variant="h6">{lightbox.fish?.name}</Typography>
-              {lightbox.fish?.localName && (
-                <Typography variant="body2" color="text.secondary">ชื่อท้องถิ่น: {lightbox.fish.localName}</Typography>
-              )}
+              <Typography variant="h6">{formatFishName(lightbox.fish)}</Typography>
             </Box>
             <IconButton onClick={closeLightbox} size="small"><Close /></IconButton>
           </DialogTitle>
@@ -795,7 +785,7 @@ export default function FishVerificationPage() {
                                 <Autocomplete
                                   size="small"
                                   options={fishSpeciesList}
-                                  getOptionLabel={(opt) => typeof opt === 'string' ? opt : (opt.thai_name || '')}
+                                  getOptionLabel={(opt) => typeof opt === 'string' ? opt : formatFishName(opt)}
                                   value={editingRecord.newName}
                                   onChange={(_, val) => {
                                     const name = typeof val === 'string' ? val : (val?.thai_name || '');
@@ -811,12 +801,7 @@ export default function FishVerificationPage() {
                                   sx={{ minWidth: 200 }}
                                   renderOption={(props, option) => (
                                     <li {...props} key={option.id}>
-                                      {option.thai_name}
-                                      {option.local_name && (
-                                        <Typography variant="caption" color="text.secondary" sx={{ ml: 1 }}>
-                                          ({option.local_name})
-                                        </Typography>
-                                      )}
+                                      {formatFishName(option)}
                                     </li>
                                   )}
                                   renderInput={(params) => (
@@ -835,12 +820,7 @@ export default function FishVerificationPage() {
                               <>
                                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5, flexWrap: 'wrap' }}>
                                   <Typography variant="body1" fontWeight="medium">
-                                    {record.currentName}
-                                    {record.localName && (
-                                      <Typography component="span" variant="body2" color="text.secondary" fontWeight="normal">
-                                        {' '}({record.localName})
-                                      </Typography>
-                                    )}
+                                    {formatFishName({ name: record.currentName, localName: record.localName })}
                                   </Typography>
                                   {status === VERIFICATION_STATUS.UNCERTAIN && (
                                     <Chip

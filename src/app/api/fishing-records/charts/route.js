@@ -13,6 +13,7 @@ import {
 } from '@/lib/firestore-helpers';
 import { bangkokYearMonthParts, recordMatchesAnalyticsRange } from '@/lib/fishing-analytics';
 import { intersectWithPrimaryStudyRange, recordMatchesResearchDataset } from '@/lib/research-period';
+import { formatFishName } from '@/lib/fish-name-format';
 
 export async function OPTIONS() {
   return corsPreflightResponse();
@@ -158,11 +159,8 @@ export async function GET(request) {
       .map(([species]) => {
         const yearData = rareFishByYearMap[species] || {};
         const speciesInfo = fishSpeciesMap.get(species);
-        const localName = speciesInfo?.local_name || '';
         const iucnStatus = speciesInfo?.iucn_status || '';
-        const displayName = localName && localName !== species
-          ? `${species} (${localName})`
-          : species;
+        const displayName = formatFishName(species, speciesInfo?.local_name);
         return { species, displayName, yearData, iucnStatus };
       });
 

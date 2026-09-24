@@ -65,6 +65,7 @@ import { authFetch } from '@/lib/api-client';
 import { collection, getDocs, query, orderBy as firestoreOrderBy } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { matchesFishingRecordSearch } from '@/lib/fishing-record-search';
+import { formatFishName } from '@/lib/fish-name-format';
 import {
   buildFishingRecordsParams,
   createRequestSequencer,
@@ -1373,7 +1374,7 @@ const FishingRecordsPage = () => {
                                 <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 0.5 }}>
                                   {record.fishData
                                     .slice(0, 3)
-                                    .map(fish => fish.localName ? `${fish.species} (${fish.localName})` : fish.species)
+                                    .map(fish => formatFishName(fish))
                                     .join(', ')
                                   }
                                   {record.fishData.length > 3 && ` +${record.fishData.length - 3}`}
@@ -1679,10 +1680,7 @@ const FishingRecordsPage = () => {
                         )}
                         <Grid item xs={12} sm={fish.photo ? 2.5 : 3}>
                           <Typography variant="body2">
-                            <strong>
-                              {fish.species}
-                              {fish.localName && ` (${fish.localName})`}
-                            </strong>
+                            <strong>{formatFishName(fish)}</strong>
                           </Typography>
                         </Grid>
                         <Grid item xs={4} sm={fish.photo ? 2.5 : 3}>
@@ -2298,15 +2296,14 @@ const FishingRecordsPage = () => {
                                     options={fishSpeciesList}
                                     getOptionLabel={(option) => {
                                       if (typeof option === 'string') return option;
-                                      const parts = [option.common_name_thai, option.local_name].filter(Boolean);
-                                      return parts.length > 0 ? parts.join(' / ') : option.thai_name || '';
+                                      return formatFishName(option);
                                     }}
                                     value={fishSpeciesList.find(s =>
                                       s.common_name_thai === fish.species ||
                                       s.thai_name === fish.species
                                     ) || null}
                                     onChange={(_e, newValue) => {
-                                      handleFishDataChange(index, 'species', newValue ? (newValue.common_name_thai || newValue.thai_name) : '');
+                                      handleFishDataChange(index, 'species', newValue ? (newValue.thai_name || newValue.common_name_thai) : '');
                                     }}
                                     renderInput={(params) => (
                                       <TextField
@@ -2316,16 +2313,7 @@ const FishingRecordsPage = () => {
                                     )}
                                     renderOption={(props, option) => (
                                       <Box component="li" {...props}>
-                                        <Box>
-                                          <Typography variant="body2">
-                                            {option.common_name_thai || option.thai_name}
-                                          </Typography>
-                                          {option.local_name && (
-                                            <Typography variant="caption" color="text.secondary">
-                                              {option.local_name}
-                                            </Typography>
-                                          )}
-                                        </Box>
+                                        <Typography variant="body2">{formatFishName(option)}</Typography>
                                       </Box>
                                     )}
                                     noOptionsText="ไม่พบชื่อปลา"
