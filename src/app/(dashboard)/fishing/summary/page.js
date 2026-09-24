@@ -47,6 +47,7 @@ import { USER_ROLES } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
 import { authFetch } from '@/lib/api-client';
+import { formatFishName } from '@/lib/fish-name-format';
 
 // ฟังก์ชันแปลง role เป็นภาษาไทย
 const getRoleLabel = (role) => {
@@ -605,7 +606,7 @@ const FishingSummaryPage = () => {
                             )}
                             <Grid item xs={12} sm={fish.photo ? 2.5 : 3}>
                               <Typography variant="body2">
-                                <strong>{fish.species}</strong>
+                                <strong>{formatFishName(fish)}</strong>
                               </Typography>
                             </Grid>
                             <Grid item xs={4} sm={fish.photo ? 2.5 : 3}>

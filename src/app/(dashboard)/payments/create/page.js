@@ -49,6 +49,7 @@ import DashboardLayout from '@/components/Layout/DashboardLayout';
 import { USER_ROLES } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
 import { authFetch } from '@/lib/api-client';
+import { formatFishName } from '@/lib/fish-name-format';
 
 // Helper function to format date safely with Bangkok timezone
 const formatDateThai = (dateString) => {
@@ -731,7 +732,7 @@ const CreatePaymentPage = () => {
                                   </TableCell>
                                   <TableCell>
                                     {record.fishData && record.fishData.length > 0
-                                      ? record.fishData.slice(0, 2).map(f => f.species).join(', ') +
+                                      ? record.fishData.slice(0, 2).map(f => formatFishName(f)).join(', ') +
                                         (record.fishData.length > 2 ? ` +${record.fishData.length - 2}` : '')
                                       : '-'
                                     }
@@ -785,7 +786,7 @@ const CreatePaymentPage = () => {
                                     <TableCell>{record.location?.province || '-'}</TableCell>
                                     <TableCell>
                                       {record.fishData && record.fishData.length > 0
-                                        ? record.fishData.slice(0, 2).map(f => f.species).join(', ') +
+                                        ? record.fishData.slice(0, 2).map(f => formatFishName(f)).join(', ') +
                                           (record.fishData.length > 2 ? ` +${record.fishData.length - 2}` : '')
                                         : '-'
                                       }
@@ -1097,7 +1098,7 @@ const CreatePaymentPage = () => {
                         <TableCell>{record.location?.province || '-'}</TableCell>
                         <TableCell>
                           {record.fishData && record.fishData.length > 0
-                            ? record.fishData.slice(0, 3).map(f => f.species).join(', ') +
+                            ? record.fishData.slice(0, 3).map(f => formatFishName(f)).join(', ') +
                               (record.fishData.length > 3 ? ` +${record.fishData.length - 3}` : '')
                             : '-'
                           }
@@ -1318,7 +1319,7 @@ const CreatePaymentPage = () => {
                           // Support both fishData and fishList
                           const fishList = record.fishData || record.fishList || [];
                           const fishNames = fishList.length > 0
-                            ? fishList.slice(0, 3).map(f => f.species || f.name || 'ไม่ระบุ').join(', ') +
+                            ? fishList.slice(0, 3).map(f => formatFishName(f) || 'ไม่ระบุ').join(', ') +
                               (fishList.length > 3 ? ` +${fishList.length - 3}` : '')
                             : '-';
 

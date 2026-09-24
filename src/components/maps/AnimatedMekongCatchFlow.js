@@ -121,7 +121,7 @@ export default function AnimatedMekongCatchFlow({ spots, speciesMap, periodLabel
                 <Box
                   className="swimming-fish"
                   key={item.name}
-                  title={`${item.name}: ${item.count.toLocaleString()} ตัว`}
+                  title={`${item.displayName || item.name}: ${item.count.toLocaleString()} ตัว`}
                   sx={{
                     position: 'absolute',
                     zIndex: 2,
@@ -159,7 +159,7 @@ export default function AnimatedMekongCatchFlow({ spots, speciesMap, periodLabel
                     {fish.map((item, fishIndex) => (
                       <Box key={item.name} display="flex" alignItems="center" gap={0.4} minWidth={0}>
                         <SetMeal sx={{ fontSize: 13, color: FISH_COLORS[fishIndex], flexShrink: 0 }} />
-                        <Typography variant="caption" noWrap title={item.name} sx={{ flex: 1, minWidth: 0 }}>
+                        <Typography variant="caption" noWrap title={item.displayName || item.name} sx={{ flex: 1, minWidth: 0 }}>
                           {item.name}
                         </Typography>
                         <Typography variant="caption" fontWeight={600} sx={{ flexShrink: 0 }}>

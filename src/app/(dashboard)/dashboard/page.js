@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
 import {
   Grid,
   Card,
@@ -41,6 +40,7 @@ import { getFishCount, getRecordDate, isExcludedOrPlaceholder, isVerified } from
 import { computeAvgIncomePerFisherForPreviousMonth, formatThaiYearMonthFull, bangkokYearMonth } from '@/lib/avg-income-per-fisher';
 import { computeFishListTotals } from '@/lib/fish-value';
 import { recordMatchesResearchDataset } from '@/lib/research-period';
+import { formatFishName } from '@/lib/fish-name-format';
 
 // Stat Card Component
 const StatCard = ({ title, value, icon: Icon, iconType, color, loading = false, subtitle }) => (
@@ -94,7 +94,6 @@ const StatCard = ({ title, value, icon: Icon, iconType, color, loading = false, 
 const SPECIES_COLORS = ['#1976d2', '#2e7d32', '#ed6c02', '#7b1fa2', '#0288d1', '#c62828', '#558b2f', '#f57c00'];
 
 export default function DashboardPage() {
-  const router = useRouter();
   const [stats, setStats] = useState({
     totalUsers: 0, totalCatch: 0, totalWeight: 0,
     totalValue: 0, avgPerFisher: 0,
@@ -131,10 +130,20 @@ export default function DashboardPage() {
         // หมายเหตุ: หน้านี้อ่าน fishingRecords ทั้ง collection ครั้งเดียวเท่านั้น —
         // รายชื่อปลาสำหรับช่องค้นหาก็ดึงจาก snapshot นี้ (เดิมอ่านซ้ำอีกรอบเต็ม ๆ)
         // และเลิก query "บันทึกวันนี้" ที่ไม่ได้แสดงผลบนหน้า
-        const [usersSnap, recordsSnap] = await Promise.all([
+        const [usersSnap, recordsSnap, speciesSnap] = await Promise.all([
           getDocs(collection(db, 'users')),
           getDocs(recordsRef),
+          getDocs(collection(db, 'fish_species')),
         ]);
+
+        // ชื่อ → local_name จากแคตตาล็อก ใช้ใส่ tooltip ของกราฟ "ชนิดปลาที่จับได้มากที่สุด"
+        // (แกน Y เก็บชื่อสั้นไว้เหมือนเดิม กันข้อความล้น)
+        const localNameByFishName = new Map();
+        speciesSnap.forEach(doc => {
+          const d = doc.data();
+          const key = (d.thai_name || d.common_name_thai || '').trim();
+          if (key && d.local_name) localNameByFishName.set(key, d.local_name);
+        });
 
         // ── Basic stats ──────────────────────────────────────────────────
         const totalUsers = usersSnap.size;
@@ -230,12 +239,12 @@ export default function DashboardPage() {
         // ── Verification stats ───────────────────────────────────────────
         setVerificationStats({ pending: unverifiedCount, verified: verifiedCount });
 
-        // ── Top 8 species by count ───────────────────────────────────────
-        const top8 = Object.entries(speciesAgg)
+        // ── Top 10 species by count ───────────────────────────────────────
+        const top10 = Object.entries(speciesAgg)
           .sort((a, b) => b[1] - a[1])
-          .slice(0, 8)
-          .map(([name, count]) => ({ name, count }));
-        setTopSpecies(top8);
+          .slice(0, 10)
+          .map(([name, count]) => ({ name, count, localName: localNameByFishName.get(name) || '' }));
+        setTopSpecies(top10);
 
       } catch (err) {
         console.error('Dashboard fetch error:', err);
@@ -379,25 +388,14 @@ export default function DashboardPage() {
           </Typography>
           <Grid container spacing={2}>
             <Grid item xs={12} sm={6} md={4}>
-              <Box
-                onClick={() => router.push('/maps/fishing')}
-                sx={{
-                  cursor: 'pointer',
-                  transition: 'all 0.3s ease',
-                  '&:hover': {
-                    transform: 'translateY(-4px)',
-                    boxShadow: 3
-                  }
-                }}
-              >
-                <StatCard
-                  title="มูลค่ารวมทั้งหมด"
-                  value={loading ? '-' : `${stats.totalValue.toLocaleString()} บาท`}
-                  icon={AttachMoney}
-                  color="success"
-                  loading={loading}
-                />
-              </Box>
+              <StatCard
+                title="มูลค่ารวมทั้งหมด"
+                value={loading ? '-' : `${stats.totalValue.toLocaleString()} บาท`}
+                icon={AttachMoney}
+                color="success"
+                loading={loading}
+                subtitle="ราคาขาย × น้ำหนัก รวมทุกรายการปลาในชุดข้อมูลหลัก"
+              />
             </Grid>
             <Grid item xs={12} sm={6} md={4}>
               <StatCard
@@ -438,6 +436,9 @@ export default function DashboardPage() {
                         tick={{ fontSize: 12 }} tickLine={false}
                       />
                       <Tooltip
+                        // Y-axis labels stay short (fixed 120px width, no wrapping in Recharts) —
+                        // the full "commonName (localName)" only shows here on hover, where there's room.
+                        labelFormatter={(label, item) => formatFishName(item?.[0]?.payload) || label}
                         formatter={(v) => [`${v.toLocaleString()} ตัว`, 'จำนวน']}
                         contentStyle={{ fontSize: 12 }}
                       />
@@ -497,6 +498,9 @@ export default function DashboardPage() {
                         tick={{ fontSize: 12 }} tickLine={false}
                       />
                       <Tooltip
+                        // Y-axis labels stay short (fixed 120px width, no wrapping in Recharts) —
+                        // the full "commonName (localName)" only shows here on hover, where there's room.
+                        labelFormatter={(label, item) => formatFishName(item?.[0]?.payload) || label}
                         formatter={(v, _name, item) => {
                           const p = item?.payload || {};
                           const n = p.priceSampleCount ?? 0;

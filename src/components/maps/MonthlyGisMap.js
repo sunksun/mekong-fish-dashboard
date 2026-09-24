@@ -56,7 +56,7 @@ export default function MonthlyGisMap({data,error,loading,onRetry}) {
       <Typography>จำนวน {fmt(selected.properties.count)} ตัว · น้ำหนัก {fmt(selected.properties.weight)} กก. · {selected.properties.records} รายการ · {selected.properties.diversity} ชนิด</Typography>
       <Typography>น้ำหนักเฉลี่ย {fmt(selected.properties.averageWeightKg)} กก./ตัว · ช่วงขนาด {selected.properties.minLength == null ? 'ไม่มีข้อมูล' : `${fmt(selected.properties.minLength)}–${fmt(selected.properties.maxLength)} ซม.`} ({selected.properties.sizeRangeEntries} รายการปลา)</Typography>
       <Typography variant="caption" color="text.secondary">เครื่องมือที่ใช้: มอง {selected.properties.gillnetRecords} บันทึก (ในจำนวนนี้ไม่ได้บันทึกความยาว {selected.properties.gillnetMissingLengthRecords}) · เครื่องมืออื่น {selected.properties.nonGillnetRecords} · ตัวเลขเป็นยอดดิบ ไม่ได้ปรับด้วยความพยายามในการจับ</Typography>
-      {selected.properties.topFish.map(f=><Typography key={f.name} variant="body2">{f.name}: {fmt(f.count)} ตัว {f.status&&`[${f.status}]`}</Typography>)}
+      {selected.properties.topFish.map(f=><Typography key={f.name} variant="body2">{f.displayName || f.name}: {fmt(f.count)} ตัว {f.status&&`[${f.status}]`}</Typography>)}
       {selected.properties.unknownCount>0&&<Typography color="text.secondary">มี {selected.properties.unknownCount} รายการปลาที่ไม่ระบุจำนวน จึงไม่รวมในยอดตัว</Typography>}
     </> : <>
       <Typography>ระดับน้ำเฉลี่ย {fmt(selected.properties.average)} ม. · ต่ำสุด {fmt(selected.properties.min)} ม. · สูงสุด {fmt(selected.properties.max)} ม.</Typography>

@@ -30,6 +30,7 @@ import DashboardLayout from '@/components/Layout/DashboardLayout';
 import { USER_ROLES } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
 import { PRIMARY_STUDY_BE_YEAR } from '@/lib/research-period';
+import { formatFishName } from '@/lib/fish-name-format';
 
 const THAI_MONTHS = [
   'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน',
@@ -272,12 +273,7 @@ export default function CaughtFishDatabasePage() {
                                 fontWeight="medium"
                                 sx={{ color: 'primary.main', cursor: 'pointer', '&:hover': { textDecoration: 'underline' } }}
                               >
-                                {row.name}
-                                {row.localName && (
-                                  <Typography component="span" variant="body2" color="text.secondary" sx={{ ml: 1 }}>
-                                    ({row.localName})
-                                  </Typography>
-                                )}
+                                {formatFishName(row)}
                               </Typography>
                             </Link>
                           </TableCell>
