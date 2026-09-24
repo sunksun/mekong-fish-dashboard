@@ -331,11 +331,11 @@ export default function SpotsReportContent() {
       </Box>
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-      {quality && (quality.missingSpot > 0 || quality.unmatchedSpecies > 0 || quality.fractionalCounts > 0 || selectedIncludesPartialMonth) && (
+      {quality && (quality.fractionalCounts > 0 || selectedIncludesPartialMonth) && (
         <Alert severity="warning" sx={{ mb: 2 }}>
-          ใช้เฉพาะรายการยืนยันแล้ว · ตัดกุ้งและรายการที่ไม่ระบุชนิดออก · ไม่พบจุดจับ {quality.missingSpot} รายการ · รายการปลาที่จับคู่ catalog ไม่ได้ {quality.unmatchedSpecies}
+          ใช้เฉพาะรายการยืนยันแล้ว · ตัดกุ้งและรายการที่ไม่ระบุชนิดออก
           {quality.fractionalCounts ? ` · จำนวนปลาเป็นทศนิยม ${quality.fractionalCounts} รายการ` : ''}
-          {selectedIncludesPartialMonth ? ' · เดือนปัจจุบันยังเก็บข้อมูลไม่ครบ' : ''}
+          {selectedIncludesPartialMonth ? ' · ณ วันที่ปัจจุบัน' : ''}
         </Alert>
       )}
       {loading ? (
