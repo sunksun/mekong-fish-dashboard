@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import {
   Box,
@@ -31,7 +32,6 @@ import {
   Summarize,
   Lightbulb,
   Flag,
-  AccountTree,
   CheckCircleOutline,
   Translate,
   Info,
@@ -55,15 +55,6 @@ const OBJECTIVES = [
   'บูรณาการความรู้ท้องถิ่นกับข้อมูลทางวิทยาศาสตร์ผ่านระบบ Big Data เพื่อสร้างฐานข้อมูลที่น่าเชื่อถือและนำไปใช้ประโยชน์ได้จริง',
   'พัฒนาแนวทางการใช้ Big Data และปัญญาประดิษฐ์ในการสนับสนุนการตัดสินใจด้านการอนุรักษ์และการจัดการทรัพยากรประมงอย่างยั่งยืน',
   'สร้างความตระหนักและส่งเสริมการมีส่วนร่วมของชุมชนท้องถิ่นและนักท่องเที่ยว ในการอนุรักษ์และติดตามความหลากหลายของพันธุ์ปลา ผ่านแอปพลิเคชันมือถือและแพลตฟอร์มออนไลน์',
-];
-
-const FRAMEWORK = [
-  { no: '1', title: 'การศึกษาและรวบรวมข้อมูล', detail: 'สำรวจความหลากหลายของพันธุ์ปลา รวบรวมข้อมูลจากการสำรวจภาคสนามและความรู้ท้องถิ่นผ่านการสัมภาษณ์ ศึกษาการแพร่กระจายและสถานภาพประชากรปลา' },
-  { no: '2', title: 'การพัฒนาฐานข้อมูลดิจิทัล', detail: 'ออกแบบโครงสร้างฐานข้อมูลที่เหมาะสม พัฒนาระบบจัดการและนำเข้าข้อมูลจากทั้งนักวิจัยและชุมชน พร้อมเครื่องมือวิเคราะห์และแสดงผล' },
-  { no: '3', title: 'การพัฒนาระบบติดตามระยะยาว', detail: 'ออกแบบวิธีเก็บข้อมูลระยะยาว พัฒนาแอปพลิเคชันมือถือสำหรับบันทึกข้อมูลภาคสนาม และระบบแจ้งเตือนการเปลี่ยนแปลงที่สำคัญของประชากรปลา' },
-  { no: '4', title: 'การบูรณาการความรู้และการมีส่วนร่วมของชุมชน', detail: 'จัดทำแผนที่ความรู้ท้องถิ่น ตรวจสอบยืนยันข้อมูลระหว่างความรู้ท้องถิ่นกับข้อมูลวิทยาศาสตร์ อบรมและสร้างเครือข่ายอาสาสมัครในชุมชน' },
-  { no: '5', title: 'การพัฒนาแนวทางใช้ฐานข้อมูลเพื่อการอนุรักษ์', detail: 'วิเคราะห์แนวโน้ม สร้างแบบจำลองพยากรณ์การเปลี่ยนแปลงประชากรปลา สร้างดัชนีชี้วัด และจัดทำข้อเสนอแนะเชิงนโยบาย' },
-  { no: '6', title: 'การเผยแพร่และการนำไปใช้ประโยชน์', detail: 'พัฒนาแพลตฟอร์มออนไลน์เผยแพร่ข้อมูลสู่สาธารณะ จัดทำสื่อการเรียนรู้ และสร้างความร่วมมือกับหน่วยงานที่เกี่ยวข้อง' },
 ];
 
 function SectionCard({ icon, title, children }) {
@@ -293,39 +284,18 @@ export default function AboutClient() {
           </List>
         </SectionCard>
 
-        {/* กรอบการวิจัย/พัฒนา */}
-        <SectionCard icon={<AccountTree />} title="กรอบการวิจัย / พัฒนา">
-          <Stack spacing={2}>
-            {FRAMEWORK.map((f) => (
-              <Box key={f.no} display="flex" gap={2}>
-                <Box
-                  sx={{
-                    flexShrink: 0,
-                    width: 40,
-                    height: 40,
-                    borderRadius: 2,
-                    bgcolor: 'secondary.main',
-                    color: '#fff',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontWeight: 'bold',
-                  }}
-                >
-                  {f.no}
-                </Box>
-                <Box>
-                  <Typography variant="subtitle1" fontWeight="bold">
-                    {f.title}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.8 }}>
-                    {f.detail}
-                  </Typography>
-                </Box>
-              </Box>
-            ))}
-          </Stack>
-        </SectionCard>
+        {/* กรอบการวิจัย/พัฒนา (อินโฟกราฟิก) */}
+        <Card variant="outlined" sx={{ mb: 3, borderRadius: 3, overflow: 'hidden' }}>
+          <Image
+            src="/Framework.png"
+            alt="กรอบการวิจัย / พัฒนา — องค์ความรู้จากสายน้ำ สู่การอนุรักษ์ที่ยั่งยืน (6 ขั้นตอน)"
+            width={1720}
+            height={963}
+            sizes="(max-width: 1200px) 100vw, 1152px"
+            style={{ width: '100%', height: 'auto', display: 'block' }}
+            priority={false}
+          />
+        </Card>
 
         {/* Footer note */}
         <Box textAlign="center" sx={{ mt: 4 }}>
