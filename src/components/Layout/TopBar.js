@@ -22,6 +22,7 @@ import {
   Notifications,
   Settings,
   ExitToApp,
+  Slideshow,
   Refresh,
   Fullscreen,
   FullscreenExit,
@@ -69,6 +70,15 @@ const TopBar = ({ onMenuClick, sidebarOpen }) => {
 
   const handleSettings = () => {
     router.push('/settings');
+    handleProfileMenuClose();
+  };
+
+  const handleOpenPresentation = () => {
+    window.open(
+      'https://claude.ai/code/artifact/06e21f6e-a9f3-40c4-afbb-f85a5350eed3',
+      '_blank',
+      'noopener,noreferrer'
+    );
     handleProfileMenuClose();
   };
 
@@ -218,6 +228,10 @@ const TopBar = ({ onMenuClick, sidebarOpen }) => {
           <MenuItem onClick={handleSettings}>
             <Settings fontSize="small" sx={{ mr: 1 }} />
             ตั้งค่า
+          </MenuItem>
+          <MenuItem onClick={handleOpenPresentation}>
+            <Slideshow fontSize="small" sx={{ mr: 1 }} />
+            หน้านำเสนอโครงการ
           </MenuItem>
           <MenuItem onClick={handleLogout}>
             <ExitToApp fontSize="small" sx={{ mr: 1 }} />
