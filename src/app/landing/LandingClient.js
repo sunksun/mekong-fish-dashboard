@@ -515,8 +515,9 @@ export default function LandingClient() {
                 startIcon={<Gavel />}
                 color="inherit"
                 sx={{ color: 'text.secondary' }}
+                onClick={() => router.push('/about')}
               >
-                Terms
+                About
               </Button>
               {alerts.length > 0 && (
                 <>
@@ -672,8 +673,8 @@ export default function LandingClient() {
         <MenuItem onClick={() => { handleMenuClose(); }}>
           <ContactMail sx={{ mr: 2 }} /> Contact
         </MenuItem>
-        <MenuItem onClick={() => { handleMenuClose(); }}>
-          <Gavel sx={{ mr: 2 }} /> Terms of Use
+        <MenuItem onClick={() => { handleMenuClose(); router.push('/about'); }}>
+          <Gavel sx={{ mr: 2 }} /> About
         </MenuItem>
         {alerts.length > 0 && [
           <Divider key="alerts-divider-top" />,
