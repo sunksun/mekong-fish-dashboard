@@ -28,7 +28,7 @@ import {
 } from '@mui/material';
 import {
   ArrowBack,
-  Groups,
+  Diversity3,
   Summarize,
   Lightbulb,
   Flag,
@@ -171,7 +171,7 @@ export default function AboutClient() {
         </SectionCard>
 
         {/* คณะผู้วิจัย */}
-        <SectionCard icon={<Groups />} title="คณะผู้วิจัย">
+        <SectionCard icon={<Diversity3 />} title="คณะผู้วิจัย">
           <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
             <Table size="small">
               <TableHead>
@@ -179,7 +179,6 @@ export default function AboutClient() {
                   <TableCell sx={{ fontWeight: 'bold' }}>ชื่อ - สกุล</TableCell>
                   <TableCell sx={{ fontWeight: 'bold' }}>ตำแหน่ง</TableCell>
                   <TableCell sx={{ fontWeight: 'bold' }}>สังกัด</TableCell>
-                  <TableCell sx={{ fontWeight: 'bold' }} align="right">สัดส่วน</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -195,7 +194,6 @@ export default function AboutClient() {
                       />
                     </TableCell>
                     <TableCell>{r.faculty}</TableCell>
-                    <TableCell align="right">{r.share}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
