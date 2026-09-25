@@ -76,7 +76,7 @@ function SectionCard({ icon, title, children }) {
           >
             {icon}
           </Box>
-          <Typography variant="h6" fontWeight="bold">
+          <Typography variant="h6" fontWeight="bold" sx={{ fontSize: { xs: '1.3rem', md: '1.5rem' } }}>
             {title}
           </Typography>
         </Box>
@@ -104,7 +104,7 @@ export default function AboutClient() {
             </Button>
             <Box display="flex" alignItems="center" gap={1} sx={{ ml: 'auto' }}>
               <Info color="primary" />
-              <Typography variant="subtitle1" fontWeight="bold" color="text.primary">
+              <Typography variant="subtitle1" fontWeight="bold" color="text.primary" sx={{ fontSize: { xs: '1.05rem', md: '1.2rem' } }}>
                 เกี่ยวกับโครงการ (About)
               </Typography>
             </Box>
@@ -126,11 +126,11 @@ export default function AboutClient() {
             size="small"
             sx={{ mb: 2, bgcolor: 'rgba(255,255,255,0.2)', color: '#fff', fontWeight: 'medium' }}
           />
-          <Typography variant="h4" fontWeight="bold" gutterBottom sx={{ lineHeight: 1.35 }}>
+          <Typography variant="h4" fontWeight="bold" gutterBottom sx={{ lineHeight: 1.35, fontSize: { xs: '1.9rem', md: '2.4rem' } }}>
             การประยุกต์ใช้เทคโนโลยีสารสนเทศและ Big Data เพื่อการบูรณาการ อนุรักษ์
             และจัดการความหลากหลายทางชีวภาพของพันธุ์ปลาในแม่น้ำโขงอย่างยั่งยืน
           </Typography>
-          <Typography variant="subtitle1" sx={{ opacity: 0.9, mb: 2 }}>
+          <Typography variant="subtitle1" sx={{ opacity: 0.9, mb: 2, fontSize: { xs: '1.05rem', md: '1.25rem' } }}>
             กรณีศึกษาพื้นที่อำเภอเชียงคานถึงปากชม จังหวัดเลย
           </Typography>
           <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
@@ -146,19 +146,19 @@ export default function AboutClient() {
       <Container maxWidth="lg" sx={{ py: { xs: 4, md: 5 } }}>
         {/* ชื่อโครงการ */}
         <SectionCard icon={<Translate />} title="ชื่อโครงการ">
-          <Typography variant="body2" color="text.secondary" gutterBottom>
+          <Typography variant="body2" color="text.secondary" gutterBottom sx={{ fontSize: '1rem' }}>
             ชื่อโครงการ (ภาษาไทย)
           </Typography>
-          <Typography variant="body1" fontWeight="medium" paragraph>
+          <Typography variant="body1" fontWeight="medium" paragraph sx={{ fontSize: { xs: '1.1rem', md: '1.2rem' } }}>
             การประยุกต์ใช้เทคโนโลยีสารสนเทศและ Big Data เพื่อการบูรณาการ อนุรักษ์
             และจัดการความหลากหลายทางชีวภาพของพันธุ์ปลาในแม่น้ำโขงอย่างยั่งยืน:
             กรณีศึกษาพื้นที่อำเภอเชียงคานถึงปากชม จังหวัดเลย
           </Typography>
           <Divider sx={{ my: 2 }} />
-          <Typography variant="body2" color="text.secondary" gutterBottom>
+          <Typography variant="body2" color="text.secondary" gutterBottom sx={{ fontSize: '1rem' }}>
             ชื่อโครงการ (ภาษาอังกฤษ)
           </Typography>
-          <Typography variant="body1" fontWeight="medium" sx={{ fontStyle: 'italic' }}>
+          <Typography variant="body1" fontWeight="medium" sx={{ fontStyle: 'italic', fontSize: { xs: '1.05rem', md: '1.15rem' } }}>
             Application of Information Technology and Big Data for Integrated Conservation
             and Sustainable Management of Fish Biodiversity in the Mekong River:
             A Case Study of Chiang Khan to Pak Chom District, Loei Province
@@ -173,7 +173,7 @@ export default function AboutClient() {
         {/* คณะผู้วิจัย */}
         <SectionCard icon={<Diversity3 />} title="คณะผู้วิจัย">
           <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
-            <Table size="small">
+            <Table size="small" sx={{ '& .MuiTableCell-root': { fontSize: '1.05rem', py: 1.25 } }}>
               <TableHead>
                 <TableRow sx={{ bgcolor: 'grey.100' }}>
                   <TableCell sx={{ fontWeight: 'bold' }}>ชื่อ - สกุล</TableCell>
@@ -199,14 +199,14 @@ export default function AboutClient() {
               </TableBody>
             </Table>
           </TableContainer>
-          <Typography variant="caption" color="text.secondary" sx={{ mt: 1.5, display: 'block' }}>
+          <Typography variant="caption" color="text.secondary" sx={{ mt: 1.5, display: 'block', fontSize: '0.9rem' }}>
             สังกัดมหาวิทยาลัยราชภัฏเลย
           </Typography>
         </SectionCard>
 
         {/* บทสรุปข้อเสนอโครงการ */}
         <SectionCard icon={<Summarize />} title="บทสรุปข้อเสนอโครงการ">
-          <Typography variant="body1" color="text.secondary" paragraph sx={{ lineHeight: 1.9 }}>
+          <Typography variant="body1" color="text.secondary" paragraph sx={{ lineHeight: 1.9, fontSize: { xs: '1.05rem', md: '1.15rem' } }}>
             โครงการวิจัยนี้มุ่งเน้นการประยุกต์ใช้เทคโนโลยีสารสนเทศและ Big Data
             เพื่อการอนุรักษ์และติดตามความหลากหลายของพันธุ์ปลาในแม่น้ำโขง
             โดยเฉพาะในพื้นที่อำเภอเชียงคานถึงปากชม จังหวัดเลย
@@ -214,7 +214,7 @@ export default function AboutClient() {
             และวิเคราะห์ข้อมูลชนิดพันธุ์ปลา โดยใช้วิธีผสมผสานระหว่างการสำรวจภาคสนาม
             การสัมภาษณ์ชาวประมงท้องถิ่น และการใช้เทคโนโลยีดิจิทัล
           </Typography>
-          <Typography variant="body1" color="text.secondary" paragraph sx={{ lineHeight: 1.9 }}>
+          <Typography variant="body1" color="text.secondary" paragraph sx={{ lineHeight: 1.9, fontSize: { xs: '1.05rem', md: '1.15rem' } }}>
             ระบบ Big Data ที่พัฒนาขึ้นจะช่วยวิเคราะห์แนวโน้มการเปลี่ยนแปลงของประชากรปลา
             ระบุชนิดพันธุ์ที่อยู่ในภาวะเสี่ยง และสนับสนุนการตัดสินใจในการกำหนดมาตรการอนุรักษ์
             ผลที่คาดว่าจะได้รับ ได้แก่ (1) ระบบฐานข้อมูล Big Data ที่รวบรวมและวิเคราะห์ข้อมูลพันธุ์ปลา
@@ -226,13 +226,13 @@ export default function AboutClient() {
 
         {/* หลักการและเหตุผล */}
         <SectionCard icon={<Lightbulb />} title="หลักการและเหตุผล">
-          <Typography variant="body1" color="text.secondary" paragraph sx={{ lineHeight: 1.9 }}>
+          <Typography variant="body1" color="text.secondary" paragraph sx={{ lineHeight: 1.9, fontSize: { xs: '1.05rem', md: '1.15rem' } }}>
             แม่น้ำโขงเป็นระบบนิเวศน้ำจืดที่มีความสำคัญระดับโลกและมีความหลากหลายทางชีวภาพสูง
             โดยเฉพาะพันธุ์ปลา ซึ่งมีบทบาทสำคัญต่อความมั่นคงทางอาหารและเศรษฐกิจของชุมชนริมฝั่ง
             อย่างไรก็ตาม ในหลายทศวรรษที่ผ่านมา ระบบนิเวศได้รับผลกระทบจากการเปลี่ยนแปลงสภาพภูมิอากาศ
             การสร้างเขื่อน และการทำประมงเกินขนาด ทำให้ความหลากหลายและจำนวนประชากรปลาลดลงอย่างมีนัยสำคัญ
           </Typography>
-          <Typography variant="body2" color="text.secondary" fontWeight="medium" gutterBottom>
+          <Typography variant="body2" color="text.secondary" fontWeight="medium" gutterBottom sx={{ fontSize: { xs: '1.05rem', md: '1.1rem' } }}>
             พื้นที่เชียงคานถึงปากชมยังขาดการประยุกต์ใช้เทคโนโลยีสารสนเทศอย่างเป็นระบบ โดยมีปัญหาสำคัญ ได้แก่:
           </Typography>
           <List dense>
@@ -247,7 +247,7 @@ export default function AboutClient() {
                 <ListItemIcon sx={{ minWidth: 32, mt: 0.5 }}>
                   <CheckCircleOutline fontSize="small" color="warning" />
                 </ListItemIcon>
-                <ListItemText primary={item} primaryTypographyProps={{ color: 'text.secondary' }} />
+                <ListItemText primary={item} primaryTypographyProps={{ color: 'text.secondary', fontSize: { xs: '1.05rem', md: '1.15rem' } }} />
               </ListItem>
             ))}
           </List>
@@ -261,22 +261,22 @@ export default function AboutClient() {
                 <ListItemIcon sx={{ minWidth: 40, mt: 0.5 }}>
                   <Box
                     sx={{
-                      width: 26,
-                      height: 26,
+                      width: 30,
+                      height: 30,
                       borderRadius: '50%',
                       bgcolor: 'primary.main',
                       color: '#fff',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: 14,
+                      fontSize: 16,
                       fontWeight: 'bold',
                     }}
                   >
                     {i + 1}
                   </Box>
                 </ListItemIcon>
-                <ListItemText primary={obj} primaryTypographyProps={{ color: 'text.secondary' }} />
+                <ListItemText primary={obj} primaryTypographyProps={{ color: 'text.secondary', fontSize: { xs: '1.05rem', md: '1.15rem' } }} />
               </ListItem>
             ))}
           </List>
@@ -297,7 +297,7 @@ export default function AboutClient() {
 
         {/* Footer note */}
         <Box textAlign="center" sx={{ mt: 4 }}>
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.9rem' }}>
             ข้อมูลจากข้อเสนอโครงการวิจัย ระบบ NRIIS (รหัสโครงการ 4825905) · แหล่งทุน กองทุน ววน. ประจำปีงบประมาณ พ.ศ. 2569
           </Typography>
           <Box sx={{ mt: 2 }}>
