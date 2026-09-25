@@ -12,7 +12,7 @@ import { loadAllChunks } from './vector-store';
 export const DEFAULT_TOP_K = Number(process.env.RETRIEVER_TOP_K || 5);
 
 const PRIMARY_FISH_STATS_IDS = new Set([
-  'overall', 'top-by-count', 'top-by-weight', 'top-by-records',
+  'overall', 'top-by-count', 'top-by-weight', 'top-by-value', 'top-by-records',
   'by-gear', 'by-location', 'yearly', 'monthly',
 ]);
 

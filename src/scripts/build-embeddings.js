@@ -17,6 +17,7 @@
 /* eslint-disable no-console */
 
 import { standardsSummaryText } from '../lib/water-quality-helpers.js';
+import { fishItemValue } from '../lib/fish-value.js';
 import { initializeApp } from 'firebase/app';
 import {
   getFirestore,
@@ -812,10 +813,14 @@ async function buildStatsChunks() {
         if (EXCLUDED_SPECIES.has(name)) return;
         const cnt = typeof f.count === 'number' ? f.count : (parseInt(f.count) || 1);
         const w = parseFloat(f.weight) || 0;
-        const cur = speciesCounter.get(name) || { count: 0, weight: 0, records: 0 };
+        const cur = speciesCounter.get(name) || { count: 0, weight: 0, records: 0, value: 0 };
         cur.count += cnt;
         cur.weight += w;
         cur.records += 1;
+        // มูลค่า = ราคา (บาท/กก.) × น้ำหนัก (กก.) — สูตรเดียวกับ fishItemValue()
+        // ที่ใช้ทั่วทั้งระบบ (หน้า /fish-prices, /fishing/records); ราคาที่ไม่ได้
+        // กรอกหรือ ≤0 คิดเป็น 0 บาท (ปลาที่จับไว้กินเอง ไม่ใช่ขาย)
+        cur.value += fishItemValue(f.price, f.weight);
         speciesCounter.set(name, cur);
       });
     }
@@ -838,6 +843,7 @@ async function buildStatsChunks() {
   const byCount = [...speciesCounter.entries()].sort((a, b) => b[1].count - a[1].count).slice(0, 15);
   const byWeight = [...speciesCounter.entries()].sort((a, b) => b[1].weight - a[1].weight).slice(0, 15);
   const byRecords = [...speciesCounter.entries()].sort((a, b) => b[1].records - a[1].records).slice(0, 15);
+  const byValue = [...speciesCounter.entries()].filter(([, v]) => v.value > 0).sort((a, b) => b[1].value - a[1].value).slice(0, 15);
 
   chunks.push({
     id: 'top-by-count',
@@ -852,6 +858,17 @@ ${byCount.map(([name, v], i) => `${i + 1}. ${name} — ${v.count} ตัว, น
 ${byWeight.map(([name, v], i) => `${i + 1}. ${name} — ${v.weight.toFixed(1)} กก., ${v.count} ตัว, ${v.records} บันทึก`).join('\n')}`,
     metadata: { type: 'top-species-weight' },
   });
+
+  // มูลค่ารวม = ราคา (บาท/กก.) × น้ำหนัก (กก.) สะสมทุกบันทึก — เฉพาะชนิดที่มี
+  // ราคาบันทึกไว้จริง (value > 0); ชนิดที่จับไว้กินเองไม่มีราคาจึงไม่ติดอันดับนี้
+  if (byValue.length > 0) {
+    chunks.push({
+      id: 'top-by-value',
+      text: `ปลาที่มีมูลค่ารวมมากที่สุด 15 อันดับแรก (ราคา × น้ำหนัก สะสมทุกบันทึกที่มีการกรอกราคา)
+${byValue.map(([name, v], i) => `${i + 1}. ${name} — ${v.value.toFixed(0)} บาท, ${v.weight.toFixed(1)} กก., ${v.count} ตัว, ${v.records} บันทึก`).join('\n')}`,
+      metadata: { type: 'top-species-value' },
+    });
+  }
 
   chunks.push({
     id: 'top-by-records',
