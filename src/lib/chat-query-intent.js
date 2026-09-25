@@ -43,6 +43,19 @@ export const COUNT_INTENT_RE = new RegExp([
   'เท่าใด',
 ].join('|'));
 
+// Questions asking for the total number of DISTINCT SPECIES ("แม่น้ำโขงมีปลากี่ชนิด")
+// are a different question from COUNT_INTENT_RE above, which is about catch
+// counts/weights for ONE named species ("แค้วัวจับได้กี่ตัว"). Species-count
+// questions have no species name to extract, so they need their own
+// aggregate (fish_species collection size, not a fishingRecords scan) —
+// see getTotalSpeciesCount() in fishAggregation.js.
+//
+// Checked BEFORE COUNT_INTENT_RE in the route so "กี่ชนิด" doesn't fall
+// through to the catch-count path (which requires extracting a species name
+// and would silently no-op here, leaving the question to bare RAG retrieval
+// — the exact gap this pattern closes).
+export const SPECIES_COUNT_INTENT_RE = /กี่ชนิด|จำนวนชนิด|มีปลากี่สายพันธุ์/;
+
 export const DEFAULT_PERIOD_LABEL = `ข้อมูลหลักปี พ.ศ. ${PRIMARY_STUDY_BE_YEAR}`;
 
 /**

@@ -5,9 +5,10 @@ import { logger } from '@/lib/logger';
 import { rateLimit, rateLimitKey, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { requireAuth } from '@/lib/api-auth';
 import { retrieve, DEFAULT_TOP_K } from '@/lib/rag/retriever';
-import { aggregateFishSpecies } from '@/lib/fishAggregation';
+import { aggregateFishSpecies, getTotalSpeciesCount } from '@/lib/fishAggregation';
 import { getSpeciesAliasMap, extractSpeciesFromText } from '@/lib/fishNameMatch';
-import { COUNT_INTENT_RE, resolveAggregateScope } from '@/lib/chat-query-intent';
+import { COUNT_INTENT_RE, SPECIES_COUNT_INTENT_RE, resolveAggregateScope } from '@/lib/chat-query-intent';
+import { buildChatCacheKey, getCachedChatAnswer, setCachedChatAnswer } from '@/lib/chat-answer-cache';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,6 +53,18 @@ export async function POST(request) {
       return NextResponse.json({ success: false, error: 'กรุณาใส่คำถาม' }, { status: 400 });
     }
 
+    // Cache hit → skip both Gemini calls (and, for count questions, the
+    // Firestore aggregation) entirely. Rate limits above still apply to
+    // cache hits, so this doesn't turn into a free-request bypass — it only
+    // saves the expensive downstream work once a question has already been
+    // answered recently by anyone.
+    const cacheKey = buildChatCacheKey(message, ragMode);
+    const cached = getCachedChatAnswer(cacheKey);
+    if (cached) {
+      logger.info(`🤖 AI Chat (${ragMode}) - cache hit:`, message);
+      return NextResponse.json(cached);
+    }
+
     if (!process.env.GEMINI_API_KEY) {
       return NextResponse.json({
         success: false,
@@ -90,7 +103,19 @@ export async function POST(request) {
     // that case we skip the aggregate and pass the scope note instead.
     let structuredAggregate = null;
     let outOfScopePeriod = null;
-    if (ragMode === 'rag' && COUNT_INTENT_RE.test(message)) {
+    let totalSpeciesCount = null;
+    // Checked first: "แม่น้ำโขงมีปลากี่ชนิด" has no species name to extract, so
+    // it must not fall into the catch-count branch below (which requires one
+    // and would silently no-op, leaving the question to bare RAG retrieval —
+    // this used to be a ~1-in-6 coin flip against ~300 competing per-species
+    // chunks for one of the top-k slots).
+    if (ragMode === 'rag' && SPECIES_COUNT_INTENT_RE.test(message)) {
+      try {
+        totalSpeciesCount = await getTotalSpeciesCount();
+      } catch (countErr) {
+        logger.warn('Total species count lookup failed, falling back to RAG-only:', countErr);
+      }
+    } else if (ragMode === 'rag' && COUNT_INTENT_RE.test(message)) {
       try {
         const scope = resolveAggregateScope(message);
         if (!scope.inScope) {
@@ -114,7 +139,7 @@ export async function POST(request) {
 
     // 2. Build prompt
     const prompt = ragMode === 'rag'
-      ? buildRagPrompt(message, retrievedChunks, structuredAggregate, outOfScopePeriod)
+      ? buildRagPrompt(message, retrievedChunks, structuredAggregate, outOfScopePeriod, totalSpeciesCount)
       : buildNoRagPrompt(message);
 
     // 3. Generate answer
@@ -154,7 +179,7 @@ export async function POST(request) {
       logger.warn('chatLogs write failed:', logErr);
     }
 
-    return NextResponse.json({
+    const responsePayload = {
       success: true,
       answer,
       context: {
@@ -173,7 +198,9 @@ export async function POST(request) {
         structuredAggregate: structuredAggregate || null,
         outOfScopePeriod: outOfScopePeriod || null,
       },
-    });
+    };
+    setCachedChatAnswer(cacheKey, responsePayload);
+    return NextResponse.json(responsePayload);
   } catch (error) {
     logger.error('❌ AI Chat Error:', error);
     if (error.message?.includes('API key')) {
@@ -214,12 +241,12 @@ function buildNoRagPrompt(userMessage) {
  * Each chunk is numbered [1], [2] … so the model can cite them
  * and downstream faithfulness scoring can attribute claims to sources.
  */
-function buildRagPrompt(userMessage, chunks, structuredAggregate, outOfScopePeriod) {
+function buildRagPrompt(userMessage, chunks, structuredAggregate, outOfScopePeriod, totalSpeciesCount) {
   const header = `คุณคือผู้ช่วยตอบคำถามเกี่ยวกับปลาแม่น้ำโขงและระบบนิเวศแม่น้ำโขง
 โปรเจค: Mekong Fish Dashboard
 พื้นที่: แม่น้ำโขงตอนบน อ.เชียงคาน - อ.ปากชม จ.เลย
 ขอบเขตข้อมูลการจับปลาในผลวิจัยหลัก: พ.ศ. 2569 ตั้งแต่ 1 มกราคมถึงวันปัจจุบันเท่านั้น
-แหล่งข้อมูล: ศูนย์วิจัยและพัฒนาประมงน้ำจืดเลย, IUCN Red List`;
+แหล่งข้อมูลชนิดพันธุ์ปลา: หนังสือ "คู่มือจำแนกชนิดภาคสนาม พรรณปลาลุ่มน้ำโขงที่พบในประเทศไทย", IUCN Red List`;
 
   let scopeBlock = '';
   if (outOfScopePeriod) {
@@ -248,6 +275,12 @@ function buildRagPrompt(userMessage, chunks, structuredAggregate, outOfScopePeri
 จำนวนครั้งที่บันทึก: ${structuredAggregate.recordCount} ครั้ง\n`;
   }
 
+  let speciesCountBlock = '';
+  if (totalSpeciesCount != null) {
+    speciesCountBlock = `\n\nข้อมูลยืนยันจากระบบ (คำนวณจริงจากฐานข้อมูลทั้งหมด ไม่ใช่ผลจากการค้นหาแบบ similarity):
+จำนวนชนิดปลาทั้งหมดในฐานข้อมูล: ${totalSpeciesCount} ชนิด\n`;
+  }
+
   let contextBlock = '';
   if (chunks.length === 0) {
     contextBlock = '\n(ไม่พบเอกสารที่เกี่ยวข้องในฐานข้อมูล)\n';
@@ -268,14 +301,14 @@ function buildRagPrompt(userMessage, chunks, structuredAggregate, outOfScopePeri
 4. ถ้าเอกสารอ้างอิงไม่มีข้อมูลที่ตอบคำถาม ให้ตอบว่า "ไม่พบข้อมูลในระบบ" อย่างชัดเจน
 5. ตอบสั้น กระชับ ไม่เกิน 200 คำ
 6. ใช้ emoji เล็กน้อยเพื่อให้เป็นมิตร 🐟 🌊
-7. สำคัญมาก — คำถามเชิงนับจำนวน/รวมยอด (เช่น "กี่ตัว", "รวมทั้งหมด", "ทั้งปี", "จำนวนรวม", "น้ำหนักรวม"):
-   - ถ้ามี "ข้อมูลยืนยันจากระบบ" อยู่ด้านบน (บล็อกที่ระบุว่า "คำนวณจริงจากฐานข้อมูลทั้งหมด") ให้ใช้ตัวเลขจากบล็อกนั้นตอบโดยตรงและมั่นใจได้เต็มที่ เพราะเป็นยอดรวมที่แม่นยำ ไม่ต้องเตือนว่าเป็นตัวอย่างบางส่วน แต่ให้ระบุช่วงเวลาที่ใช้คำนวณด้วย
+7. สำคัญมาก — คำถามเชิงนับจำนวน/รวมยอด (เช่น "กี่ตัว", "รวมทั้งหมด", "ทั้งปี", "จำนวนรวม", "น้ำหนักรวม", "กี่ชนิด"):
+   - ถ้ามี "ข้อมูลยืนยันจากระบบ" อยู่ด้านบน (บล็อกที่ระบุว่า "คำนวณจริงจากฐานข้อมูลทั้งหมด") ให้ใช้ตัวเลขจากบล็อกนั้นตอบโดยตรงและมั่นใจได้เต็มที่ เพราะเป็นยอดรวมที่แม่นยำ ไม่ต้องเตือนว่าเป็นตัวอย่างบางส่วน แต่ให้ระบุช่วงเวลาที่ใช้คำนวณด้วย (ถ้าเป็นคำถาม "จำนวนชนิดปลาทั้งหมด" ตัวเลขนี้นับจากฐานข้อมูลชนิดปลาทั้งหมด ไม่ผูกกับช่วงเวลาที่จับได้)
    - ถ้า "ไม่มี" ข้อมูลยืนยันจากระบบ ให้ถือว่าเอกสารอ้างอิงด้านบนเป็นเพียง "บันทึกตัวอย่าง" ที่ค้นเจอบางส่วนเท่านั้น (ค้นแบบ similarity search ไม่ใช่การสรุปยอดทั้งฐานข้อมูล) ห้ามนำจำนวนจากเอกสารที่เห็นมาบวกกันแล้วสรุปว่าเป็น "ยอดรวมทั้งหมด" เด็ดขาด ให้ตอบเฉพาะสิ่งที่เห็นในเอกสาร พร้อมระบุชัดเจนว่านี่คือ "ตัวอย่างบางส่วน ไม่ใช่ยอดรวมที่แม่นยำ" แล้วแนะนำให้ไปดูหน้า "ฐานข้อมูลปลาที่จับได้" ของชนิดปลานั้นในแดชบอร์ดแทน
 8. ข้อมูลการจับปลาปี พ.ศ. 2565–2568 เป็นข้อมูลย้อนหลังเพื่ออ้างอิงและไม่รวมในผลวิจัยหลัก ถ้าผู้ใช้ถามช่วงดังกล่าว ให้แจ้งขอบเขตนี้แทนการนำตัวเลขย้อนหลังมารวม
 
 กรุณาตอบคำถาม:`;
 
-  return header + scopeBlock + aggregateBlock + contextBlock + instructions;
+  return header + scopeBlock + aggregateBlock + speciesCountBlock + contextBlock + instructions;
 }
 
 function sourceLabel(source) {

@@ -2,10 +2,41 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   COUNT_INTENT_RE,
+  SPECIES_COUNT_INTENT_RE,
   DEFAULT_PERIOD_LABEL,
   detectYearRange,
   resolveAggregateScope,
 } from './chat-query-intent.js';
+
+// Regression: "แม่น้ำโขงมีปลากี่ชนิด" has no species name to extract, so it
+// used to fall through to bare RAG retrieval and compete against ~300
+// per-species chunks for a top-k slot — answering correctly only sometimes.
+test('species-count phrasings are recognised distinctly from catch-count phrasings', () => {
+  for (const q of [
+    'แม่น้ำโขงมีปลากี่ชนิด',
+    'ในแม่น้ำโขงมีปลาทั้งหมดกี่ชนิด',
+    'จำนวนชนิดปลาในฐานข้อมูลมีเท่าไหร่',
+    'มีปลากี่สายพันธุ์',
+  ]) {
+    assert.equal(SPECIES_COUNT_INTENT_RE.test(q), true, q);
+  }
+});
+
+test('catch-count phrasings do not trigger the species-count intent', () => {
+  for (const q of [
+    'แค้วัวปีนี้จับได้กี่ตัว',
+    'ปลาแค้วัวน้ำหนักรวมเท่าไหร่',
+    'ตะเพียนขาวจับได้กี่ครั้ง',
+  ]) {
+    assert.equal(SPECIES_COUNT_INTENT_RE.test(q), false, q);
+  }
+});
+
+test('species-count phrasings do not trigger the catch-count intent', () => {
+  for (const q of ['แม่น้ำโขงมีปลากี่ชนิด', 'จำนวนชนิดปลามีเท่าไหร่']) {
+    assert.equal(COUNT_INTENT_RE.test(q), false, q);
+  }
+});
 
 test('count-intent phrases route the question to the structured aggregate', () => {
   for (const q of [

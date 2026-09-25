@@ -1,5 +1,5 @@
 import { db } from '@/lib/firebase';
-import { collection, getDocs } from 'firebase/firestore';
+import { collection, getDocs, getCountFromServer } from 'firebase/firestore';
 import { recordMatchesAnalyticsRange } from './fishing-analytics.js';
 import { intersectWithPrimaryStudyRange, recordMatchesResearchDataset } from './research-period.js';
 
@@ -60,4 +60,20 @@ export async function aggregateFishSpecies({ species, minDate, maxDate }) {
     totalCount,
     totalWeight: parseFloat(totalWeight.toFixed(2)),
   };
+}
+
+/**
+ * Total number of distinct fish species in the catalog (fish_species
+ * collection size), for questions like "แม่น้ำโขงมีปลากี่ชนิด". Separate
+ * from aggregateFishSpecies() above, which counts CATCHES of one named
+ * species — this counts entries in the species catalog itself and takes
+ * no species/date parameters.
+ *
+ * Uses getCountFromServer (a count-only query) instead of downloading every
+ * doc, matching the pattern already used for other collection-size lookups
+ * in this codebase (e.g. api/landing-data/route.js's users count).
+ */
+export async function getTotalSpeciesCount() {
+  const snapshot = await getCountFromServer(collection(db, 'fish_species'));
+  return snapshot.data().count;
 }
