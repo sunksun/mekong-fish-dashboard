@@ -664,7 +664,7 @@ export default function FishVerificationPage() {
         <Dialog open={lightbox.open} onClose={closeLightbox} maxWidth="md" fullWidth>
           <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pb: 1 }}>
             <Box>
-              <Typography variant="h6">{formatFishName(lightbox.fish)}</Typography>
+              <Typography variant="h6" component="span">{formatFishName(lightbox.fish)}</Typography>
             </Box>
             <IconButton onClick={closeLightbox} size="small"><Close /></IconButton>
           </DialogTitle>
@@ -705,7 +705,7 @@ export default function FishVerificationPage() {
         <Dialog open={recordsDialog.open} onClose={closeRecordsDialog} maxWidth="md" fullWidth>
           <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <Box>
-              <Typography variant="h6">
+              <Typography variant="h6" component="span" sx={{ display: 'block' }}>
                 บันทึกการจับ: {recordsDialog.fishName}
                 {recordsDialog.fishLocalName && (
                   <Typography component="span" variant="h6" color="text.secondary" fontWeight="normal">
@@ -714,7 +714,7 @@ export default function FishVerificationPage() {
                 )}
               </Typography>
               {!recordsDialog.loading && (
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" component="span" color="text.secondary" sx={{ display: 'block' }}>
                   พบ {recordsDialog.records.length} บันทึก
                 </Typography>
               )}
@@ -873,7 +873,7 @@ export default function FishVerificationPage() {
         {/* Record Photo Lightbox */}
         <Dialog open={recordPhotoLightbox.open} onClose={() => setRecordPhotoLightbox({ open: false, photo: null, name: '' })} maxWidth="md" fullWidth>
           <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 1 }}>
-            <Typography variant="subtitle1">{recordPhotoLightbox.name}</Typography>
+            <Typography variant="subtitle1" component="span">{recordPhotoLightbox.name}</Typography>
             <IconButton onClick={() => setRecordPhotoLightbox({ open: false, photo: null, name: '' })} size="small"><Close /></IconButton>
           </DialogTitle>
           <DialogContent sx={{ p: 1, bgcolor: 'grey.900', textAlign: 'center' }}>
