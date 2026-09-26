@@ -13,7 +13,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
 import {
-  collection, getDocs, query, where, orderBy, limit as fbLimit, getCountFromServer,
+  collection, getDocs, query, orderBy, limit as fbLimit,
 } from 'firebase/firestore';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { withCors, corsPreflightResponse } from '@/lib/cors';
@@ -55,7 +55,6 @@ export async function GET(request) {
       newsSnap,
       wisdomSnap,
       knowledgeSnap,
-      fishersCountSnap,
     ] = await Promise.all([
       getDocs(collection(db, 'featuredFishPhotos')),
       getDocs(collection(db, 'fish_species')),
@@ -65,7 +64,6 @@ export async function GET(request) {
       getDocs(query(collection(db, 'newsArticles'), orderBy('publishedAt', 'desc'), fbLimit(10))),
       getDocs(query(collection(db, 'fishingWisdom'), orderBy('createdAt', 'desc'), fbLimit(3))),
       getDocs(query(collection(db, 'knowledgeArticles'), orderBy('createdAt', 'desc'), fbLimit(3))),
-      getCountFromServer(query(collection(db, 'users'), where('role', '==', 'fisher'))),
     ]);
 
     // ── Featured fish photos ─────────────────────────────────
@@ -156,9 +154,20 @@ export async function GET(request) {
 
     // ── Fishing records → gallery + stats ────────────────────
     const allRecords = [];
+    // ชาวประมงที่ "มีบันทึกจริง" — นับ distinct ตาม pattern เดียวกับ dashboard
+    // (fisherInfo.id || userId): mobile ใช้ userId ของชาวประมง, web/FB ใช้ fisherInfo.id
+    // ถ้ามี ไม่งั้น fallback userId (บัญชีผู้บันทึก). ต่างจากเดิมที่นับ users role=fisher
+    // ซึ่งรวมบัญชีที่ยังไม่มีบันทึกด้วย
+    const fisherIds = new Set();
     fullRecordsSnap.forEach(doc => {
-      if (recordMatchesResearchDataset(doc.data())) allRecords.push({ id: doc.id, ...doc.data() });
+      const data = doc.data();
+      if (recordMatchesResearchDataset(data)) {
+        allRecords.push({ id: doc.id, ...data });
+        const fisherId = data.fisherInfo?.id || data.userId;
+        if (fisherId) fisherIds.add(fisherId);
+      }
     });
+    const totalFishers = fisherIds.size;
 
     const verifiedRecords = allRecords.filter(r => r.verified === true);
     const allSpecies = aggregateFishGalleryData(verifiedRecords, speciesLookup);
@@ -445,7 +454,7 @@ export async function GET(request) {
         totalWeight: parseFloat(fullTotalWeight.toFixed(1)),
         totalValue: parseFloat(totalValue.toFixed(1)),
         verifiedCount: fullVerifiedCount,
-        totalFishers: fishersCountSnap.data().count,
+        totalFishers,
       },
       dateRange: {
         earliest: earliestDate?.toISOString() || null,

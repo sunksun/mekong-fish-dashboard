@@ -2053,7 +2053,7 @@ export default function LandingClient() {
                             {stats.totalFishers}
                           </Typography>
                           <Typography variant="body2" sx={{ opacity: 0.8, color: 'white' }}>
-                            จำนวนชาวประมง
+                            ชาวประมงที่มีบันทึก
                           </Typography>
                         </Box>
                       </Box>
