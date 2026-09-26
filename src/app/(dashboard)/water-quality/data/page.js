@@ -56,17 +56,32 @@ import {
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceLine } from 'recharts';
 import { format } from 'date-fns';
 import { th } from 'date-fns/locale';
+import {
+  checkStandard, MRC_STANDARDS, standardRangeText, STANDARD_SOURCE,
+} from '@/lib/water-quality-helpers';
 
-// ประเมินสถานะคุณภาพน้ำแบบง่ายจากอุณหภูมิ, pH, DO
-function evaluateWaterQuality(temperature, pH, dissolvedOxygen) {
-  const tempGood = temperature >= 20 && temperature <= 30;
-  const pHGood = pH >= 6.5 && pH <= 8.5;
-  const doGood = dissolvedOxygen >= 5;
-
-  if (tempGood && pHGood && doGood) return 'excellent';
-  if ((tempGood && pHGood) || (tempGood && doGood) || (pHGood && doGood)) return 'good';
-  if (tempGood || pHGood || doGood) return 'fair';
-  return 'poor';
+// ประเมินสถานะคุณภาพน้ำจากทุกพารามิเตอร์ที่มีเกณฑ์ (worst-of)
+//
+// เดิมฟังก์ชันนี้ดูแค่ temp/pH/DO จึงตัดสินน้ำที่ "สารหนูเกินเกณฑ์" ว่า "ดีมาก"
+// ขัดกับการ์ดสารหนูที่ขึ้น Chip "เกินเกณฑ์" สีแดงในหน้าเดียวกัน
+// ตอนนี้ใช้ checkStandard() จาก helper กลางชุดเดียวกับหน้ารายงาน (As, TSS, EC,
+// อุณหภูมิ, pH, DO) แล้วยกระดับสถานะตามพารามิเตอร์ที่แย่ที่สุด:
+//   critical → poor, warning → fair, ผ่านทุกตัว → excellent/good ตามจำนวนที่ผ่าน
+function evaluateWaterQuality(record) {
+  const params = ['temperature', 'pH', 'tss', 'ec', 'dissolvedOxygen', 'arsenic'];
+  let hasCritical = false, hasWarning = false, known = 0;
+  for (const p of params) {
+    const c = checkStandard(p, record[p]);
+    if (c.level === 'unknown') continue;
+    known++;
+    if (c.level === 'critical') hasCritical = true;
+    else if (c.level === 'warning') hasWarning = true;
+  }
+  if (known === 0) return 'unknown';
+  if (hasCritical) return 'poor';
+  if (hasWarning) return 'fair';
+  // ผ่านทุกเกณฑ์ — ต้องมีข้อมูลหลักครบพอสมควรจึงจะให้ "ดีมาก"
+  return known >= 4 ? 'excellent' : 'good';
 }
 
 // สี/คีย์ประจำแต่ละ waterbody
@@ -88,45 +103,41 @@ const STATION_ID_MAP = {
   'แม่น้ำเลย': 'H0215'
 };
 
-// คำอธิบาย + เกณฑ์มาตรฐานแหล่งน้ำผิวดิน สำหรับการ์ดสรุปแต่ละพารามิเตอร์
-const PARAM_INFO = {
-  temperature: {
-    desc: 'อุณหภูมิของน้ำ ณ วันที่เก็บตัวอย่าง',
-    standard: 'ไม่มีเกณฑ์มาตรฐานตายตัว (ใช้ดูแนวโน้มตามฤดูกาล)',
-    evaluate: () => null
-  },
-  pH: {
-    desc: 'ความเป็นกรด-ด่างของน้ำ',
-    standard: 'มาตรฐานแหล่งน้ำผิวดินทุกประเภท: 5 – 9',
-    evaluate: (v) => (v == null ? null : v >= 5 && v <= 9 ? 'ผ่านเกณฑ์' : 'เกินเกณฑ์')
-  },
-  tss: {
-    desc: 'ปริมาณของแข็งแขวนลอย/ตะกอนในน้ำ ยิ่งสูงยิ่งขุ่น',
-    standard: 'ไม่มีเกณฑ์มาตรฐานตายตัว (ใช้ดูแนวโน้ม)',
-    evaluate: () => null
-  },
-  ec: {
-    desc: 'บ่งชี้ปริมาณแร่ธาตุ/เกลือที่ละลายในน้ำ',
-    standard: 'ไม่มีเกณฑ์มาตรฐานตายตัว (ใช้ดูแนวโน้ม)',
-    evaluate: () => null
-  },
-  dissolvedOxygen: {
-    desc: 'ออกซิเจนละลายในน้ำ สำคัญต่อสิ่งมีชีวิตในน้ำ',
-    standard: 'ขั้นต่ำ: ≥6 (ประเภท 2) / ≥4 (ประเภท 3) / ≥2 mg/L (ประเภท 4)',
-    evaluate: (v) => (v == null ? null : v >= 6 ? 'ผ่านเกณฑ์ (ประเภท 2)' : v >= 4 ? 'ผ่านเกณฑ์ (ประเภท 3)' : v >= 2 ? 'ผ่านเกณฑ์ (ประเภท 4)' : 'ต่ำกว่าเกณฑ์')
-  },
-  arsenic: {
-    desc: 'โลหะหนักที่เป็นพิษ มักปนมากับตะกอนช่วงน้ำหลาก',
-    standard: 'มาตรฐานแหล่งน้ำผิวดินทุกประเภท: ≤ 0.01 mg/L',
-    evaluate: (v) => (v == null ? null : v <= 0.01 ? 'ผ่านเกณฑ์' : 'เกินเกณฑ์')
-  }
+// คำอธิบายพารามิเตอร์สำหรับการ์ดสรุป
+// ส่วน "เกณฑ์" ดึงมาจาก MRC_STANDARDS กลาง (standardRangeText) ไม่พิมพ์ตัวเลขซ้ำ
+// เพื่อให้ข้อความเกณฑ์ · Chip · สถานะรวม มาจากแหล่งความจริงเดียวกันทั้งหมด
+// (เดิมการ์ดบอก pH 5–9, DO ≥6 แต่ระบบตัดสินจริงที่ 6–9 และ ≥5 จึงขัดกันเอง
+//  และการ์ด TSS/EC/อุณหภูมิบอก "ไม่มีเกณฑ์" ทั้งที่มีเกณฑ์เฝ้าระวังของโครงการ)
+const PARAM_DESC = {
+  temperature: 'อุณหภูมิของน้ำ ณ วันที่เก็บตัวอย่าง',
+  pH: 'ความเป็นกรด-ด่างของน้ำ',
+  tss: 'ปริมาณของแข็งแขวนลอย/ตะกอนในน้ำ ยิ่งสูงยิ่งขุ่น',
+  ec: 'บ่งชี้ปริมาณแร่ธาตุ/เกลือที่ละลายในน้ำ',
+  dissolvedOxygen: 'ออกซิเจนละลายในน้ำ สำคัญต่อสิ่งมีชีวิตในน้ำ',
+  arsenic: 'โลหะหนักที่เป็นพิษ มักปนมากับตะกอนช่วงน้ำหลาก',
 };
 
+// ข้อความเกณฑ์ของการ์ด — สร้างจาก helper กลาง พร้อมระบุที่มา (MRC vs เกณฑ์โครงการ)
+function paramStandardText(paramKey) {
+  const std = MRC_STANDARDS[paramKey];
+  if (!std) return 'ไม่มีเกณฑ์เปรียบเทียบ';
+  const tag = std.source === STANDARD_SOURCE.MRC
+    ? 'เกณฑ์ MRC สำหรับสิ่งมีชีวิตในน้ำ'
+    : 'เกณฑ์เฝ้าระวังของโครงการ (ไม่ใช่เกณฑ์ MRC)';
+  return `${standardRangeText(paramKey)} · ${tag}`;
+}
+
+// Chip สถานะรายพารามิเตอร์ — ใช้ checkStandard ชุดเดียวกับสถานะรวมและหน้ารายงาน
 function ParamStatusChip({ paramKey, value }) {
-  const status = PARAM_INFO[paramKey]?.evaluate(value);
-  if (!status) return null;
-  const color = status.startsWith('ผ่าน') ? 'success' : status === 'ต่ำกว่าเกณฑ์' ? 'warning' : 'error';
-  return <Chip label={status} color={color} size="small" sx={{ mt: 0.5 }} />;
+  const { level } = checkStandard(paramKey, value);
+  if (level === 'unknown') return null;
+  const map = {
+    pass: { label: 'ผ่านเกณฑ์', color: 'success' },
+    warning: { label: 'เกินเกณฑ์', color: 'warning' },
+    critical: { label: 'เกินเกณฑ์ (วิกฤต)', color: 'error' },
+  };
+  const { label, color } = map[level] || map.pass;
+  return <Chip label={label} color={color} size="small" sx={{ mt: 0.5 }} />;
 }
 
 function getWaterbodyStyle(name) {
@@ -202,19 +213,24 @@ export default function WaterQualityDataPage() {
         if (!docData.measuredDate) return;
         // ข้ามข้อมูล mock เก่าที่ไม่มี waterbody ตรงกับสถานี จ.เลย (แม่น้ำโขง/แม่น้ำเลย)
         if (!KNOWN_WATERBODIES.includes(docData.waterbody)) return;
-        data.push({
-          id: doc.id,
-          waterbody: docData.waterbody,
-          stationName: docData.stationName || '',
-          province: docData.province || '',
-          district: docData.district || '',
+        const measurement = {
           temperature: docData.temperature ?? null,
           pH: docData.pH ?? null,
           tss: docData.tss ?? null,
           ec: docData.ec ?? null,
           dissolvedOxygen: docData.dissolvedOxygen ?? null,
           arsenic: docData.arsenic ?? null,
-          status: docData.status || 'unknown',
+        };
+        data.push({
+          id: doc.id,
+          waterbody: docData.waterbody,
+          stationName: docData.stationName || '',
+          province: docData.province || '',
+          district: docData.district || '',
+          ...measurement,
+          // ประเมินสถานะใหม่จากค่าที่วัดได้เสมอ ไม่ใช้ค่า status ที่เก็บไว้เดิม
+          // เพื่อให้บันทึกที่ import ก่อนแก้เกณฑ์ (ไม่ดูสารหนู/TSS) แสดงผลถูกต้องด้วย
+          status: evaluateWaterQuality(measurement),
           measuredDate: docData.measuredDate?.toDate ? docData.measuredDate.toDate() : new Date(docData.measuredDate)
         });
       });
@@ -358,9 +374,7 @@ export default function WaterQualityDataPage() {
         const dissolvedOxygen = toNum(doStr);
         const arsenic = toNum(asStr);
 
-        const status = (temperature != null && pH != null && dissolvedOxygen != null)
-          ? evaluateWaterQuality(temperature, pH, dissolvedOxygen)
-          : 'unknown';
+        const status = evaluateWaterQuality({ temperature, pH, tss, ec, dissolvedOxygen, arsenic });
 
         const waterQualityData = {
           date: dateStr, // ใช้สำหรับตรวจสอบข้อมูลซ้ำ
@@ -552,10 +566,10 @@ export default function WaterQualityDataPage() {
                     </Box>
                     <ParamStatusChip paramKey="temperature" value={latestData.temperature} />
                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
-                      {PARAM_INFO.temperature.desc}
+                      {PARAM_DESC.temperature}
                     </Typography>
                     <Typography variant="caption" color="text.disabled" sx={{ display: 'block' }}>
-                      {PARAM_INFO.temperature.standard}
+                      {paramStandardText('temperature')}
                     </Typography>
                   </CardContent>
                 </Card>
@@ -575,10 +589,10 @@ export default function WaterQualityDataPage() {
                     </Box>
                     <ParamStatusChip paramKey="tss" value={latestData.tss} />
                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
-                      {PARAM_INFO.tss.desc}
+                      {PARAM_DESC.tss}
                     </Typography>
                     <Typography variant="caption" color="text.disabled" sx={{ display: 'block' }}>
-                      {PARAM_INFO.tss.standard}
+                      {paramStandardText('tss')}
                     </Typography>
                   </CardContent>
                 </Card>
@@ -598,10 +612,10 @@ export default function WaterQualityDataPage() {
                     </Box>
                     <ParamStatusChip paramKey="ec" value={latestData.ec} />
                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
-                      {PARAM_INFO.ec.desc}
+                      {PARAM_DESC.ec}
                     </Typography>
                     <Typography variant="caption" color="text.disabled" sx={{ display: 'block' }}>
-                      {PARAM_INFO.ec.standard}
+                      {paramStandardText('ec')}
                     </Typography>
                   </CardContent>
                 </Card>
@@ -626,10 +640,10 @@ export default function WaterQualityDataPage() {
                     </Box>
                     <ParamStatusChip paramKey="pH" value={latestData.pH} />
                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
-                      {PARAM_INFO.pH.desc}
+                      {PARAM_DESC.pH}
                     </Typography>
                     <Typography variant="caption" color="text.disabled" sx={{ display: 'block' }}>
-                      {PARAM_INFO.pH.standard}
+                      {paramStandardText('pH')}
                     </Typography>
                   </CardContent>
                 </Card>
@@ -649,10 +663,10 @@ export default function WaterQualityDataPage() {
                     </Box>
                     <ParamStatusChip paramKey="dissolvedOxygen" value={latestData.dissolvedOxygen} />
                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
-                      {PARAM_INFO.dissolvedOxygen.desc}
+                      {PARAM_DESC.dissolvedOxygen}
                     </Typography>
                     <Typography variant="caption" color="text.disabled" sx={{ display: 'block' }}>
-                      {PARAM_INFO.dissolvedOxygen.standard}
+                      {paramStandardText('dissolvedOxygen')}
                     </Typography>
                   </CardContent>
                 </Card>
@@ -672,10 +686,10 @@ export default function WaterQualityDataPage() {
                     </Box>
                     <ParamStatusChip paramKey="arsenic" value={latestData.arsenic} />
                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
-                      {PARAM_INFO.arsenic.desc}
+                      {PARAM_DESC.arsenic}
                     </Typography>
                     <Typography variant="caption" color="text.disabled" sx={{ display: 'block' }}>
-                      {PARAM_INFO.arsenic.standard}
+                      {paramStandardText('arsenic')}
                     </Typography>
                   </CardContent>
                 </Card>
@@ -690,7 +704,7 @@ export default function WaterQualityDataPage() {
             <Paper sx={{ p: 3, mb: 4 }}>
               <Typography variant="h6" fontWeight="bold" gutterBottom>อุณหภูมิ และ ออกซิเจนละลาย (DO)</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-                เส้นประแดง = เกณฑ์มาตรฐาน DO ขั้นต่ำ ประเภทที่ 2 (≥ 6 mg/L)
+                เส้นประแดง = เกณฑ์ DO ขั้นต่ำสำหรับสิ่งมีชีวิตในน้ำ (MRC) ({standardRangeText('dissolvedOxygen')})
               </Typography>
               <ResponsiveContainer width="100%" height={350}>
                 <LineChart data={chartData}>
@@ -700,7 +714,7 @@ export default function WaterQualityDataPage() {
                   <YAxis yAxisId="right" orientation="right" label={{ value: 'DO (mg/L)', angle: 90, position: 'insideRight' }} />
                   <Tooltip />
                   <Legend />
-                  <ReferenceLine yAxisId="right" y={6} stroke="#f44336" strokeDasharray="5 5" />
+                  <ReferenceLine yAxisId="right" y={MRC_STANDARDS.dissolvedOxygen.min} stroke="#f44336" strokeDasharray="5 5" />
                   {activeWaterbodies.map((wb) => {
                     const { key, color } = getWaterbodyStyle(wb);
                     return (
@@ -723,7 +737,7 @@ export default function WaterQualityDataPage() {
             <Paper sx={{ p: 3, mb: 4 }}>
               <Typography variant="h6" fontWeight="bold" gutterBottom>ค่าความเป็นกรด-ด่าง (pH)</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-                เส้นประแดง = เกณฑ์มาตรฐานแหล่งน้ำผิวดิน (5 - 9)
+                เส้นประแดง = เกณฑ์ pH สำหรับสิ่งมีชีวิตในน้ำ (MRC) ({MRC_STANDARDS.pH.min} - {MRC_STANDARDS.pH.max})
               </Typography>
               <ResponsiveContainer width="100%" height={300}>
                 <LineChart data={chartData}>
@@ -732,8 +746,8 @@ export default function WaterQualityDataPage() {
                   <YAxis domain={[0, 14]} label={{ value: 'pH', angle: -90, position: 'insideLeft' }} />
                   <Tooltip />
                   <Legend />
-                  <ReferenceLine y={5} stroke="#f44336" strokeDasharray="5 5" />
-                  <ReferenceLine y={9} stroke="#f44336" strokeDasharray="5 5" />
+                  <ReferenceLine y={MRC_STANDARDS.pH.min} stroke="#f44336" strokeDasharray="5 5" />
+                  <ReferenceLine y={MRC_STANDARDS.pH.max} stroke="#f44336" strokeDasharray="5 5" />
                   {activeWaterbodies.map((wb) => {
                     const { key, color } = getWaterbodyStyle(wb);
                     return (
@@ -781,7 +795,7 @@ export default function WaterQualityDataPage() {
             <Paper sx={{ p: 3, mb: 4 }}>
               <Typography variant="h6" fontWeight="bold" gutterBottom>สารหนู (Arsenic, As)</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-                เส้นประแดง = เกณฑ์มาตรฐานแหล่งน้ำผิวดินทุกประเภท (≤ 0.01 mg/L)
+                เส้นประแดง = เกณฑ์สารหนูสำหรับสิ่งมีชีวิตในน้ำ (MRC) ({standardRangeText('arsenic')})
               </Typography>
               <ResponsiveContainer width="100%" height={300}>
                 <LineChart data={chartData}>
@@ -790,7 +804,7 @@ export default function WaterQualityDataPage() {
                   <YAxis label={{ value: 'สารหนู (mg/L)', angle: -90, position: 'insideLeft' }} />
                   <Tooltip />
                   <Legend />
-                  <ReferenceLine y={0.01} stroke="#f44336" strokeDasharray="5 5" />
+                  <ReferenceLine y={MRC_STANDARDS.arsenic.max} stroke="#f44336" strokeDasharray="5 5" />
                   {activeWaterbodies.map((wb) => {
                     const { key, color } = getWaterbodyStyle(wb);
                     return (
@@ -938,6 +952,12 @@ export default function WaterQualityDataPage() {
             </Button>
           </DialogActions>
         </Dialog>
+
+        <Box sx={{ mt: 4, pt: 2, borderTop: '1px solid', borderColor: 'divider' }}>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center' }}>
+            แหล่งข้อมูล: ส่วนอุทกวิทยาที่ 2 เลย (เชียงคาน)
+          </Typography>
+        </Box>
       </Box>
     </DashboardLayout>
   );
