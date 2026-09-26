@@ -92,6 +92,11 @@ export default function WaterQualityAnalysisReportContent() {
           {tab === 4 && <AnomalyTab data={data} />}
         </>
       )}
+
+      <Divider sx={{ mt: 4, mb: 2 }} />
+      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center' }}>
+        แหล่งข้อมูล: ส่วนอุทกวิทยาที่ 2 เลย (เชียงคาน)
+      </Typography>
     </Container>
   );
 }
@@ -208,6 +213,10 @@ function WqiTimelineTab({ data }) {
           <br />
           ดัชนีนี้<strong>ไม่ใช่ดัชนี WQI ทางการของ MRC หรือของกรมควบคุมมลพิษ</strong> แต่เป็นเครื่องมือคัดกรองที่โครงการกำหนดน้ำหนักขึ้นเอง
           จึงใช้เปรียบเทียบภายในชุดข้อมูลนี้เท่านั้น ห้ามนำไปอ้างอิงข้ามงานวิจัย
+          <br />
+          <strong>ดัชนีนี้ไม่รวมแบคทีเรีย (ฟีคัลโคลิฟอร์ม FCB / โคลิฟอร์มทั้งหมด TCB)</strong> ซึ่งเป็นตัวชี้วัดการปนเปื้อนเชื้อโรคที่สำคัญ
+          ระดับที่แสดงจึงอาจ<strong>ดีกว่าคุณภาพน้ำจริง</strong> — ในบางรอบเก็บตัวอย่าง FCB/TCB เกินเกณฑ์แหล่งน้ำผิวดินประเภทที่ 2
+          ทำให้การประเมินของหน่วยงานต้นทาง (ส่วนอุทกวิทยาที่ 2 เลย) ต่ำกว่าค่าที่ดัชนีนี้คำนวณได้ ควรอ่านประกอบกับรายงานผลวิเคราะห์ฉบับเต็ม
         </Alert>
         <ResponsiveContainer width="100%" height={400}>
           <LineChart data={chartData}>
