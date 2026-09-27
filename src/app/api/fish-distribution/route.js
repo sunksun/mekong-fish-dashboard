@@ -5,6 +5,7 @@ import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { withCors, corsPreflightResponse } from '@/lib/cors';
 import { recordMatchesResearchDataset } from '@/lib/research-period';
 import { buildFamilyColorMap, familyColor } from '@/lib/fish-family-colors';
+import { isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
 
 export async function OPTIONS() {
   return corsPreflightResponse();
@@ -94,6 +95,8 @@ export async function GET(request) {
           const smallOffsetLng = seededOffset(`${markerSeed}-lng`);
 
           const speciesName = fish.name || 'ไม่ระบุ';
+          // กันกุ้ง/placeholder ออกจากหมุดปลา (สอดคล้อง landing/analytics)
+          if (isExcludedOrPlaceholder(speciesName)) return;
           const family = familyByName.get(speciesName) || null;
 
           const fishItem = {

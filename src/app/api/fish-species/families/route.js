@@ -15,6 +15,7 @@ import { collection, getDocs } from 'firebase/firestore';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { withCors, corsPreflightResponse } from '@/lib/cors';
 import { normalizeIucnStatus } from '@/lib/iucn-conservation';
+import { isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
 
 export async function OPTIONS() {
   return corsPreflightResponse();
@@ -39,6 +40,9 @@ export async function GET(request) {
       const d = doc.data();
       const name = (d.thai_name || d.common_name_thai || '').trim();
       if (!name) return; // ข้าม doc ที่ไม่มีชื่อ (สอดคล้องกับ landing)
+      // กันสัตว์น้ำที่ไม่ใช่ปลา (กุ้ง 3 ชนิด) ออกจากสถิติ "วงศ์ปลา" — สอดคล้องกับ
+      // landing/analytics ที่ใช้ exclude-list เดียวกัน (fish_species มีกุ้งปนอยู่)
+      if (isExcludedOrPlaceholder(name)) return;
       const family = d.group || d.family_thai || FALLBACK_FAMILY;
       if (!familyMap.has(family)) familyMap.set(family, new Map());
       const species = familyMap.get(family);
