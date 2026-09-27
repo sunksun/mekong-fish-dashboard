@@ -62,12 +62,11 @@ function SpotRow({ spot, rank }) {
         <TableCell align="right">{spot.totalCount} ตัว</TableCell>
         <TableCell align="right">{spot.totalWeight.toLocaleString('th-TH', { maximumFractionDigits: 2 })} กก.</TableCell>
         <TableCell align="right">{spot.recordCount} ครั้ง</TableCell>
-        <TableCell align="right">{spot.minLength == null ? '—' : `${spot.minLength}–${spot.maxLength} ซม.`}</TableCell>
       </TableRow>
 
       {/* Expanded species breakdown */}
       <TableRow>
-        <TableCell colSpan={7} sx={{ py: 0, px: 0 }}>
+        <TableCell colSpan={6} sx={{ py: 0, px: 0 }}>
           <Collapse in={open} timeout="auto" unmountOnExit>
             <Box sx={{ px: 4, py: 2, bgcolor: '#fafafa', borderBottom: '1px solid #e0e0e0' }}>
               <Typography variant="subtitle2" fontWeight="bold" mb={1} color="text.secondary">
@@ -413,7 +412,6 @@ export default function SpotsReportContent() {
                       <TableCell align="right">จำนวนตัว</TableCell>
                       <TableCell align="right">น้ำหนัก</TableCell>
                       <TableCell align="right">จำนวนบันทึก</TableCell>
-                      <TableCell align="right">ช่วงขนาด</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
@@ -432,7 +430,6 @@ export default function SpotsReportContent() {
                   <strong>คลิกที่แถว</strong> เพื่อขยายดูรายชนิดปลาที่จับได้ในจุดนั้น พร้อมจำนวน น้ำหนัก และสัดส่วน
                   <br />
                   <strong>ประโยชน์:</strong> ใช้คัดเลือกจุดที่ควรศึกษาต่อจากความถี่และความหลากหลายในบันทึก
-                  ช่วงขนาดเป็นค่าต่ำสุด–สูงสุดของกลุ่มตัวอย่างที่มีข้อมูล ไม่ใช่การแจกแจงความยาวรายตัว
                   โดยต้องพิจารณาความพยายามจับ ฤดูกาล และความครบถ้วนของข้อมูลร่วมด้วย
                 </Typography>
               </Box>
