@@ -1433,13 +1433,17 @@ export default function LandingClient() {
         <Container maxWidth="lg">
           <Box textAlign="center" mb={6}>
             <Typography variant="h4" component="h2" fontWeight="bold" gutterBottom>
-              วงศ์ปลาที่พบมากที่สุด จากทั้งหมด{' '}
+              วงศ์ปลาที่จับได้จริง{' '}
               <Box component="span" sx={{ color: 'primary.main', fontWeight: 700 }}>
                 {(fishFamiliesMeta?.totalFamilies ?? '—')} วงศ์
               </Box>
             </Typography>
             <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 700, mx: 'auto' }}>
-              การจัดกลุ่มปลาในฐานข้อมูลตามวงศ์ เพื่อศึกษาความหลากหลายทางชีวภาพในแม่น้ำโขง
+              จัดกลุ่มตามวงศ์จากบันทึกการจับปลาจริง
+              {fishFamiliesMeta?.totalCatches != null && (
+                <> รวม {fishFamiliesMeta.totalCatches.toLocaleString()} ครั้ง</>
+              )}
+              {' '}(จากที่มีในฐานข้อมูล {fishFamiliesMeta?.totalCatalogFamilies ?? '—'} วงศ์)
             </Typography>
           </Box>
 
@@ -1483,8 +1487,13 @@ export default function LandingClient() {
                   </Typography>
 
                   <Typography variant="body2" color="text.secondary">
-                    {family.count} ชนิด
+                    {family.count?.toLocaleString()} ครั้ง
                   </Typography>
+                  {family.speciesCount != null && (
+                    <Typography variant="caption" color="text.secondary">
+                      {family.speciesCount} ชนิด
+                    </Typography>
+                  )}
                 </Card>
               </Box>
             ))}
@@ -1497,11 +1506,11 @@ export default function LandingClient() {
               textAlign="center"
               sx={{ mt: 3, maxWidth: 700, mx: 'auto' }}
             >
-              แสดง {fishFamiliesMeta.shownFamilies} วงศ์ที่มีจำนวนชนิดมากที่สุด
+              แสดง {fishFamiliesMeta.shownFamilies} วงศ์ที่จับได้บ่อยที่สุด
               {fishFamiliesMeta.hiddenFamilies > 0 && (
-                <> (ยังมีอีก {fishFamiliesMeta.hiddenFamilies} วงศ์ {fishFamiliesMeta.hiddenSpecies} ชนิดที่ไม่ได้แสดง)</>
+                <> (ยังมีอีก {fishFamiliesMeta.hiddenFamilies} วงศ์ {fishFamiliesMeta.hiddenCatches?.toLocaleString()} ครั้งที่ไม่ได้แสดง)</>
               )}
-              {' · '}ค่าร้อยละคิดจากจำนวนชนิดทั้งหมด {fishFamiliesMeta.totalSpecies} ชนิดในฐานข้อมูล
+              {' · '}ค่าร้อยละคิดจากการจับปลาทั้งหมด {fishFamiliesMeta.totalCatches?.toLocaleString()} ครั้ง
             </Typography>
           )}
         </Container>

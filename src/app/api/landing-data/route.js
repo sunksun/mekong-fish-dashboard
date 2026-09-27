@@ -20,8 +20,9 @@ import { withCors, corsPreflightResponse } from '@/lib/cors';
 import { getCachedFishingRecordsDocs } from '@/lib/fishing-records-cache';
 import { buildWaterAlerts } from '@/lib/water-alerts';
 import { formatThaiShort } from '@/lib/date-format';
-import { getRecordDate, isVerified } from '@/lib/firestore-helpers';
+import { getRecordDate, isVerified, isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
 import { recordMatchesResearchDataset } from '@/lib/research-period';
+import { FAMILY_PALETTE, OTHER_FAMILY_COLOR } from '@/lib/fish-family-colors';
 import {
   aggregateFishGalleryData,
   economicQuantityThreshold,
@@ -134,36 +135,11 @@ export async function GET(request) {
       }
     });
 
-    // Fish families for chart
-    const familyColors = ['#1976d2', '#f57c00', '#388e3c', '#d32f2f', '#9c27b0', '#00acc1', '#fbc02d', '#e91e63', '#757575'];
-    const totalSpeciesCount = Object.values(familyMap).reduce((s, set) => s + set.size, 0);
-    // จำนวนวงศ์ทั้งหมดที่มีจริงใน fish_species (แทนเลข hardcoded บน UI)
-    const FAMILY_CARD_LIMIT = 9;
-    const sortedFamilies = Object.entries(familyMap)
-      .map(([name, set]) => ({ name, count: set.size }))
-      .sort((a, b) => {
-        if (a.name === 'วงศ์อื่นๆ') return 1;
-        if (b.name === 'วงศ์อื่นๆ') return -1;
-        return b.count - a.count;
-      });
-    const totalFamilies = sortedFamilies.length;
-    const fishFamilies = sortedFamilies
-      .slice(0, FAMILY_CARD_LIMIT)
-      .map((f, i) => ({
-        name: f.name,
-        count: f.count,
-        percentage: totalSpeciesCount > 0 ? parseFloat(((f.count / totalSpeciesCount) * 100).toFixed(1)) : 0,
-        color: familyColors[i % familyColors.length],
-      }));
-    // สรุปวงศ์ที่ไม่ได้แสดงเป็นการ์ด (เพื่อบอกผู้ใช้ว่ามีวงศ์อื่นถูกซ่อน)
-    const hiddenFamilies = sortedFamilies.slice(FAMILY_CARD_LIMIT);
-    const fishFamiliesMeta = {
-      totalFamilies,
-      totalSpecies: totalSpeciesCount,
-      shownFamilies: fishFamilies.length,
-      hiddenFamilies: hiddenFamilies.length,
-      hiddenSpecies: hiddenFamilies.reduce((s, f) => s + f.count, 0),
-    };
+    // จำนวนวงศ์/ชนิดในแคตตาล็อก fish_species (ใช้เป็น context เทียบกับการจับจริง)
+    const totalCatalogFamilies = Object.keys(familyMap).length;
+    const totalCatalogSpecies = Object.values(familyMap).reduce((s, set) => s + set.size, 0);
+    // การ์ด "วงศ์ปลา" คำนวณจากการจับจริง (fishingRecords) ด้านล่าง หลังอ่าน allRecords
+    // — ดู buildCaughtFamilies() ที่ตามหลัง allRecords
 
     // ── Fishing records → gallery + stats ────────────────────
     const allRecords = [];
@@ -181,6 +157,60 @@ export async function GET(request) {
       }
     });
     const totalFishers = fisherIds.size;
+
+    // ── การ์ด "วงศ์ปลาที่จับได้จริง" — นับจาก allRecords (การจับจริง) ไม่ใช่แคตตาล็อก ──
+    // เกณฑ์เดียวกับ "การจับปลาทั้งหมด (ครั้ง)" = totalRecords: allRecords ผ่าน
+    // recordMatchesResearchDataset แล้ว. นับ "ครั้ง" = จำนวน record ที่พบวงศ์นั้น
+    // อย่างน้อย 1 ตัว (1 record ที่มีปลาวงศ์เดียวกัน 3 ตัว = 1 ครั้งของวงศ์นั้น)
+    const totalCatches = allRecords.length; // = ตัวเลข "การจับปลาทั้งหมด (ครั้ง)"
+    const caughtFamilyCatches = new Map();  // วงศ์ → จำนวนครั้ง (record)
+    const caughtFamilySpecies = new Map();  // วงศ์ → Set<ชื่อชนิดที่จับได้จริง>
+    for (const record of allRecords) {
+      const fishList = record.fishData || record.fishList || [];
+      if (!Array.isArray(fishList)) continue;
+      const famsInRecord = new Set();
+      for (const fish of fishList) {
+        const name = (fish.species || fish.name || '').trim();
+        // กรอง placeholder/excluded ให้ตรงกับ dashboard/analytics (เช่น ตัด "Palaemonidae"
+        // ที่เป็นวงศ์กุ้ง ไม่ใช่ปลา) เพื่อให้จำนวนวงศ์สอดคล้องกับ "การจับปลาทั้งหมด (ครั้ง)"
+        if (isExcludedOrPlaceholder(name)) continue;
+        const family = speciesLookup[name]?.group; // group = family_thai
+        if (!family) continue; // join วงศ์ไม่ติด → ไม่นับเข้าวงศ์ใด (สอดคล้อง 99.5% match)
+        famsInRecord.add(family);
+        if (!caughtFamilySpecies.has(family)) caughtFamilySpecies.set(family, new Set());
+        caughtFamilySpecies.get(family).add(name);
+      }
+      for (const fam of famsInRecord) {
+        caughtFamilyCatches.set(fam, (caughtFamilyCatches.get(fam) || 0) + 1);
+      }
+    }
+    const FAMILY_CARD_LIMIT = 10;
+    const sortedCaughtFamilies = [...caughtFamilyCatches.entries()]
+      .map(([name, catches]) => ({ name, catches, speciesCount: caughtFamilySpecies.get(name)?.size || 0 }))
+      .sort((a, b) => b.catches - a.catches);
+    const totalCaughtFamilies = sortedCaughtFamilies.length;
+    const fishFamilies = sortedCaughtFamilies
+      .slice(0, FAMILY_CARD_LIMIT)
+      .map((f, i) => ({
+        name: f.name,
+        count: f.catches,               // จำนวนครั้ง (record) — ตัวเลขหลักบนการ์ด
+        speciesCount: f.speciesCount,   // จำนวนชนิดที่จับได้จริงในวงศ์นั้น
+        percentage: totalCatches > 0 ? parseFloat(((f.catches / totalCatches) * 100).toFixed(1)) : 0,
+        // การ์ดเกินจำนวนสีใน palette (8) → วนสีกลับ ไม่ให้สีหาย (undefined)
+        color: FAMILY_PALETTE[i % FAMILY_PALETTE.length] || OTHER_FAMILY_COLOR,
+      }));
+    const hiddenCaughtFamilies = sortedCaughtFamilies.slice(FAMILY_CARD_LIMIT);
+    const fishFamiliesMeta = {
+      basis: 'caught',                  // ระบุชัดว่านับจากการจับจริง
+      totalFamilies: totalCaughtFamilies, // วงศ์ที่จับได้จริง (เช่น 25)
+      totalCatches,                     // = การจับปลาทั้งหมด (ครั้ง)
+      shownFamilies: fishFamilies.length,
+      hiddenFamilies: hiddenCaughtFamilies.length,
+      hiddenCatches: hiddenCaughtFamilies.reduce((s, f) => s + f.catches, 0),
+      // context: ทะเบียนแคตตาล็อกมีกี่วงศ์/ชนิด (ไว้เทียบ ไม่ใช่ตัวเลขหลัก)
+      totalCatalogFamilies,
+      totalCatalogSpecies,
+    };
 
     const verifiedRecords = allRecords.filter(r => r.verified === true);
     const allSpecies = aggregateFishGalleryData(verifiedRecords, speciesLookup);
