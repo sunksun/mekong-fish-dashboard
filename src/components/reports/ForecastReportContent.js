@@ -281,7 +281,7 @@ export default function ForecastReportContent() {
           มีข้อมูล {quality.coverage.observedMonths} เดือน จาก {quality.coverage.studyYearMonths || quality.coverage.expectedMonths} เดือนของปี {quality.coverage.studyYear ? toThaiYear(quality.coverage.studyYear) : ''} ที่ผ่านมาแล้ว
           {quality.coverage.studyYearMissingMonths?.length > 0 && ` (ขาด ${quality.coverage.studyYearMissingMonths.length} เดือน)`}
           {' · '}ภายในช่วงที่มีข้อมูล ({quality.coverage.observedMonths}/{quality.coverage.expectedMonths} เดือน) ขาดไป {quality.coverage.missingMonths?.length ?? 0} เดือน
-          {' · '}เดือนที่ไม่มีการเก็บข้อมูลแสดงเป็นช่องว่าง · เดือนปัจจุบันไม่ถูกใช้ฝึกโมเดล
+          {' · '}เดือนที่ไม่มีการเก็บข้อมูลแสดงเป็นช่องว่าง · เดือนปัจจุบันยังเก็บข้อมูลไม่ครบทั้งเดือน จึงไม่ถูกใช้ฝึกโมเดล (ยอดครึ่งเดือนจะดึงเส้นแนวโน้มให้ต่ำผิดจริง)
         </Alert>
       )}
 
