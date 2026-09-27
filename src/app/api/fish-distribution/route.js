@@ -12,6 +12,20 @@ export async function OPTIONS() {
 // Force dynamic rendering because this route uses request.url
 export const dynamic = 'force-dynamic';
 
+// Deterministic pseudo-random offset (~±20m) derived from a stable seed string.
+// Using a hash instead of Math.random() keeps each fish marker at a FIXED jittered
+// position: markers at the same coordinate still fan out when zoomed in, but they no
+// longer jump to new spots every time the cached response is regenerated.
+function seededOffset(seed) {
+  let h = 2166136261; // FNV-1a
+  for (let i = 0; i < seed.length; i++) {
+    h ^= seed.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  // Map to [-0.0001, 0.0001] (~±11m at this latitude)
+  return ((h >>> 0) / 0xffffffff - 0.5) * 0.0002;
+}
+
 // Enable caching with revalidation every 2 minutes (120 seconds)
 // Fish distribution data changes more frequently, so use shorter cache
 export const revalidate = 120;
@@ -53,9 +67,11 @@ export async function GET(request) {
 
         // แปลงแต่ละปลาใน fishList ให้เป็น marker แยกกัน
         record.fishList.forEach((fish, index) => {
-          // เพิ่ม offset เล็กน้อย (~5-20 เมตร) เพื่อให้หมุดที่จุดเดียวกันแยกได้เมื่อ zoom เข้า
-          const smallOffset = (Math.random() - 0.5) * 0.0002; // ~20 เมตร
-          const smallOffsetLng = (Math.random() - 0.5) * 0.0002;
+          // เพิ่ม offset เล็กน้อย (~±11 เมตร) เพื่อให้หมุดที่จุดเดียวกันแยกได้เมื่อ zoom เข้า
+          // ใช้ค่า deterministic จาก doc.id+index เพื่อให้ตำแหน่งคงที่ ไม่เด้งทุกครั้งที่ cache regenerate
+          const markerSeed = `${doc.id}-${fish.id || index}`;
+          const smallOffset = seededOffset(`${markerSeed}-lat`);
+          const smallOffsetLng = seededOffset(`${markerSeed}-lng`);
 
           const fishItem = {
             id: `${doc.id}-${fish.id || index}`,

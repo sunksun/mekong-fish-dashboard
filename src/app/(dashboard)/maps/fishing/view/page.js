@@ -574,8 +574,10 @@ export default function FishingMapViewPage() {
               startIcon={<LocationOn />}
               onClick={() => {
                 if (selectedFish) {
+                  const lat = selectedFish.originalLatitude || selectedFish.latitude;
+                  const lng = selectedFish.originalLongitude || selectedFish.longitude;
                   window.open(
-                    `https://www.google.com/maps?q=${selectedFish.latitude},${selectedFish.longitude}`,
+                    `https://www.google.com/maps?q=${lat},${lng}`,
                     '_blank'
                   );
                 }
