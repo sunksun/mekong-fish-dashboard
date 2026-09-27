@@ -4,6 +4,7 @@ import { collection, getDocs } from 'firebase/firestore';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { withCors, corsPreflightResponse } from '@/lib/cors';
 import { recordMatchesResearchDataset } from '@/lib/research-period';
+import { buildFamilyColorMap, familyColor } from '@/lib/fish-family-colors';
 
 export async function OPTIONS() {
   return corsPreflightResponse();
@@ -37,11 +38,30 @@ export async function GET(request) {
   try {
     // Read the complete collection, then apply the shared study-period rule.
     // This avoids silently truncating GIS markers once the primary dataset exceeds a fixed cap.
-    const querySnapshot = await getDocs(collection(db, 'fishingRecords'));
+    // ดึง fish_species มาด้วยเพื่อ join ชื่อปลา → วงศ์ (สำหรับสีหมุดตามวงศ์)
+    const [querySnapshot, speciesSnapshot] = await Promise.all([
+      getDocs(collection(db, 'fishingRecords')),
+      getDocs(collection(db, 'fish_species')),
+    ]);
+
+    // lookup: ชื่อไทย/ท้องถิ่น → วงศ์ (group=family_thai) — pattern เดียวกับ families API
+    const familyByName = new Map();
+    speciesSnapshot.forEach((doc) => {
+      const d = doc.data();
+      const family = d.group || d.family_thai || null;
+      if (!family) return;
+      for (const k of [d.thai_name, d.common_name_thai, d.local_name]) {
+        for (const part of String(k || '').split(/[,/]/)) {
+          const key = part.trim();
+          if (key && !familyByName.has(key)) familyByName.set(key, family);
+        }
+      }
+    });
 
     let fishData = [];
     let totalFishCount = 0;
     const speciesSet = new Set();
+    const familyCountMap = new Map(); // วงศ์ → จำนวนหมุด (ไว้จัดอันดับสี)
 
     querySnapshot.forEach((doc) => {
       const record = doc.data();
@@ -73,10 +93,14 @@ export async function GET(request) {
           const smallOffset = seededOffset(`${markerSeed}-lat`);
           const smallOffsetLng = seededOffset(`${markerSeed}-lng`);
 
+          const speciesName = fish.name || 'ไม่ระบุ';
+          const family = familyByName.get(speciesName) || null;
+
           const fishItem = {
             id: `${doc.id}-${fish.id || index}`,
             recordId: doc.id,
-            species: fish.name || 'ไม่ระบุ',
+            species: speciesName,
+            family, // วงศ์ปลา (null ถ้า join ไม่ติด)
             quantity: parseInt(fish.count) || 0,
             weight: parseFloat(fish.weight) || 0,
             minLength: parseFloat(fish.minLength) || 0,
@@ -107,9 +131,16 @@ export async function GET(request) {
           fishData.push(fishItem);
           totalFishCount += fishItem.quantity;
           speciesSet.add(fishItem.species);
+          if (family) familyCountMap.set(family, (familyCountMap.get(family) || 0) + 1);
         });
       }
     });
+
+    // จัดสีตามวงศ์: Top-8 วงศ์ที่มีหมุดมากสุดได้สีเฉพาะ ที่เหลือ+ไม่ระบุ = เทา "อื่นๆ"
+    const familyCounts = Array.from(familyCountMap.entries()).map(([family, count]) => ({ family, count }));
+    const { colorByFamily, legend: familyLegend } = buildFamilyColorMap(familyCounts);
+    // stamp สีลงแต่ละหมุด เพื่อให้ client วาดได้เลยไม่ต้องคำนวณซ้ำ
+    fishData.forEach((item) => { item.familyColor = familyColor(colorByFamily, item.family); });
 
     // Calculate stats
     const stats = {
@@ -123,7 +154,8 @@ export async function GET(request) {
     return withCors(NextResponse.json({
       success: true,
       data: fishData,
-      stats
+      stats,
+      familyLegend
     }));
 
   } catch (error) {

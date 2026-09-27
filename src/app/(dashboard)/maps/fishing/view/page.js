@@ -30,6 +30,7 @@ export default function FishingMapViewPage() {
   const router = useRouter();
   const [spots, setSpots] = useState([]);
   const [fishDistribution, setFishDistribution] = useState([]);
+  const [familyLegend, setFamilyLegend] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedSpot, setSelectedSpot] = useState(null);
@@ -110,6 +111,7 @@ export default function FishingMapViewPage() {
       const result = await response.json();
       if (result.success) {
         setFishDistribution(result.data || []);
+        setFamilyLegend(result.familyLegend || []);
       } else {
         console.error('Fish distribution API returned success: false');
       }
@@ -232,9 +234,33 @@ export default function FishingMapViewPage() {
         <Alert severity="info" sx={{ mt: 2 }}>
           <Typography variant="body2">
             💡 <strong>คำแนะนำ:</strong>
-            หมุดสีแดง 📍 = จุดจับปลา | หมุดสีน้ำเงิน 🐟 = การกระจายตัวของปลา
+            หมุด 📍 = จุดจับปลา | หมุดวงกลม 🐟 = ปลาที่จับได้ (สีตามวงศ์ปลา ดูคำอธิบายสีด้านล่าง)
           </Typography>
         </Alert>
+
+        {/* Family color legend */}
+        {showFishMarkers && familyLegend.length > 0 && (
+          <Paper variant="outlined" sx={{ mt: 2, p: 2, borderRadius: 2 }}>
+            <Typography variant="subtitle2" fontWeight="bold" gutterBottom>
+              คำอธิบายสีหมุดปลา (ตามวงศ์)
+            </Typography>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+              {familyLegend.map((f) => (
+                <Chip
+                  key={f.name}
+                  size="small"
+                  label={`${f.name} (${f.count})`}
+                  sx={{
+                    bgcolor: `${f.color}18`,
+                    color: f.color,
+                    fontWeight: 600,
+                    border: `1.5px solid ${f.color}`,
+                  }}
+                />
+              ))}
+            </Box>
+          </Paper>
+        )}
 
         {/* Info Dialog */}
         <Dialog
