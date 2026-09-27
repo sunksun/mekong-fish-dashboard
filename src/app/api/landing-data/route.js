@@ -137,20 +137,33 @@ export async function GET(request) {
     // Fish families for chart
     const familyColors = ['#1976d2', '#f57c00', '#388e3c', '#d32f2f', '#9c27b0', '#00acc1', '#fbc02d', '#e91e63', '#757575'];
     const totalSpeciesCount = Object.values(familyMap).reduce((s, set) => s + set.size, 0);
-    const fishFamilies = Object.entries(familyMap)
+    // จำนวนวงศ์ทั้งหมดที่มีจริงใน fish_species (แทนเลข hardcoded บน UI)
+    const FAMILY_CARD_LIMIT = 9;
+    const sortedFamilies = Object.entries(familyMap)
       .map(([name, set]) => ({ name, count: set.size }))
       .sort((a, b) => {
         if (a.name === 'วงศ์อื่นๆ') return 1;
         if (b.name === 'วงศ์อื่นๆ') return -1;
         return b.count - a.count;
-      })
-      .slice(0, 9)
+      });
+    const totalFamilies = sortedFamilies.length;
+    const fishFamilies = sortedFamilies
+      .slice(0, FAMILY_CARD_LIMIT)
       .map((f, i) => ({
         name: f.name,
         count: f.count,
         percentage: totalSpeciesCount > 0 ? parseFloat(((f.count / totalSpeciesCount) * 100).toFixed(1)) : 0,
         color: familyColors[i % familyColors.length],
       }));
+    // สรุปวงศ์ที่ไม่ได้แสดงเป็นการ์ด (เพื่อบอกผู้ใช้ว่ามีวงศ์อื่นถูกซ่อน)
+    const hiddenFamilies = sortedFamilies.slice(FAMILY_CARD_LIMIT);
+    const fishFamiliesMeta = {
+      totalFamilies,
+      totalSpecies: totalSpeciesCount,
+      shownFamilies: fishFamilies.length,
+      hiddenFamilies: hiddenFamilies.length,
+      hiddenSpecies: hiddenFamilies.reduce((s, f) => s + f.count, 0),
+    };
 
     // ── Fishing records → gallery + stats ────────────────────
     const allRecords = [];
@@ -472,6 +485,7 @@ export async function GET(request) {
         species: iucnAllSpecies,
       },
       fishFamilies,
+      fishFamiliesMeta,
       fishGallery,
       waterLevel,
       waterChart,

@@ -102,6 +102,7 @@ export default function LandingClient() {
   const [fishGallery, setFishGallery] = useState([]);
   const [loadingGallery, setLoadingGallery] = useState(true);
   const [fishFamiliesData, setFishFamiliesData] = useState([]);
+  const [fishFamiliesMeta, setFishFamiliesMeta] = useState(null);
   const [lightbox, setLightbox] = useState({ open: false, fish: null, photoIndex: 0 });
   const [galleryPage, setGalleryPage] = useState(1);
   const ITEMS_PER_PAGE = 30;
@@ -210,6 +211,7 @@ export default function LandingClient() {
         setIucnPhotoCounts(json.iucn?.photoCount || { CR: 0, EN: 0, VU: 0 });
         setIucnSpeciesAll(json.iucn?.species || { CR: [], EN: [], VU: [] });
         setFishFamiliesData(json.fishFamilies || []);
+        setFishFamiliesMeta(json.fishFamiliesMeta || null);
         setFishGallery(json.fishGallery || []);
         if (json.waterLevel) {
           setWaterLevel({
@@ -1431,13 +1433,13 @@ export default function LandingClient() {
         <Container maxWidth="lg">
           <Box textAlign="center" mb={6}>
             <Typography variant="h4" component="h2" fontWeight="bold" gutterBottom>
-              วงศ์ปลาที่ค้นพบ จากทั้งหมด{' '}
+              วงศ์ปลาที่พบมากที่สุด จากทั้งหมด{' '}
               <Box component="span" sx={{ color: 'primary.main', fontWeight: 700 }}>
-                61 วงศ์
+                {(fishFamiliesMeta?.totalFamilies ?? '—')} วงศ์
               </Box>
             </Typography>
             <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 700, mx: 'auto' }}>
-              การจัดกลุ่มปลาตามวงศ์ เพื่อศึกษาความหลากหลายทางชีวภาพในแม่น้ำโขง
+              การจัดกลุ่มปลาในฐานข้อมูลตามวงศ์ เพื่อศึกษาความหลากหลายทางชีวภาพในแม่น้ำโขง
             </Typography>
           </Box>
 
@@ -1487,6 +1489,21 @@ export default function LandingClient() {
               </Box>
             ))}
           </Box>
+
+          {fishFamiliesMeta && (
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              textAlign="center"
+              sx={{ mt: 3, maxWidth: 700, mx: 'auto' }}
+            >
+              แสดง {fishFamiliesMeta.shownFamilies} วงศ์ที่มีจำนวนชนิดมากที่สุด
+              {fishFamiliesMeta.hiddenFamilies > 0 && (
+                <> (ยังมีอีก {fishFamiliesMeta.hiddenFamilies} วงศ์ {fishFamiliesMeta.hiddenSpecies} ชนิดที่ไม่ได้แสดง)</>
+              )}
+              {' · '}ค่าร้อยละคิดจากจำนวนชนิดทั้งหมด {fishFamiliesMeta.totalSpecies} ชนิดในฐานข้อมูล
+            </Typography>
+          )}
         </Container>
       </Box>
 
