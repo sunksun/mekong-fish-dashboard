@@ -39,7 +39,6 @@ import {
   Download,
   Schedule,
   Scale,
-  AttachMoney,
   PhotoCamera
 } from '@mui/icons-material';
 import DashboardLayout from '@/components/Layout/DashboardLayout';
@@ -87,6 +86,10 @@ const FishingSummaryPage = () => {
   const { hasAnyRole } = useAuth();
 
   const [records, setRecords] = useState([]);
+  // Month options are derived from verified records BEFORE the month filter is
+  // applied — kept separate so picking a month doesn't collapse the dropdown to
+  // that one month. See getAvailableMonths / the month <Select> below.
+  const [availableMonths, setAvailableMonths] = useState([]);
   const [stats, setStats] = useState({
     totalRecords: 0,
     totalWeight: 0,
@@ -163,6 +166,15 @@ const FishingSummaryPage = () => {
         // Filter by verified status (client-side filtering)
         filteredRecords = filteredRecords.filter(record => record.verified === true);
         console.log('✅ Verified records:', filteredRecords.length);
+
+        // Build month options from ALL verified records (before the month filter),
+        // so the dropdown lists every month with data regardless of the current
+        // selection. YYYY-MM (UTC) matches the filter comparison below.
+        const monthSet = new Set();
+        filteredRecords.forEach(record => {
+          if (record.catchDate) monthSet.add(record.catchDate.substring(0, 7));
+        });
+        setAvailableMonths(Array.from(monthSet).sort());
 
         // Filter by month
         if (monthFilter !== 'all') {
@@ -249,17 +261,6 @@ const FishingSummaryPage = () => {
     setPage(0);
   };
 
-  // Generate all 12 months for current year
-  const getAvailableMonths = () => {
-    const currentYear = new Date().getFullYear();
-    const months = [];
-    for (let i = 0; i < 12; i++) {
-      const month = String(i + 1).padStart(2, '0');
-      months.push(`${currentYear}-${month}`);
-    }
-    return months; // January to December
-  };
-
   const filteredRecords = records;
 
   if (!canViewRecords) {
@@ -306,7 +307,7 @@ const FishingSummaryPage = () => {
 
         {/* Stats Cards */}
         <Grid container spacing={2} sx={{ mb: 3 }}>
-          <Grid item xs={12} sm={6} md={3}>
+          <Grid item xs={12} sm={6} md={4}>
             <Card>
               <CardContent>
                 <Box display="flex" alignItems="center" gap={1}>
@@ -326,7 +327,7 @@ const FishingSummaryPage = () => {
             </Card>
           </Grid>
 
-          <Grid item xs={12} sm={6} md={3}>
+          <Grid item xs={12} sm={6} md={4}>
             <Card>
               <CardContent>
                 <Box display="flex" alignItems="center" gap={1}>
@@ -346,7 +347,7 @@ const FishingSummaryPage = () => {
             </Card>
           </Grid>
 
-          <Grid item xs={12} sm={6} md={3}>
+          <Grid item xs={12} sm={6} md={4}>
             <Card>
               <CardContent>
                 <Box display="flex" alignItems="center" gap={1}>
@@ -359,29 +360,6 @@ const FishingSummaryPage = () => {
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
                       ชนิดปลาทั้งหมด
-                    </Typography>
-                  </Box>
-                </Box>
-              </CardContent>
-            </Card>
-          </Grid>
-
-          <Grid item xs={12} sm={6} md={3}>
-            <Card>
-              <CardContent>
-                <Box display="flex" alignItems="center" gap={1}>
-                  <Avatar sx={{ bgcolor: 'info.main' }}>
-                    <AttachMoney />
-                  </Avatar>
-                  <Box>
-                    <Typography variant="h4" fontWeight="bold">
-                      {stats.paidCount}/{stats.totalRecords}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      จ่ายแล้ว
-                    </Typography>
-                    <Typography variant="caption" color="success.main" fontWeight="medium">
-                      {(stats.totalPaidAmount || 0).toLocaleString()} บาท
                     </Typography>
                   </Box>
                 </Box>
@@ -416,11 +394,18 @@ const FishingSummaryPage = () => {
                     onChange={(e) => setMonthFilter(e.target.value)}
                   >
                     <MenuItem value="all">ทั้งหมด</MenuItem>
-                    {getAvailableMonths().map((month) => (
-                      <MenuItem key={month} value={month}>
-                        {new Date(month + '-01').toLocaleDateString('th-TH', { month: 'long' })}
-                      </MenuItem>
-                    ))}
+                    {availableMonths.map((month) => {
+                      // month = 'YYYY-MM' (UTC). Render as Thai month name + B.E. year,
+                      // building the Date in UTC so the label can't slip a month.
+                      const [y, m] = month.split('-');
+                      const label = new Date(Date.UTC(Number(y), Number(m) - 1, 1))
+                        .toLocaleDateString('th-TH', { month: 'long', timeZone: 'UTC' });
+                      return (
+                        <MenuItem key={month} value={month}>
+                          {label} {Number(y) + 543}
+                        </MenuItem>
+                      );
+                    })}
                   </Select>
                 </FormControl>
               </Grid>
