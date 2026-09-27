@@ -160,11 +160,13 @@ export default function TrendsReportContent() {
   // Seasonal pattern across all years
   const seasonalPattern = useMemo(() => {
     if (!rawData) return [];
+    const currentMonth = bangkokMonthKey(new Date());
     return MONTH_LABELS.map((label, i) => {
       const suffix = `-${String(i + 1).padStart(2, '0')}`;
-      const currentMonth = bangkokMonthKey(new Date());
+      // แสดงทุกเดือนตามข้อมูลจริง รวมเดือนปัจจุบันที่ยังเก็บไม่ครบทั้งเดือน
+      // (ทำเครื่องหมาย partial ไว้เพื่อกำกับว่าค่าอาจต่ำเพราะยังไม่จบเดือน)
       const observed = Object.entries(rawData.byMonth)
-        .filter(([key]) => key.endsWith(suffix) && key !== currentMonth)
+        .filter(([key]) => key.endsWith(suffix))
         .map(([, speciesMap]) => Object.values(speciesMap).reduce((a, b) => a + b, 0));
       // เดิมโค้ดคืน observed[0] แต่คำบรรยายใต้กราฟเขียนว่าเป็น "ค่าเฉลี่ย"
       // ตอนนี้มีข้อมูลปีเดียวจึงเท่ากันโดยบังเอิญ แต่พอเพิ่มปีที่ 2 จะผิดทันที
@@ -174,6 +176,7 @@ export default function TrendsReportContent() {
         month: label,
         catchCount: observed.length ? Math.round((totalAcrossYears / observed.length) * 10) / 10 : null,
         n: observed.length,
+        partial: currentMonth.endsWith(suffix),
       };
     });
   }, [rawData]);
@@ -235,7 +238,7 @@ export default function TrendsReportContent() {
       <Alert severity="info" sx={{ mb: 2 }}>
         {'กราฟแสดงจำนวนที่บันทึกว่าจับได้ ไม่ใช่ขนาดประชากรปลา และไม่ได้ปรับด้วยความพยายามในการจับ '
           + 'จึงต้องพิจารณาจำนวนบันทึก เครื่องมือที่ใช้ และฤดูกาลประกอบเสมอ'}
-        {quality?.coverage?.currentMonthPartial ? ' เดือนปัจจุบันเป็นข้อมูลบางส่วนและถูกตัดออกจากค่าเฉลี่ยฤดูกาล' : ''}
+        {quality?.coverage?.currentMonthPartial ? ' เดือนปัจจุบันเป็นข้อมูลบางส่วน (ยังเก็บไม่ครบทั้งเดือน) แสดงไว้ในกราฟฤดูกาลด้วยจุดขอบส้ม ค่าจึงอาจต่ำกว่าความเป็นจริง' : ''}
       </Alert>
 
       {loading ? (
@@ -399,17 +402,25 @@ export default function TrendsReportContent() {
                       <XAxis dataKey="month" tick={{ fontSize: 12 }} />
                       <YAxis tick={{ fontSize: 12 }} />
                       <ReTooltip />
-                      <Area type="monotone" dataKey="catchCount" name="ค่าเฉลี่ยจำนวนที่บันทึก (ตัว/เดือน)" stroke="#1976d2" fill="#bbdefb" strokeWidth={2} connectNulls={false} />
+                      <Area type="monotone" dataKey="catchCount" name="ค่าเฉลี่ยจำนวนที่บันทึก (ตัว/เดือน)" stroke="#1976d2" fill="#bbdefb" strokeWidth={2} connectNulls={false}
+                        dot={({ cx, cy, payload, key }) => (
+                          payload.catchCount == null ? <g key={key} />
+                            : payload.partial
+                              ? <circle key={key} cx={cx} cy={cy} r={5} fill="#fff" stroke="#f57c00" strokeWidth={2} />
+                              : <circle key={key} cx={cx} cy={cy} r={3} fill="#1976d2" />
+                        )}
+                      />
                     </AreaChart>
                   </ResponsiveContainer>
                   {/* คำบรรยายใต้กราฟ */}
                   <Box sx={{ mt: 2, p: 2, bgcolor: '#e3f2fd', borderRadius: 1, borderLeft: '4px solid #1976d2' }}>
                     <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.8 }}>
                       <strong>การอ่านกราฟ:</strong> Area chart นี้แสดงข้อมูลหลักของ<strong>ปี {toThaiYear(year)}</strong>
-                      โดยตัดเดือนปัจจุบันที่ยังเก็บข้อมูลไม่ครบออกจากเส้นสรุป
+                      ทุกเดือนตามข้อมูลจริง จุดวงกลมขอบส้ม (○) คือเดือนปัจจุบันที่ยังเก็บข้อมูลไม่ครบทั้งเดือน
+                      ค่าจึงอาจต่ำกว่าความเป็นจริง
                       <br />
                       <strong>ฐานการคำนวณ:</strong> แต่ละจุดคือค่าเฉลี่ยของเดือนปฏิทินนั้นจากทุกปีที่มีข้อมูล
-                      โดยตัดเดือนปัจจุบันที่ยังเก็บข้อมูลไม่ครบออก · จำนวนปีที่นำมาเฉลี่ยของแต่ละเดือน (n):{' '}
+                      (รวมเดือนที่ยังเก็บไม่ครบ) · จำนวนปีที่นำมาเฉลี่ยของแต่ละเดือน (n):{' '}
                       {seasonalPattern.filter(row => row.n > 0).map(row => `${row.month} n=${row.n}`).join(' · ') || 'ไม่มีข้อมูล'}
                       <br />
                       ขณะนี้มีข้อมูลปีเดียว ค่าจึงเท่ากับยอดรวมของเดือนนั้น เมื่อเก็บครบหลายปีแล้วจึงจะเป็นค่าเฉลี่ยฤดูกาลที่แท้จริง
