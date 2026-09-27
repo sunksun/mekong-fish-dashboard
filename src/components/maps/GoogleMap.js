@@ -3,6 +3,14 @@
 import { APIProvider, Map, AdvancedMarker, useMap } from '@vis.gl/react-google-maps';
 import { useMemo, useEffect, useRef } from 'react';
 import { MarkerClusterer } from '@googlemaps/markerclusterer';
+import { OTHER_FAMILY_COLOR } from '@/lib/fish-family-colors';
+
+// สร้างไอคอนหมุดปลาเป็น SVG data-URI สีตามวงศ์ (แทนไฟล์ fish-marker.svg สีเดียว)
+// วงกลมสีวงศ์ + ขอบขาว + รูปปลาขาว — โครงเดียวกับ public/icons/fish-marker.svg
+function fishMarkerDataUri(color) {
+  const svg = `<svg width="32" height="32" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><circle cx="16" cy="16" r="15" fill="${color}" stroke="white" stroke-width="2"/><path d="M21 16C21 16 19 13 16 13C13 13 11 16 11 16C11 16 13 19 16 19C19 19 21 16 21 16Z" fill="white"/><path d="M16 13L14 11L13 12L16 13Z" fill="white"/><path d="M16 13L18 11L19 12L16 13Z" fill="white"/><circle cx="17" cy="15" r="1" fill="${color}"/><path d="M21 16L23 15L24 16L23 17L21 16Z" fill="white"/></svg>`;
+  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+}
 
 // Component สำหรับจัดการ Fish Markers พร้อม Clustering
 function FishMarkerClusterer({ fishMarkers, onFishMarkerClick, showFishMarkers }) {
@@ -37,7 +45,7 @@ function FishMarkerClusterer({ fishMarkers, onFishMarkerClick, showFishMarkers }
         position: markerData.position,
         title: `${markerData.fish.species} (${markerData.fish.quantity} ตัว)`,
         icon: {
-          url: '/icons/fish-marker.svg',
+          url: fishMarkerDataUri(markerData.fish.familyColor || OTHER_FAMILY_COLOR),
           scaledSize: new google.maps.Size(32, 32),
         },
       });

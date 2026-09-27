@@ -50,7 +50,8 @@ import {
   Newspaper,
   ListAlt,
   Cloud,
-  PriceChange
+  PriceChange,
+  AccountTree
 } from '@mui/icons-material';
 import { useAuth } from '@/contexts/AuthContext';
 import { USER_ROLES } from '@/types';
@@ -173,6 +174,12 @@ const menuItems = [
         title: 'รายชื่อปลา',
         icon: TableChart,
         path: '/fish-species',
+        roles: [USER_ROLES.ADMIN, USER_ROLES.RESEARCHER, USER_ROLES.GOVERNMENT]
+      },
+      {
+        title: 'วงศ์ปลา',
+        icon: AccountTree,
+        path: '/fish-species/families',
         roles: [USER_ROLES.ADMIN, USER_ROLES.RESEARCHER, USER_ROLES.GOVERNMENT]
       },
       {
