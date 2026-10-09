@@ -1,15 +1,18 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
+import { requireAuth } from '@/lib/api-auth';
 import {
   doc,
   getDoc
 } from 'firebase/firestore';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 
-// GET - Get single user
+// GET - Get single user (require signed-in user — protects PII)
 export async function GET(request, { params }) {
   const rl = rateLimit(request, { ...RATE_LIMITS.AUTHENTICATED, key: 'user-get' });
   if (rl.limited) return tooManyRequests(rl);
+  const auth = await requireAuth(request);
+  if (auth instanceof NextResponse) return auth;
   try {
     const { id } = params;
     const userDoc = await getDoc(doc(db, 'users', id));
