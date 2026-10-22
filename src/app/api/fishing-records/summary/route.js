@@ -5,6 +5,7 @@ import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { bangkokMonthKey, bangkokYear, buildSpeciesResolver, monthCoverage } from '@/lib/research-report-helpers';
 import { PRIMARY_STUDY_YEAR, recordMatchesResearchDataset } from '@/lib/research-period';
 import { getFishingGear } from '@/lib/fishing-gear';
+import { normalizeIucnStatus } from '@/lib/iucn-conservation';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GET /api/fishing-records/summary
@@ -109,6 +110,13 @@ export async function GET(request) {
       adminDb.collection('fishingSpots').get(),
     ]);
     const resolveSpecies = buildSpeciesResolver(speciesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+    // speciesId → สถานะ IUCN (normalize แล้ว; '' ถ้าไม่มีข้อมูล)
+    // ใช้สำหรับให้รายงานเน้นปลาเชิงอนุรักษ์ (CR/EN/VU/NT) ที่จับได้ไม่บ่อยแต่สำคัญ
+    const iucnById = new Map();
+    speciesSnapshot.docs.forEach(doc => {
+      const d = doc.data();
+      iucnById.set(doc.id, normalizeIucnStatus(d.iucn_status || d.conservation_status) || '');
+    });
     const spotsByName = new Map();
     spotsSnapshot.docs.forEach(doc => {
       const name = String(doc.data().spotName || '').trim();
@@ -153,6 +161,7 @@ export async function GET(request) {
         return [{
           speciesId: resolved.speciesId,
           name: resolved.name || getFishName(f),
+          iucn: resolved.speciesId ? (iucnById.get(resolved.speciesId) || '') : '',
           count,
           weight,
           // จำนวนตัวที่ "ชั่งน้ำหนักแล้ว" — ใช้เป็นตัวหารของน้ำหนักเฉลี่ยต่อตัว
