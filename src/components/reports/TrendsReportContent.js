@@ -31,6 +31,12 @@ const IUCN_LABELS = { CR: 'ใกล้สูญพันธุ์อย่า�
 const THREATENED = ['CR', 'EN', 'VU', 'NT'];
 const HEAVY_FISH_KG = 3;
 
+// ความกว้างคอลัมน์คงที่ของ heatmap (px) — ใช้จัดกราฟระดับน้ำด้านบนให้ตรงกับคอลัมน์เดือน
+const HM_NAME_COL = 200; // คอลัมน์ชื่อปลา (sticky ซ้าย)
+const HM_MONTH_COL = 48; // แต่ละเดือน
+const HM_TOTAL_COL = 56; // คอลัมน์รวม
+const HM_MIN_WIDTH = HM_NAME_COL + HM_MONTH_COL * 12 + HM_TOTAL_COL;
+
 export default function TrendsReportContent() {
   const [mode, setMode] = useState('species');
   const [year, setYear] = useState(String(CURRENT_YEAR));
@@ -38,6 +44,9 @@ export default function TrendsReportContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [quality, setQuality] = useState(null);
+  // ระดับน้ำโขงเฉลี่ยรายเดือน (สถานีเชียงคาน) สำหรับซ้อนเหนือ heatmap
+  // โหลดแยกและไม่บังคับ — ถ้าพลาดก็ยังแสดงตารางปลาได้ตามปกติ
+  const [waterByMonth, setWaterByMonth] = useState(null); // Array(12) ของระดับน้ำ (ม.) หรือ null
 
   useEffect(() => {
     setLoading(true);
@@ -126,6 +135,24 @@ export default function TrendsReportContent() {
       })
       .catch(e => setError(e.message))
       .finally(() => setLoading(false));
+  }, []);
+
+  // ระดับน้ำโขงรายเดือน (เชียงคาน) — โหลดแยก ไม่กระทบตารางปลาหากพลาด
+  // endpoint คืน monthlyStats: [{ period: "YYYY-MM", avgLevel, ... }] (เมตร)
+  useEffect(() => {
+    authFetch('/api/reports/water-level-analysis')
+      .then(r => r.json())
+      .then(res => {
+        if (!res.success) return; // เงียบ ๆ — ตารางปลายังใช้ได้
+        const byPeriod = new Map((res.monthlyStats || []).map(m => [m.period, m]));
+        const series = Array.from({ length: 12 }, (_, i) => {
+          const key = `${CURRENT_YEAR}-${String(i + 1).padStart(2, '0')}`;
+          const m = byPeriod.get(key);
+          return m && Number.isFinite(m.avgLevel) ? Math.round(m.avgLevel * 100) / 100 : null;
+        });
+        setWaterByMonth(series);
+      })
+      .catch(() => {}); // ไม่ขัดจังหวะหน้าหลัก
   }, []);
 
   // Top 8 species overall
@@ -278,6 +305,13 @@ export default function TrendsReportContent() {
     };
     return { rows: selected, partialMonthIndex, counts };
   }, [rawData]);
+
+  // ข้อมูลกราฟระดับน้ำรายเดือน (เชียงคาน) สำหรับซ้อนเหนือ heatmap
+  const waterChartData = useMemo(
+    () => MONTH_LABELS.map((month, i) => ({ month, level: waterByMonth ? waterByMonth[i] : null })),
+    [waterByMonth]
+  );
+  const hasWaterData = waterChartData.some(d => d.level != null);
 
   // ความเข้มของสีเซลล์ (0–1) เทียบกับค่าพีคของชนิดนั้นเอง
   const cellColor = (value, peakValue) => {
@@ -543,8 +577,34 @@ export default function TrendsReportContent() {
                 {heatmap.rows.length === 0 ? (
                   <Alert severity="info">ไม่พบข้อมูล</Alert>
                 ) : (
-                  <TableContainer component={Paper} variant="outlined" sx={{ overflowX: 'auto' }}>
-                    <Table size="small" sx={{ '& td, & th': { px: 1, py: 0.5, textAlign: 'center', whiteSpace: 'nowrap' } }}>
+                  <Box sx={{ overflowX: 'auto' }}>
+                    {/* เลเยอร์กราฟระดับน้ำโขงรายเดือน (เชียงคาน) จัดแกน x ให้ตรงคอลัมน์เดือนของตาราง */}
+                    {hasWaterData && (
+                      <Box sx={{ minWidth: HM_MIN_WIDTH, mb: 0.5 }}>
+                        <Typography variant="caption" color="text.secondary" sx={{ pl: `${HM_NAME_COL}px`, display: 'block' }}>
+                          ระดับน้ำโขงเฉลี่ยรายเดือน (สถานีเชียงคาน, ม.) ปี {toThaiYear(year)}
+                        </Typography>
+                        <Box sx={{ height: 120 }}>
+                          <ResponsiveContainer width="100%" height="100%">
+                            {/* left margin = คอลัมน์ชื่อปลา, right = คอลัมน์รวม → พื้นที่กราฟตรงกับ 12 คอลัมน์เดือนพอดี */}
+                            <ComposedChart data={waterChartData} margin={{ top: 4, right: HM_TOTAL_COL, left: HM_NAME_COL, bottom: 0 }}>
+                              <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                              <XAxis dataKey="month" tick={{ fontSize: 10 }} interval={0} axisLine={false} tickLine={false} />
+                              <YAxis tick={{ fontSize: 10 }} width={34} domain={['auto', 'auto']} />
+                              <ReTooltip formatter={(v) => [`${v} ม.`, 'ระดับน้ำ']} />
+                              <Area type="monotone" dataKey="level" name="ระดับน้ำ (ม.)" stroke="#0277bd" fill="#b3e5fc" strokeWidth={2} connectNulls={false} dot={{ r: 3, fill: '#0277bd' }} />
+                            </ComposedChart>
+                          </ResponsiveContainer>
+                        </Box>
+                      </Box>
+                    )}
+                    <TableContainer component={Paper} variant="outlined">
+                    <Table size="small" sx={{ tableLayout: 'fixed', minWidth: HM_MIN_WIDTH, '& td, & th': { px: 1, py: 0.5, textAlign: 'center', whiteSpace: 'nowrap' } }}>
+                      <colgroup>
+                        <col style={{ width: HM_NAME_COL }} />
+                        {MONTH_LABELS.map((m) => <col key={m} style={{ width: HM_MONTH_COL }} />)}
+                        <col style={{ width: HM_TOTAL_COL }} />
+                      </colgroup>
                       <TableHead>
                         <TableRow sx={{ bgcolor: 'grey.100' }}>
                           <TableCell sx={{ textAlign: 'left !important', position: 'sticky', left: 0, bgcolor: 'grey.100', zIndex: 1 }}>ชนิดปลา</TableCell>
@@ -562,7 +622,7 @@ export default function TrendsReportContent() {
                       <TableBody>
                         {heatmap.rows.map(row => (
                           <TableRow key={row.name} hover>
-                            <TableCell sx={{ textAlign: 'left !important', position: 'sticky', left: 0, bgcolor: 'background.paper', zIndex: 1, maxWidth: 220 }} title={row.name}>
+                            <TableCell sx={{ textAlign: 'left !important', position: 'sticky', left: 0, bgcolor: 'background.paper', zIndex: 1, whiteSpace: 'normal !important' }} title={row.name}>
                               <Box display="flex" alignItems="center" gap={0.5} flexWrap="wrap">
                                 <span>{row.name}</span>
                                 {row.isThreatened && (
@@ -596,7 +656,8 @@ export default function TrendsReportContent() {
                         ))}
                       </TableBody>
                     </Table>
-                  </TableContainer>
+                    </TableContainer>
+                  </Box>
                 )}
 
                 {/* คำบรรยายใต้ตาราง */}
@@ -618,6 +679,15 @@ export default function TrendsReportContent() {
                     ปลาที่ยังไม่มีการชั่งน้ำหนักเลยจะไม่ติดเกณฑ์ตัวใหญ่แม้จริง ๆ จะตัวใหญ่
                     และสถานะ IUCN อ้างอิงจากข้อมูลในระบบ (field <code>iucn_status</code>) ชนิดที่ยังไม่ระบุสถานะจะไม่ติดกลุ่มอนุรักษ์
                     <br />
+                    {hasWaterData && (
+                      <>
+                        <strong>เลเยอร์ระดับน้ำ:</strong> เส้น/พื้นที่สีฟ้าด้านบนคือระดับน้ำโขงเฉลี่ยรายเดือน
+                        (สถานีเชียงคาน หน่วยเมตร) จัดแกนเดือนให้ตรงกับคอลัมน์ของตาราง ใช้ดูว่าเดือนพีคของการจับปลา
+                        สัมพันธ์กับช่วงน้ำขึ้น/น้ำลงหรือไม่ — ปลาหลายชนิดอพยพขึ้นเหนือช่วงน้ำหลาก (พ.ค.–ต.ค.)
+                        และลงช่วงน้ำลด เดือนที่ไม่มีข้อมูลระดับน้ำจะเว้นช่องว่างไว้
+                        <br />
+                      </>
+                    )}
                     <strong>การตีความสำหรับการอพยพ:</strong> หากเดือนพีคของหลายชนิดกระจุกในช่วงเดียวกัน
                     อาจบ่งชี้ช่วงอพยพ/วางไข่ร่วมกัน ส่วนชนิดที่พีคต่างเดือนกันสะท้อนจังหวะการเข้ามาที่ต่างกัน
                     ทั้งนี้เป็นจำนวนที่<strong>บันทึกว่าจับได้</strong> ไม่ได้ปรับด้วยความพยายามในการจับ (จำนวนเที่ยว/เครื่องมือ)
