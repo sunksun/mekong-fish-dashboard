@@ -24,6 +24,13 @@ const MONTH_LABELS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ
 
 const COLORS = ['#1976d2', '#388e3c', '#f57c00', '#7b1fa2', '#c62828', '#00838f', '#558b2f', '#e65100', '#283593', '#4e342e'];
 
+// สีและป้ายสถานะ IUCN (ไล่ความเสี่ยงจากมากไปน้อย) ใช้ใน heatmap
+const IUCN_COLORS = { CR: '#b71c1c', EN: '#e65100', VU: '#f9a825', NT: '#7cb342' };
+const IUCN_LABELS = { CR: 'ใกล้สูญพันธุ์อย่างยิ่ง', EN: 'ใกล้สูญพันธุ์', VU: 'เสี่ยงสูญพันธุ์', NT: 'เกือบถูกคุกคาม' };
+// เกณฑ์คัดปลาเข้า heatmap: สถานะอนุรักษ์ และน้ำหนักเฉลี่ยต่อตัว (กก.)
+const THREATENED = ['CR', 'EN', 'VU', 'NT'];
+const HEAVY_FISH_KG = 3;
+
 export default function TrendsReportContent() {
   const [mode, setMode] = useState('species');
   const [year, setYear] = useState(String(CURRENT_YEAR));
@@ -48,6 +55,9 @@ export default function TrendsReportContent() {
         const byYear = {};
         const speciesMonthly = {}; // species -> { month -> count } for seasonal
         const monthlyEffort = {};
+        // ข้อมูลระดับชนิด: สถานะ IUCN + น้ำหนักต่อตัว (น้ำหนักรวม ÷ จำนวนตัวที่ชั่งแล้ว)
+        // ใช้คัดปลาเชิงอนุรักษ์/ปลาตัวใหญ่เข้า heatmap แม้จับไม่บ่อย
+        const speciesMeta = {}; // name -> { iucn, totalWeight, weighedCount }
 
         (res.data || []).forEach(d => {
           const monthKey = d.month;
@@ -84,6 +94,14 @@ export default function TrendsReportContent() {
             byYear[yearKey][name] = (byYear[yearKey][name] || 0) + count;
             if (!speciesMonthly[name]) speciesMonthly[name] = Array(12).fill(0);
             speciesMonthly[name][mo] += count;
+            if (!speciesMeta[name]) speciesMeta[name] = { iucn: '', totalWeight: 0, weighedCount: 0 };
+            // เก็บสถานะ IUCN ครั้งแรกที่พบ (ชนิดเดียวกันมีสถานะเดียว)
+            if (!speciesMeta[name].iucn && f.iucn) speciesMeta[name].iucn = f.iucn;
+            // น้ำหนักเฉลี่ยต่อตัว = น้ำหนักรวม ÷ จำนวนตัวที่ชั่งแล้วเท่านั้น
+            if (weighed) {
+              speciesMeta[name].totalWeight += parsedWeight;
+              speciesMeta[name].weighedCount += count;
+            }
             const minLength = Number(f.minLength);
             const maxLength = Number(f.maxLength);
             if (Number.isFinite(minLength) && minLength > 0 && Number.isFinite(maxLength) && maxLength >= minLength) {
@@ -103,7 +121,7 @@ export default function TrendsReportContent() {
           }
         });
 
-        setRawData({ byMonth, byYear, speciesMonthly, monthlyEffort });
+        setRawData({ byMonth, byYear, speciesMonthly, monthlyEffort, speciesMeta });
         setQuality(res.quality || null);
       })
       .catch(e => setError(e.message))
@@ -205,14 +223,21 @@ export default function TrendsReportContent() {
   // Heatmap: month × species matrix สำหรับวิเคราะห์การอพยพ
   // ใช้ speciesMonthly (รวมทุกปี) — แต่ละแถว = ชนิด, แต่ละคอลัมน์ = เดือนปฏิทิน
   // ไฮไลต์เดือนพีค (peak month) ของแต่ละชนิด เพื่อดูช่วงที่ปลาแต่ละชนิดชุกชุมในบันทึก
+  //
+  // การคัดชนิดเข้าตาราง (ไม่ใช่แค่ top-N ตามจำนวน ซึ่งเป็นปลาเล็กที่จับบ่อย):
+  //   A) TOP  — 15 ชนิดที่จับได้มากที่สุดตามจำนวน
+  //   B) IUCN — ปลาที่อยู่ในเกณฑ์อนุรักษ์ CR/EN/VU/NT (แม้จับไม่บ่อย)
+  //   C) ตัวใหญ่ — ปลาที่น้ำหนักเฉลี่ยต่อตัว ≥ เกณฑ์ (ค่าเริ่มต้น 3 กก.)
+  // รวม 3 กลุ่มแล้วตัดซ้ำ เพื่อให้เห็นทั้งปลาหลักและปลาสำคัญเชิงนิเวศ/เศรษฐกิจ
   const heatmap = useMemo(() => {
-    if (!rawData) return { rows: [], maxCount: 0 };
+    if (!rawData) return { rows: [], partialMonthIndex: -1, counts: { top: 0, iucn: 0, heavy: 0 } };
     const currentMonth = bangkokMonthKey(new Date());
     const partialMonthIndex = MONTH_LABELS.findIndex(
       (_, i) => currentMonth.endsWith(`-${String(i + 1).padStart(2, '0')}`)
     );
-    // เรียงชนิดตามจำนวนรวมมากไปน้อย แสดง 15 ชนิดแรกเพื่อให้ตารางอ่านได้
-    const rows = Object.entries(rawData.speciesMonthly)
+    const meta = rawData.speciesMeta || {};
+    // สร้างแถวของทุกชนิดที่มีข้อมูลก่อน แล้วค่อยคัดเลือก
+    const all = Object.entries(rawData.speciesMonthly)
       .map(([name, months]) => {
         const total = months.reduce((a, b) => a + b, 0);
         let peakIndex = -1;
@@ -220,14 +245,38 @@ export default function TrendsReportContent() {
         months.forEach((v, i) => {
           if (v > peakValue) { peakValue = v; peakIndex = i; }
         });
-        return { name, months, total, peakIndex, peakValue };
+        const m = meta[name] || {};
+        const avgWeight = m.weighedCount > 0 ? m.totalWeight / m.weighedCount : null;
+        const iucn = m.iucn || '';
+        return {
+          name, months, total, peakIndex, peakValue,
+          iucn,
+          isThreatened: THREATENED.includes(iucn),
+          avgWeight,
+          isHeavy: avgWeight != null && avgWeight >= HEAVY_FISH_KG,
+        };
       })
-      .filter(r => r.total > 0)
-      .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'th'))
-      .slice(0, 15);
-    // สเกลสีใช้ค่าสูงสุดต่อแถว (per-species) เพื่อให้เห็นรูปแบบฤดูกาลของแต่ละชนิด
-    // ไม่ใช่ค่าสูงสุดทั้งตาราง ซึ่งชนิดที่จับน้อยจะจางหมดจนดูรูปแบบไม่ออก
-    return { rows, partialMonthIndex };
+      .filter(r => r.total > 0);
+
+    const byCountDesc = (a, b) => b.total - a.total || a.name.localeCompare(b.name, 'th');
+    const topNames = new Set([...all].sort(byCountDesc).slice(0, 15).map(r => r.name));
+    const selected = all.filter(r => topNames.has(r.name) || r.isThreatened || r.isHeavy);
+    // กำกับว่าถูกเลือกเพราะเหตุใด (สำหรับแสดง badge และนับสรุป)
+    selected.forEach(r => {
+      r.inTop = topNames.has(r.name);
+    });
+    // เรียง: ปลาอนุรักษ์ก่อน แล้วปลาตัวใหญ่ แล้วจำนวนมากไปน้อย
+    selected.sort((a, b) => {
+      if (a.isThreatened !== b.isThreatened) return a.isThreatened ? -1 : 1;
+      if (a.isHeavy !== b.isHeavy) return a.isHeavy ? -1 : 1;
+      return byCountDesc(a, b);
+    });
+    const counts = {
+      top: selected.filter(r => r.inTop).length,
+      iucn: selected.filter(r => r.isThreatened).length,
+      heavy: selected.filter(r => r.isHeavy).length,
+    };
+    return { rows: selected, partialMonthIndex, counts };
   }, [rawData]);
 
   // ความเข้มของสีเซลล์ (0–1) เทียบกับค่าพีคของชนิดนั้นเอง
@@ -478,9 +527,19 @@ export default function TrendsReportContent() {
                 <Typography variant="subtitle1" fontWeight="bold" mb={0.5}>
                   ตารางความถี่การจับ เดือน × ชนิดปลา (รวมทุกปีที่มีข้อมูล)
                 </Typography>
-                <Typography variant="body2" color="text.secondary" mb={2}>
-                  15 ชนิดที่จับได้มากที่สุด · เซลล์เข้ม = เดือนที่จับชนิดนั้นได้มาก · ★ = เดือนพีคของชนิดนั้น
+                <Typography variant="body2" color="text.secondary" mb={1}>
+                  รวม {heatmap.rows.length} ชนิด: จับมากสุด {heatmap.counts.top} ชนิด
+                  {heatmap.counts.iucn > 0 && <> · ปลาในเกณฑ์อนุรักษ์ IUCN {heatmap.counts.iucn} ชนิด</>}
+                  {heatmap.counts.heavy > 0 && <> · ปลาตัวใหญ่ (≥ {HEAVY_FISH_KG} กก./ตัว) {heatmap.counts.heavy} ชนิด</>}
+                  {' '}· เซลล์เข้ม = เดือนที่จับชนิดนั้นได้มาก · ★ = เดือนพีคของชนิดนั้น
                 </Typography>
+                <Box display="flex" gap={1} flexWrap="wrap" mb={2}>
+                  {THREATENED.map(code => (
+                    <Chip key={code} size="small" label={`${code} ${IUCN_LABELS[code]}`}
+                      sx={{ bgcolor: IUCN_COLORS[code], color: '#fff', fontWeight: 'bold', fontSize: 11 }} />
+                  ))}
+                  <Chip size="small" variant="outlined" label={`⬤ ปลาตัวใหญ่ ≥ ${HEAVY_FISH_KG} กก./ตัว`} />
+                </Box>
                 {heatmap.rows.length === 0 ? (
                   <Alert severity="info">ไม่พบข้อมูล</Alert>
                 ) : (
@@ -503,8 +562,18 @@ export default function TrendsReportContent() {
                       <TableBody>
                         {heatmap.rows.map(row => (
                           <TableRow key={row.name} hover>
-                            <TableCell sx={{ textAlign: 'left !important', position: 'sticky', left: 0, bgcolor: 'background.paper', zIndex: 1, maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }} title={row.name}>
-                              {row.name}
+                            <TableCell sx={{ textAlign: 'left !important', position: 'sticky', left: 0, bgcolor: 'background.paper', zIndex: 1, maxWidth: 220 }} title={row.name}>
+                              <Box display="flex" alignItems="center" gap={0.5} flexWrap="wrap">
+                                <span>{row.name}</span>
+                                {row.isThreatened && (
+                                  <Chip size="small" label={row.iucn}
+                                    sx={{ height: 18, fontSize: 10, fontWeight: 'bold', bgcolor: IUCN_COLORS[row.iucn], color: '#fff', '& .MuiChip-label': { px: 0.75 } }} />
+                                )}
+                                {row.isHeavy && (
+                                  <Chip size="small" variant="outlined" label={`${row.avgWeight.toFixed(1)} กก.`}
+                                    sx={{ height: 18, fontSize: 10, '& .MuiChip-label': { px: 0.75 } }} />
+                                )}
+                              </Box>
                             </TableCell>
                             {row.months.map((v, i) => {
                               const isPeak = i === row.peakIndex && row.peakValue > 0;
@@ -536,6 +605,18 @@ export default function TrendsReportContent() {
                     <strong>การอ่านตาราง:</strong> แต่ละแถวคือปลา 1 ชนิด แต่ละคอลัมน์คือเดือนปฏิทิน (รวมทุกปี)
                     ความเข้มของสีในแต่ละแถวเทียบกับเดือนที่ชนิดนั้นจับได้มากที่สุด (★ คือเดือนพีค) —
                     จึงเห็น<strong>รูปแบบฤดูกาลเฉพาะของแต่ละชนิด</strong> ได้แม้ชนิดที่จับได้น้อย
+                    <br />
+                    <strong>การคัดชนิดที่แสดง:</strong> รวม 3 กลุ่ม — ปลาที่จับได้มากที่สุด 15 ชนิด,
+                    ปลาที่อยู่ในเกณฑ์อนุรักษ์ IUCN (ป้ายสี <span style={{ color: IUCN_COLORS.CR, fontWeight: 'bold' }}>CR</span>/
+                    <span style={{ color: IUCN_COLORS.EN, fontWeight: 'bold' }}>EN</span>/
+                    <span style={{ color: IUCN_COLORS.VU, fontWeight: 'bold' }}>VU</span>/
+                    <span style={{ color: IUCN_COLORS.NT, fontWeight: 'bold' }}>NT</span>),
+                    และปลาตัวใหญ่ที่น้ำหนักเฉลี่ย ≥ {HEAVY_FISH_KG} กก./ตัว (ป้ายบอกน้ำหนักต่อตัว) —
+                    เพื่อไม่ให้ตารางมีแต่ปลาเล็กที่จับบ่อย แต่เห็นปลาสำคัญเชิงนิเวศ/เศรษฐกิจที่จับไม่บ่อยด้วย
+                    <br />
+                    น้ำหนักต่อตัวคำนวณจาก น้ำหนักรวม ÷ จำนวนตัวที่ชั่งแล้ว (ไม่รวมตัวที่ไม่ได้ชั่ง)
+                    ปลาที่ยังไม่มีการชั่งน้ำหนักเลยจะไม่ติดเกณฑ์ตัวใหญ่แม้จริง ๆ จะตัวใหญ่
+                    และสถานะ IUCN อ้างอิงจากข้อมูลในระบบ (field <code>iucn_status</code>) ชนิดที่ยังไม่ระบุสถานะจะไม่ติดกลุ่มอนุรักษ์
                     <br />
                     <strong>การตีความสำหรับการอพยพ:</strong> หากเดือนพีคของหลายชนิดกระจุกในช่วงเดียวกัน
                     อาจบ่งชี้ช่วงอพยพ/วางไข่ร่วมกัน ส่วนชนิดที่พีคต่างเดือนกันสะท้อนจังหวะการเข้ามาที่ต่างกัน
