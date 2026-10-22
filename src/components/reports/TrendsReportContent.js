@@ -202,6 +202,43 @@ export default function TrendsReportContent() {
     });
   }, [rawData, year]);
 
+  // Heatmap: month × species matrix สำหรับวิเคราะห์การอพยพ
+  // ใช้ speciesMonthly (รวมทุกปี) — แต่ละแถว = ชนิด, แต่ละคอลัมน์ = เดือนปฏิทิน
+  // ไฮไลต์เดือนพีค (peak month) ของแต่ละชนิด เพื่อดูช่วงที่ปลาแต่ละชนิดชุกชุมในบันทึก
+  const heatmap = useMemo(() => {
+    if (!rawData) return { rows: [], maxCount: 0 };
+    const currentMonth = bangkokMonthKey(new Date());
+    const partialMonthIndex = MONTH_LABELS.findIndex(
+      (_, i) => currentMonth.endsWith(`-${String(i + 1).padStart(2, '0')}`)
+    );
+    // เรียงชนิดตามจำนวนรวมมากไปน้อย แสดง 15 ชนิดแรกเพื่อให้ตารางอ่านได้
+    const rows = Object.entries(rawData.speciesMonthly)
+      .map(([name, months]) => {
+        const total = months.reduce((a, b) => a + b, 0);
+        let peakIndex = -1;
+        let peakValue = 0;
+        months.forEach((v, i) => {
+          if (v > peakValue) { peakValue = v; peakIndex = i; }
+        });
+        return { name, months, total, peakIndex, peakValue };
+      })
+      .filter(r => r.total > 0)
+      .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'th'))
+      .slice(0, 15);
+    // สเกลสีใช้ค่าสูงสุดต่อแถว (per-species) เพื่อให้เห็นรูปแบบฤดูกาลของแต่ละชนิด
+    // ไม่ใช่ค่าสูงสุดทั้งตาราง ซึ่งชนิดที่จับน้อยจะจางหมดจนดูรูปแบบไม่ออก
+    return { rows, partialMonthIndex };
+  }, [rawData]);
+
+  // ความเข้มของสีเซลล์ (0–1) เทียบกับค่าพีคของชนิดนั้นเอง
+  const cellColor = (value, peakValue) => {
+    if (!value || value <= 0) return 'transparent';
+    const intensity = peakValue > 0 ? value / peakValue : 0;
+    // ไล่จากฟ้าอ่อนไปน้ำเงินเข้ม (ตาม COLORS[0] = #1976d2)
+    const alpha = 0.12 + intensity * 0.78;
+    return `rgba(25, 118, 210, ${alpha.toFixed(3)})`;
+  };
+
   return (
     <Container maxWidth="xl" sx={{ py: 3 }}>
       {/* Header */}
@@ -220,6 +257,7 @@ export default function TrendsReportContent() {
         <ToggleButtonGroup value={mode} exclusive onChange={(_, v) => v && setMode(v)} size="small">
           <ToggleButton value="species">องค์ประกอบชนิดพันธุ์</ToggleButton>
           <ToggleButton value="seasonal">รูปแบบฤดูกาล</ToggleButton>
+          <ToggleButton value="heatmap">ตารางเดือน × ชนิด (อพยพ)</ToggleButton>
           <ToggleButton value="effort">ขนาดปลาและคุณภาพข้อมูลเครื่องมือ</ToggleButton>
         </ToggleButtonGroup>
         {(mode === 'seasonal' || mode === 'effort') && (
@@ -434,6 +472,86 @@ export default function TrendsReportContent() {
                 </CardContent>
               </Card>
             </>
+          ) : mode === 'heatmap' ? (
+            <Card sx={{ mb: 3 }}>
+              <CardContent>
+                <Typography variant="subtitle1" fontWeight="bold" mb={0.5}>
+                  ตารางความถี่การจับ เดือน × ชนิดปลา (รวมทุกปีที่มีข้อมูล)
+                </Typography>
+                <Typography variant="body2" color="text.secondary" mb={2}>
+                  15 ชนิดที่จับได้มากที่สุด · เซลล์เข้ม = เดือนที่จับชนิดนั้นได้มาก · ★ = เดือนพีคของชนิดนั้น
+                </Typography>
+                {heatmap.rows.length === 0 ? (
+                  <Alert severity="info">ไม่พบข้อมูล</Alert>
+                ) : (
+                  <TableContainer component={Paper} variant="outlined" sx={{ overflowX: 'auto' }}>
+                    <Table size="small" sx={{ '& td, & th': { px: 1, py: 0.5, textAlign: 'center', whiteSpace: 'nowrap' } }}>
+                      <TableHead>
+                        <TableRow sx={{ bgcolor: 'grey.100' }}>
+                          <TableCell sx={{ textAlign: 'left !important', position: 'sticky', left: 0, bgcolor: 'grey.100', zIndex: 1 }}>ชนิดปลา</TableCell>
+                          {MONTH_LABELS.map((m, i) => (
+                            <TableCell key={m}>
+                              {m}
+                              {i === heatmap.partialMonthIndex && (
+                                <Typography component="span" variant="caption" color="warning.main"> ○</Typography>
+                              )}
+                            </TableCell>
+                          ))}
+                          <TableCell sx={{ fontWeight: 'bold' }}>รวม</TableCell>
+                        </TableRow>
+                      </TableHead>
+                      <TableBody>
+                        {heatmap.rows.map(row => (
+                          <TableRow key={row.name} hover>
+                            <TableCell sx={{ textAlign: 'left !important', position: 'sticky', left: 0, bgcolor: 'background.paper', zIndex: 1, maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }} title={row.name}>
+                              {row.name}
+                            </TableCell>
+                            {row.months.map((v, i) => {
+                              const isPeak = i === row.peakIndex && row.peakValue > 0;
+                              return (
+                                <TableCell
+                                  key={i}
+                                  sx={{
+                                    bgcolor: cellColor(v, row.peakValue),
+                                    color: v / (row.peakValue || 1) > 0.6 ? '#fff' : 'text.primary',
+                                    fontWeight: isPeak ? 'bold' : 'normal',
+                                  }}
+                                >
+                                  {v > 0 ? v : ''}
+                                  {isPeak && <Typography component="span" sx={{ color: '#f57c00', ml: 0.25 }}>★</Typography>}
+                                </TableCell>
+                              );
+                            })}
+                            <TableCell sx={{ fontWeight: 'bold' }}>{row.total}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </TableContainer>
+                )}
+
+                {/* คำบรรยายใต้ตาราง */}
+                <Box sx={{ mt: 2, p: 2, bgcolor: '#e3f2fd', borderRadius: 1, borderLeft: '4px solid #1976d2' }}>
+                  <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.8 }}>
+                    <strong>การอ่านตาราง:</strong> แต่ละแถวคือปลา 1 ชนิด แต่ละคอลัมน์คือเดือนปฏิทิน (รวมทุกปี)
+                    ความเข้มของสีในแต่ละแถวเทียบกับเดือนที่ชนิดนั้นจับได้มากที่สุด (★ คือเดือนพีค) —
+                    จึงเห็น<strong>รูปแบบฤดูกาลเฉพาะของแต่ละชนิด</strong> ได้แม้ชนิดที่จับได้น้อย
+                    <br />
+                    <strong>การตีความสำหรับการอพยพ:</strong> หากเดือนพีคของหลายชนิดกระจุกในช่วงเดียวกัน
+                    อาจบ่งชี้ช่วงอพยพ/วางไข่ร่วมกัน ส่วนชนิดที่พีคต่างเดือนกันสะท้อนจังหวะการเข้ามาที่ต่างกัน
+                    ทั้งนี้เป็นจำนวนที่<strong>บันทึกว่าจับได้</strong> ไม่ได้ปรับด้วยความพยายามในการจับ (จำนวนเที่ยว/เครื่องมือ)
+                    จึงใช้ตั้งสมมติฐานการอพยพ แล้วตรวจยืนยันร่วมกับข้อมูลระดับน้ำและความพยายามจับก่อนสรุป
+                    {heatmap.partialMonthIndex >= 0 && (
+                      <>
+                        <br />
+                        <Typography component="span" variant="caption" color="warning.main">○</Typography>
+                        {' '}คือเดือนปัจจุบันที่ยังเก็บข้อมูลไม่ครบทั้งเดือน ค่าจึงอาจต่ำกว่าความเป็นจริง
+                      </>
+                    )}
+                  </Typography>
+                </Box>
+              </CardContent>
+            </Card>
           ) : (
             <>
               <Card>
