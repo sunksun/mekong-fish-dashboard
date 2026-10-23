@@ -36,6 +36,7 @@ const HM_NAME_COL = 200; // คอลัมน์ชื่อปลา (sticky �
 const HM_MONTH_COL = 48; // แต่ละเดือน
 const HM_TOTAL_COL = 56; // คอลัมน์รวม
 const HM_MIN_WIDTH = HM_NAME_COL + HM_MONTH_COL * 12 + HM_TOTAL_COL;
+const WATER_YAXIS_W = 34; // ความกว้างแกน Y ของกราฟระดับน้ำ (กินพื้นที่ใน plot จึงต้องหักจาก margin ซ้าย)
 
 export default function TrendsReportContent() {
   const [mode, setMode] = useState('species');
@@ -586,11 +587,16 @@ export default function TrendsReportContent() {
                         </Typography>
                         <Box sx={{ height: 120 }}>
                           <ResponsiveContainer width="100%" height="100%">
-                            {/* left margin = คอลัมน์ชื่อปลา, right = คอลัมน์รวม → พื้นที่กราฟตรงกับ 12 คอลัมน์เดือนพอดี */}
-                            <ComposedChart data={waterChartData} margin={{ top: 4, right: HM_TOTAL_COL, left: HM_NAME_COL, bottom: 0 }}>
+                            {/* จัดพื้นที่กราฟให้ตรงกับ 12 คอลัมน์เดือนของตาราง:
+                                - ขอบซ้ายของ plot = HM_NAME_COL (คอลัมน์ชื่อปลา) โดย margin.left = HM_NAME_COL − ความกว้าง YAxis
+                                  (YAxis ขนาด WATER_YAXIS_W กินพื้นที่ใน plot จึงต้องหักออกจาก margin ไม่งั้นจุดเลื่อนขวา)
+                                - ขอบขวา = คอลัมน์รวม
+                                - XAxis padding ครึ่งคอลัมน์ หัว/ท้าย → จุดแต่ละเดือนอยู่กลางคอลัมน์ (ไม่ชิดขอบ plot) */}
+                            <ComposedChart data={waterChartData} margin={{ top: 4, right: HM_TOTAL_COL, left: HM_NAME_COL - WATER_YAXIS_W, bottom: 0 }}>
                               <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                              <XAxis dataKey="month" tick={{ fontSize: 10 }} interval={0} axisLine={false} tickLine={false} />
-                              <YAxis tick={{ fontSize: 10 }} width={34} domain={['auto', 'auto']} />
+                              <XAxis dataKey="month" tick={{ fontSize: 10 }} interval={0} axisLine={false} tickLine={false}
+                                padding={{ left: HM_MONTH_COL / 2, right: HM_MONTH_COL / 2 }} />
+                              <YAxis tick={{ fontSize: 10 }} width={WATER_YAXIS_W} domain={['auto', 'auto']} />
                               <ReTooltip formatter={(v) => [`${v} ม.`, 'ระดับน้ำ']} />
                               <Area type="monotone" dataKey="level" name="ระดับน้ำ (ม.)" stroke="#0277bd" fill="#b3e5fc" strokeWidth={2} connectNulls={false} dot={{ r: 3, fill: '#0277bd' }} />
                             </ComposedChart>
