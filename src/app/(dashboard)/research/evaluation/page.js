@@ -17,7 +17,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { authFetch } from '@/lib/api-client';
 import { db } from '@/lib/firebase';
 import { collection, addDoc, getDocs, query, where } from 'firebase/firestore';
-import { QUESTION_SET, CATEGORY_LABELS, SCORE_LABELS } from '@/lib/evaluationQuestions';
+import { QUESTION_SET, CATEGORY_LABELS, SCORE_LABELS, EVALUATION_REFERENCE } from '@/lib/evaluationQuestions';
 
 import { createEvaluationRunner, isCompletePair, isScoredPair } from '@/lib/evaluation-runner';
 
@@ -112,7 +112,7 @@ export default function EvaluationPage() {
 
   const exportDraft = () => {
     const blob = new Blob([JSON.stringify({
-      version: 1, exportedAt: new Date().toISOString(), questions: QUESTION_SET,
+      version: 1, exportedAt: new Date().toISOString(), questions: QUESTION_SET, reference: EVALUATION_REFERENCE,
       completePairs: Object.values(answersRef.current).filter(isCompletePair).length,
       answers: answersRef.current,
     }, null, 2)], { type: 'application/json;charset=utf-8' });
@@ -224,6 +224,8 @@ export default function EvaluationPage() {
         difficulty: q.difficulty,
         question: q.question,
         goldAnswer: q.goldAnswer,
+        goldVersion: q.goldVersion,
+        goldCutoff: q.goldCutoff,
         condA_answer: ans.condA,
         condB_answer: ans.condB,
         condA_score: ans.scoreA,
@@ -341,6 +343,9 @@ export default function EvaluationPage() {
         </Paper>
 
         <Alert severity="info" sx={{ mb: 2 }}>
+          เฉลยอ้างอิง {EVALUATION_REFERENCE.version} · วันตัดข้อมูล {EVALUATION_REFERENCE.cutoff} · ข้อมูลจับปลาหลักตั้งแต่ {EVALUATION_REFERENCE.primaryCatchFrom} และข้อมูลสิ่งแวดล้อมตั้งแต่ {EVALUATION_REFERENCE.environmentalFrom}
+        </Alert>
+        <Alert severity="info" sx={{ mb: 2 }}>
           ส่งตามคิวและรอเมื่อระบบจำกัดคำขอ คำตอบที่สำเร็จเก็บเป็นฉบับร่างในเบราว์เซอร์นี้ กดส่งต่อได้เมื่อเปิดหน้าใหม่
           {' '}คะแนนอัตโนมัติเป็นขั้นตอนแยก ไม่ใช้แทนคะแนนผู้เชี่ยวชาญ
         </Alert>
@@ -439,7 +444,9 @@ export default function EvaluationPage() {
               </Box>
               <Box sx={{ bgcolor: '#e8f5e9', p: 2, borderRadius: 1, mb: 3, borderLeft: '4px solid #2e7d32' }}>
                 <Typography variant="subtitle2" color="text.secondary" gutterBottom>Gold Answer (Condition C)</Typography>
-                <Typography variant="body2">{selectedQ.goldAnswer || '— ยังไม่กรอก gold answer —'}</Typography>
+                <Typography variant="body2">{selectedQ.goldAnswer}</Typography>
+                <Typography variant="caption" component="div" sx={{ mt: 1 }}>สาระจำเป็นสำหรับคะแนนเต็ม (ไม่บังคับถ้อยคำตรงเฉลย)</Typography>
+                {selectedQ.scoringCriteria.requiredFacts.map((fact, index) => <Typography key={index} variant="caption" component="div">• {fact}</Typography>)}
               </Box>
 
               <Divider sx={{ mb: 3 }} />

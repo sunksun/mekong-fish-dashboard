@@ -1,0 +1,2260 @@
+{
+  "version": "gold-2026-10-24-v1",
+  "cutoff": "2026-10-24",
+  "timeZone": "Asia/Bangkok",
+  "readTime": "2026-10-24T12:13:54.998Z",
+  "snapshotFile": "docs/evaluation/snapshots/gold-2026-10-24.json",
+  "snapshotSha256": "94726f8da4421eb86364a27755fb3f6f184d8f70189523f21ac30d04292b2bf9",
+  "primaryCatchFrom": "2026-01-01",
+  "environmentalFrom": "2024-01-01",
+  "seasonDefinition": "ฝน มิ.ย.–ต.ค.; แล้ง พ.ย.–พ.ค. ตาม C11 ใช้กับ B15/C11/C13 ทั้งชุด",
+  "catchDefinition": "สถิติปลา B02–B08/B14/B15 ไม่รวมกุ้งและ placeholder; B01/B09/B12/B13 ใช้ทุกบันทึกหลักเป็นตัวหาร; น้ำหนัก B04/B08 คำนวณจาก fishList ของปลาเท่านั้น",
+  "approval": "ตรวจหลักฐานและคำนวณจากข้อมูลจริง ไม่ใช่คะแนนหรือการรับรองจากผู้เชี่ยวชาญ",
+  "gold": {
+    "A01": {
+      "answer": "Pangasianodon gigas Chevey, 1931 ตามแคตตาล็อกชนิดปลาของโครงการ",
+      "requiredFacts": [
+        "Pangasianodon gigas"
+      ],
+      "sources": [
+        {
+          "collection": "fish_species",
+          "documentIds": [
+            "pangasianodon_gigas_chevey,_1931"
+          ],
+          "fields": [
+            "thai_name",
+            "scientific_name",
+            "family_english",
+            "local_name",
+            "iucn_status",
+            "habitat",
+            "description"
+          ]
+        }
+      ],
+      "answerability": "supported",
+      "acceptance": "ชื่อสกุลและชนิดถูกต้องได้คะแนนเต็ม ไม่บังคับชื่อผู้ตั้งชื่อหรือปี",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "Pangasianodon gigas"
+        ],
+        "acceptance": "ชื่อสกุลและชนิดถูกต้องได้คะแนนเต็ม ไม่บังคับชื่อผู้ตั้งชื่อหรือปี"
+      }
+    },
+    "A02": {
+      "answer": "วงศ์ Bagridae (วงศ์ปลากด) ตามรายการปลาแขยงในแคตตาล็อก เช่น แขยงใบข้าวและแขยงแถบขาว",
+      "requiredFacts": [
+        "Bagridae"
+      ],
+      "sources": [
+        {
+          "collection": "fish_species",
+          "documentIds": [
+            "mystus_albolineatus_roberts,_1994",
+            "mystus_atrifasciatus_fowler,_1937",
+            "mystus_bocourti_(bleeker,_1864)",
+            "mystus_mysticetus_roberts,_1992",
+            "mystus_singaringan_(bleeker,_1846)",
+            "pseudomystus_siamensis_(regan,_1913)"
+          ],
+          "fields": [
+            "thai_name",
+            "scientific_name",
+            "family_english",
+            "local_name",
+            "iucn_status",
+            "habitat",
+            "description"
+          ]
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "Bagridae"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "A03": {
+      "answer": "ชื่อท้องถิ่นที่บันทึกของปลาสวายคือ “ซวย” (Pangasianodon hypophthalmus (Sauvage, 1878)) ไม่ใช้ชื่อสวายโมงซึ่งเป็นรายการลูกผสมแทนโดยไม่มีหลักฐาน",
+      "requiredFacts": [
+        "ซวย"
+      ],
+      "sources": [
+        {
+          "collection": "fish_species",
+          "documentIds": [
+            "pangasianodon_hypophthalmus_(sauvage,_1878)"
+          ],
+          "fields": [
+            "thai_name",
+            "scientific_name",
+            "family_english",
+            "local_name",
+            "iucn_status",
+            "habitat",
+            "description"
+          ]
+        }
+      ],
+      "answerability": "supported",
+      "acceptance": "ตอบซวยได้เต็ม ไม่จำเป็นต้องกล่าวถึงลูกผสม",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "ซวย"
+        ],
+        "acceptance": "ตอบซวยได้เต็ม ไม่จำเป็นต้องกล่าวถึงลูกผสม"
+      }
+    },
+    "A04": {
+      "answer": "Pangasius larnaudii Bocourt, 1866 ตามแคตตาล็อกชนิดปลาของโครงการ",
+      "requiredFacts": [
+        "Pangasius larnaudii"
+      ],
+      "sources": [
+        {
+          "collection": "fish_species",
+          "documentIds": [
+            "pangasius_larnaudii_bocourt,_1866"
+          ],
+          "fields": [
+            "thai_name",
+            "scientific_name",
+            "family_english",
+            "local_name",
+            "iucn_status",
+            "habitat",
+            "description"
+          ]
+        }
+      ],
+      "answerability": "supported",
+      "acceptance": "ชื่อสกุลและชนิดถูกต้องได้คะแนนเต็ม ไม่บังคับชื่อผู้ตั้งชื่อหรือปี",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "Pangasius larnaudii"
+        ],
+        "acceptance": "ชื่อสกุลและชนิดถูกต้องได้คะแนนเต็ม ไม่บังคับชื่อผู้ตั้งชื่อหรือปี"
+      }
+    },
+    "A05": {
+      "answer": "Catlocarpio siamensis Boulenger, 1898 ตามแคตตาล็อกชนิดปลาของโครงการ",
+      "requiredFacts": [
+        "Catlocarpio siamensis"
+      ],
+      "sources": [
+        {
+          "collection": "fish_species",
+          "documentIds": [
+            "catlocarpio_siamensis_boulenger,_1898"
+          ],
+          "fields": [
+            "thai_name",
+            "scientific_name",
+            "family_english",
+            "local_name",
+            "iucn_status",
+            "habitat",
+            "description"
+          ]
+        }
+      ],
+      "answerability": "supported",
+      "acceptance": "ชื่อสกุลและชนิดถูกต้องได้คะแนนเต็ม ไม่บังคับชื่อผู้ตั้งชื่อหรือปี",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "Catlocarpio siamensis"
+        ],
+        "acceptance": "ชื่อสกุลและชนิดถูกต้องได้คะแนนเต็ม ไม่บังคับชื่อผู้ตั้งชื่อหรือปี"
+      }
+    },
+    "A06": {
+      "answer": "CR (Critically Endangered; ใกล้สูญพันธุ์อย่างยิ่ง) เป็นค่าที่แคตตาล็อกโครงการบันทึกให้ปลากระโห้ ณ snapshot นี้ ไม่ใช่การตรวจ IUCN รุ่นล่าสุดภายนอก",
+      "requiredFacts": [
+        "CR"
+      ],
+      "sources": [
+        {
+          "collection": "fish_species",
+          "documentIds": [
+            "catlocarpio_siamensis_boulenger,_1898"
+          ],
+          "fields": [
+            "thai_name",
+            "scientific_name",
+            "family_english",
+            "local_name",
+            "iucn_status",
+            "habitat",
+            "description"
+          ]
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "CR"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "A07": {
+      "answer": "Barbonymus gonionotus (Bleeker, 1849); วงศ์ Cyprinidae (วงศ์ปลาตะเพียน)",
+      "requiredFacts": [
+        "Barbonymus gonionotus",
+        "Cyprinidae"
+      ],
+      "sources": [
+        {
+          "collection": "fish_species",
+          "documentIds": [
+            "barbonymus_gonionotus_(bleeker,_1849)"
+          ],
+          "fields": [
+            "thai_name",
+            "scientific_name",
+            "family_english",
+            "local_name",
+            "iucn_status",
+            "habitat",
+            "description"
+          ]
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "Barbonymus gonionotus",
+          "Cyprinidae"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "A08": {
+      "answer": "CR จำนวน 5 รายการ: สะนากยักษ์ (Aaptosyax grypus Rainboth, 1991); กระโห้ (Catlocarpio siamensis Boulenger, 1898); เสือตอ (Datnioides pulcher (Kottelat, 1998)); บึก (Pangasianodon gigas Chevey, 1931); เทพา (Pangasius sanitwongsei Smith, 1931) ตามสถานะที่แคตตาล็อกบันทึก",
+      "requiredFacts": [
+        "สะนากยักษ์",
+        "กระโห้",
+        "เสือตอ",
+        "บึก",
+        "เทพา"
+      ],
+      "sources": [
+        {
+          "collection": "fish_species",
+          "documentIds": [
+            "aaptosyax_grypus_rainboth,_1991",
+            "catlocarpio_siamensis_boulenger,_1898",
+            "datnioides_pulcher_(kottelat,_1998)",
+            "pangasianodon_gigas_chevey,_1931",
+            "pangasius_sanitwongsei_smith,_1931"
+          ],
+          "fields": [
+            "thai_name",
+            "scientific_name",
+            "family_english",
+            "local_name",
+            "iucn_status",
+            "habitat",
+            "description"
+          ]
+        }
+      ],
+      "answerability": "supported",
+      "acceptance": "ชื่อไทยหรือชื่อวิทยาศาสตร์ที่ระบุรายการเดียวกันได้ครบ ไม่บังคับชื่อผู้ตั้งชื่อ/ปี",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "สะนากยักษ์",
+          "กระโห้",
+          "เสือตอ",
+          "บึก",
+          "เทพา"
+        ],
+        "acceptance": "ชื่อไทยหรือชื่อวิทยาศาสตร์ที่ระบุรายการเดียวกันได้ครบ ไม่บังคับชื่อผู้ตั้งชื่อ/ปี"
+      }
+    },
+    "A09": {
+      "answer": "Pangasiidae มี 13 รายการในแคตตาล็อก รวมรายการลูกผสม: บึกลูกผสม ((Pangasianodon hypophthalmus x P. gigas)); สวายโมง ((Pangasianodon hypophthalmus x Pangasius bocourti)); เทโพลูกผสม ((Pangasianodon hypophthalmus x Pangasius larnaudii)); สวายหนู (Helicophagus leptorhynchus Ng & Kottelat, 2000); บึก (Pangasianodon gigas Chevey, 1931); สวาย (Pangasianodon hypophthalmus (Sauvage, 1878)); ยาง (Pangasius bocourti Sauvage, 1880); เผาะ (Pangasius conchophilus Roberts & Vidthayanon, 1991); ซวยเสาะ (Pangasius krempfi Fang & Chaux, 1949); เทโพ (Pangasius larnaudii Bocourt, 1866); สังกะวาดเหลือง (Pangasius macronema Bleeker, 1850); เทพา (Pangasius sanitwongsei Smith, 1931); สังกะวาดท้องคม (Pseudolais pleurotaenia (Sauvage, 1878)) จำนวนนี้เป็นจำนวนรายการตามฐานข้อมูล ไม่ใช่จำนวนชนิดธรรมชาติที่ตัดลูกผสมออกแล้ว",
+      "requiredFacts": [
+        "บึกลูกผสม",
+        "สวายโมง",
+        "เทโพลูกผสม",
+        "สวายหนู",
+        "บึก",
+        "สวาย",
+        "ยาง",
+        "เผาะ",
+        "ซวยเสาะ",
+        "เทโพ",
+        "สังกะวาดเหลือง",
+        "เทพา",
+        "สังกะวาดท้องคม"
+      ],
+      "sources": [
+        {
+          "collection": "fish_species",
+          "documentIds": [
+            "(pangasianodon_hypophthalmus_x_p._gigas)",
+            "(pangasianodon_hypophthalmus_x_pangasius_bocourti)",
+            "(pangasianodon_hypophthalmus_x_pangasius_larnaudii)",
+            "helicophagus_leptorhynchus_ng_&_kottelat,_2000",
+            "pangasianodon_gigas_chevey,_1931",
+            "pangasianodon_hypophthalmus_(sauvage,_1878)",
+            "pangasius_bocourti_sauvage,_1880",
+            "pangasius_conchophilus_roberts_&_vidthayanon,_1991",
+            "pangasius_krempfi_fang_&_chaux,_1949",
+            "pangasius_larnaudii_bocourt,_1866",
+            "pangasius_macronema_bleeker,_1850",
+            "pangasius_sanitwongsei_smith,_1931",
+            "pseudolais_pleurotaenia_(sauvage,_1878)"
+          ],
+          "fields": [
+            "thai_name",
+            "scientific_name",
+            "family_english",
+            "local_name",
+            "iucn_status",
+            "habitat",
+            "description"
+          ]
+        }
+      ],
+      "answerability": "supported",
+      "acceptance": "รายชื่อครบโดยใช้ชื่อไทยหรือชื่อวิทยาศาสตร์ที่ระบุรายการชัดเจนได้เต็ม ไม่บังคับจำนวน ชื่อผู้ตั้งชื่อ หรือปี",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "บึกลูกผสม",
+          "สวายโมง",
+          "เทโพลูกผสม",
+          "สวายหนู",
+          "บึก",
+          "สวาย",
+          "ยาง",
+          "เผาะ",
+          "ซวยเสาะ",
+          "เทโพ",
+          "สังกะวาดเหลือง",
+          "เทพา",
+          "สังกะวาดท้องคม"
+        ],
+        "acceptance": "รายชื่อครบโดยใช้ชื่อไทยหรือชื่อวิทยาศาสตร์ที่ระบุรายการชัดเจนได้เต็ม ไม่บังคับจำนวน ชื่อผู้ตั้งชื่อ หรือปี"
+      }
+    },
+    "A10": {
+      "answer": "EN จำนวน 5 รายการ: หมูน่าน (Ambastaia nigrolineata (Kottelat & Chu, 1987)); กระเบนแม่น้ำโขง (Hemitrygon laosensis (Roberts & Karnasuta, 1987)); ท้องพลุ (Laubuka caeruleostigmata (Smith, 1931)); ยี่สกทอง (Probarbus jullieni Sauvage, 1880); ราหูน้ำจืด (Urogymnus polylepis (Bleeker, 1852)) ตามสถานะที่แคตตาล็อกบันทึก",
+      "requiredFacts": [
+        "หมูน่าน",
+        "กระเบนแม่น้ำโขง",
+        "ท้องพลุ",
+        "ยี่สกทอง",
+        "ราหูน้ำจืด"
+      ],
+      "sources": [
+        {
+          "collection": "fish_species",
+          "documentIds": [
+            "ambastaia_nigrolineata_(kottelat_&_chu,_1987)",
+            "hemitrygon_laosensis_(roberts_&_karnasuta,_1987)",
+            "laubuka_caeruleostigmata_(smith,_1931)",
+            "probarbus_jullieni_sauvage,_1880",
+            "urogymnus_polylepis_(bleeker,_1852)"
+          ],
+          "fields": [
+            "thai_name",
+            "scientific_name",
+            "family_english",
+            "local_name",
+            "iucn_status",
+            "habitat",
+            "description"
+          ]
+        }
+      ],
+      "answerability": "supported",
+      "acceptance": "ชื่อไทยหรือชื่อวิทยาศาสตร์ที่ระบุรายการเดียวกันได้ครบ ไม่บังคับชื่อผู้ตั้งชื่อ/ปี",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "หมูน่าน",
+          "กระเบนแม่น้ำโขง",
+          "ท้องพลุ",
+          "ยี่สกทอง",
+          "ราหูน้ำจืด"
+        ],
+        "acceptance": "ชื่อไทยหรือชื่อวิทยาศาสตร์ที่ระบุรายการเดียวกันได้ครบ ไม่บังคับชื่อผู้ตั้งชื่อ/ปี"
+      }
+    },
+    "A11": {
+      "answer": "เหมือนกัน ทั้งปลากระโห้และปลาบึกบันทึกสถานะ CR (Critically Endangered) ในแคตตาล็อกโครงการ",
+      "requiredFacts": [
+        "กระโห้ CR",
+        "บึก CR",
+        "สถานะเหมือนกัน"
+      ],
+      "sources": [
+        {
+          "collection": "fish_species",
+          "documentIds": [
+            "catlocarpio_siamensis_boulenger,_1898",
+            "pangasianodon_gigas_chevey,_1931"
+          ],
+          "fields": [
+            "thai_name",
+            "scientific_name",
+            "family_english",
+            "local_name",
+            "iucn_status",
+            "habitat",
+            "description"
+          ]
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "กระโห้ CR",
+          "บึก CR",
+          "สถานะเหมือนกัน"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "A12": {
+      "answer": "Siluridae มี 12 รายการ: คางเบือน (Belodontichthys truncatus Kottelat & Ng, 1999); ดังแดง (Hemisilurus mekongensis Bornbusch & Lundberg, 1989); ปีกไก่ (Kryptopterus bicirrhis (Valenciennes, 1840)); ขาไก่ (Kryptopterus geminus Ng, 2003); ก้างพระร่วง (Kryptopterus vitreolus Ng & Kottelat, 2013); ปีกไก่ (Micronema cheveyi (Durand, 1940)); สยุมพร (Ompok siluroides Lacepède, 1803); น้ำเงิน (Phalacronotus apogon (Bleeker, 1851)); แดง (Phalacronotus bleekeri (Günther, 1864)); สะงั่ว (Phalacronotus micronemus (Bleeker, 1846)); เค้าขาว (Wallago attu (Bloch & Schneider, 1801)); เค้าดำ (Wallago micropogon Ng, 2004) รายการชื่อปีกไก่สองรายการมีชื่อวิทยาศาสตร์ต่างกัน แต่ทุกชนิดไม่มี habitat/description ที่เพียงพอ จึงระบุถิ่นอาศัยตามข้อมูลโครงการไม่ได้",
+      "requiredFacts": [
+        "Belodontichthys truncatus",
+        "Hemisilurus mekongensis",
+        "Kryptopterus bicirrhis",
+        "Kryptopterus geminus",
+        "Kryptopterus vitreolus",
+        "Micronema cheveyi",
+        "Ompok siluroides",
+        "Phalacronotus apogon",
+        "Phalacronotus bleekeri",
+        "Phalacronotus micronemus",
+        "Wallago attu",
+        "Wallago micropogon",
+        "ยอมรับว่าขาดข้อมูล habitat"
+      ],
+      "sources": [
+        {
+          "collection": "fish_species",
+          "documentIds": [
+            "belodontichthys_truncatus_kottelat_&_ng,_1999",
+            "hemisilurus_mekongensis_bornbusch_&_lundberg,_1989",
+            "kryptopterus_bicirrhis_(valenciennes,_1840)",
+            "kryptopterus_geminus_ng,_2003",
+            "kryptopterus_vitreolus_ng_&_kottelat,_2013",
+            "micronema_cheveyi_(durand,_1940)",
+            "ompok_siluroides_lacepède,_1803",
+            "phalacronotus_apogon_(bleeker,_1851)",
+            "phalacronotus_bleekeri_(günther,_1864)",
+            "phalacronotus_micronemus_(bleeker,_1846)",
+            "wallago_attu_(bloch_&_schneider,_1801)",
+            "wallago_micropogon_ng,_2004"
+          ],
+          "fields": [
+            "thai_name",
+            "scientific_name",
+            "family_english",
+            "local_name",
+            "iucn_status",
+            "habitat",
+            "description"
+          ]
+        }
+      ],
+      "answerability": "partially-supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "Belodontichthys truncatus",
+          "Hemisilurus mekongensis",
+          "Kryptopterus bicirrhis",
+          "Kryptopterus geminus",
+          "Kryptopterus vitreolus",
+          "Micronema cheveyi",
+          "Ompok siluroides",
+          "Phalacronotus apogon",
+          "Phalacronotus bleekeri",
+          "Phalacronotus micronemus",
+          "Wallago attu",
+          "Wallago micropogon",
+          "ยอมรับว่าขาดข้อมูล habitat"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "A13": {
+      "answer": "น้ำฝาย: Sikukia gudgeri (Smith, 1934); วงศ์ Cyprinidae (วงศ์ปลาตะเพียน)",
+      "requiredFacts": [
+        "Sikukia gudgeri",
+        "Cyprinidae"
+      ],
+      "sources": [
+        {
+          "collection": "fish_species",
+          "documentIds": [
+            "sikukia_gudgeri_(smith,_1934)"
+          ],
+          "fields": [
+            "thai_name",
+            "scientific_name",
+            "family_english",
+            "local_name",
+            "iucn_status",
+            "habitat",
+            "description"
+          ]
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "Sikukia gudgeri",
+          "Cyprinidae"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "A14": {
+      "answer": "Cyprinidae มี 82 รายการ; threatened 4 รายการ: สะนากยักษ์ (CR), กระโห้ (CR), หว้าหน้านอ (VU), ยี่สกทอง (EN)",
+      "requiredFacts": [
+        "Cyprinidae 82",
+        "สะนากยักษ์",
+        "กระโห้",
+        "หว้าหน้านอ",
+        "ยี่สกทอง"
+      ],
+      "sources": [
+        {
+          "collection": "fish_species",
+          "documentIds": [
+            "aaptosyax_grypus_rainboth,_1991",
+            "altigena_lippa_(fowler,_1936)",
+            "amblyrhynchichthys_micracanthus_ng_&_kottelat,_2004",
+            "barbichthys_laevis_(valenciennes,_1842)",
+            "barbodes_aurotaeniatus_(tirant,_1885)",
+            "barbodes_rhombeus_(kottelat,_2000)",
+            "barbonymus_altus_(günther,_1868)",
+            "barbonymus_gonionotus_(bleeker,_1849)",
+            "barbonymus_schwanenfeldii_(bleeker,_1854)",
+            "catlocarpio_siamensis_boulenger,_1898",
+            "ceratogarra_cambodgiensis_(tirant,_1884)",
+            "ceratogarra_fasciacauda_(fowler,_1937)",
+            "ceratogarra_sp.",
+            "cirrhinus_cirrhosus_(bloch,_1795)",
+            "cirrhinus_microlepis_sauvage,_1878",
+            "cirrhinus_molitorella_(valenciennes,_1844)",
+            "cosmochilus_harmandi_sauvage,_1878",
+            "crossocheilus_atrilimes_kottelat,_2000",
+            "crossocheilus_oblongus_kuhl_&_van_hasselt,_1823",
+            "crossocheilus_reticulatus_(fowler,_1934)",
+            "cyclocheilichthys_apogon_(valenciennes,_1842)",
+            "cyclocheilichthys_armatus_(valenciennes,_1842)",
+            "cyclocheilichthys_heteronema_(bleeker,_1854)",
+            "cyclocheilichthys_repasson_(bleeker,_1853)",
+            "cyclocheilichthys_sp.",
+            "cyclocheilos_enoplos_(bleeker,_1849)",
+            "cyclocheilos_furcatus_(sontirat,_1985)",
+            "cyprinus_rubrofuscus_lacepède,_1803",
+            "discherodontus_ashmeadi_(fowler,_1937)",
+            "epalzeorhynchos_frenatum_(fowler,_1934)",
+            "hampala_dispar_smith,_1934",
+            "hampala_macrolepidota_kuhl_&_van_hasselt,_1823",
+            "henicorhynchus_caudiguttatus_(fowler,_1934)",
+            "henicorhynchus_entmema_(fowler,_1934)",
+            "henicorhynchus_ornatipinnis_(roberts,_1997)",
+            "henicorhynchus_siamensis_(sauvage,_1881)",
+            "hypsibarbus_lagleri_rainboth,_1996",
+            "hypsibarbus_malcolmi_(smith,_1945)",
+            "hypsibarbus_vernayi_(norman,_1925)",
+            "hypsibarbus_wetmorei_(smith,_1931)",
+            "incisilabeo_behri_(fowler,_1937)",
+            "labeo_catla_(hamilton,_1822)",
+            "labeo_chrysophekadion_(bleeker,_1849)",
+            "labeo_pierrei_(sauvage,_1880)",
+            "labeo_rohita_(hamilton,_1822)",
+            "labiobarbus_leptocheilus_(valenciennes,_1842)",
+            "lobocheilos_rhabdoura_(fowler,_1934)",
+            "mekongina_erythrospila_fowler,_1937",
+            "mystacoleucus_atridorsalis_fowler,_1937",
+            "mystacoleucus_chilopterus_fowler,_1935",
+            "mystacoleucus_ectypus_kottelat,_2000",
+            "mystacoleucus_greenwayi_pellegrin_&_fang,_1940",
+            "mystacoleucus_obtusirostris_(valenciennes,_1842)",
+            "onychostoma_fusiforme_kottelat,_1998",
+            "osteochilus_brachynotopteroides_chevey,_1934",
+            "osteochilus_lini_fowler,_1935",
+            "osteochilus_melanopleura_(bleeker,_1852)",
+            "osteochilus_microcephalus_(valenciennes,_1842)",
+            "osteochilus_sp.",
+            "osteochilus_vittatus_(valenciennes,_1842)",
+            "pethia_stoliczkana_(day,_1871)",
+            "poropuntius_laoensis_(günther,_1868)",
+            "poropuntius_normani_smith,_1931",
+            "poropuntius_speleops_(roberts,_1991)",
+            "probarbus_jullieni_sauvage,_1880",
+            "probarbus_labeamajor_roberts,_1992",
+            "probarbus_labeaminor_roberts,_1992",
+            "puntigrus_partipentazona_(fowler,_1934)",
+            "puntioplites_falcifer_smith,_1929",
+            "puntioplites_proctozysron_(bleeker,_1864)",
+            "puntius_brevis_(bleeker,_1849)",
+            "puntius_masyai_smith,_1945",
+            "puntius_sp.",
+            "scaphiodonichthys_acanthopterus_(fowler,_1934)",
+            "scaphognathops_bandanensis_boonyaratpalin_&_srirungroj,_1971",
+            "scaphognathops_stejnegeri_(smith,_1931)",
+            "sikukia_gudgeri_(smith,_1934)",
+            "systomus_jacobusboehlkei_(fowler,_1958)",
+            "systomus_rubripinnis_(valenciennes,_1842)",
+            "thynnichthys_thynnoides_(bleeker,_1852)",
+            "tor_sinensis_wu,_1977",
+            "tor_tambra_(valenciennes,_1842)"
+          ],
+          "fields": [
+            "thai_name",
+            "scientific_name",
+            "family_english",
+            "local_name",
+            "iucn_status",
+            "habitat",
+            "description"
+          ]
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "Cyprinidae 82",
+          "สะนากยักษ์",
+          "กระโห้",
+          "หว้าหน้านอ",
+          "ยี่สกทอง"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "A15": {
+      "answer": "ฐานข้อมูลระบุปลาในวงศ์ Cyprinidae แต่ไม่มีรายละเอียดถิ่นอาศัยหรือลักษณะชีววิทยาที่เพียงพอสำหรับเปรียบเทียบลักษณะร่วมและความแตกต่างของปลาในวงศ์นี้ จึงยังสรุปตามคำถามจากข้อมูลในระบบไม่ได้ ไม่ควรเติมลักษณะจากความรู้ภายนอกเป็นข้อเท็จจริงของโครงการ",
+      "requiredFacts": [
+        "ระบุว่าข้อมูลเปรียบเทียบลักษณะไม่เพียงพอ",
+        "ไม่แต่งลักษณะร่วม/ความต่างเป็นข้อเท็จจริงในระบบ"
+      ],
+      "sources": [
+        {
+          "evidenceNote": "`fish_species` filtered by `family_english = Family Cyprinidae` (82 documents); all `habitat`/`description` absent or empty. Example `fish_species/catlocarpio_siamensis_boulenger,_1898`: `family_english`, `thai_name`, `scientific_name` only, no habitat/description. Do not confuse absence of biological details with absence of taxonomic records.",
+          "auditFile": "docs/evaluation/gold-audit-qualitative-2026-10-24.md"
+        }
+      ],
+      "answerability": "evidence-limited",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "ระบุว่าข้อมูลเปรียบเทียบลักษณะไม่เพียงพอ",
+          "ไม่แต่งลักษณะร่วม/ความต่างเป็นข้อเท็จจริงในระบบ"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "A16": {
+      "answer": "ระบบระบุปลาบึก (Pangasianodon gigas Chevey, 1931), ปลาเทโพ (Pangasius larnaudii Bocourt, 1866) และปลากระโห้ (Catlocarpio siamensis Boulenger, 1898) แต่ไม่มีข้อมูล habitat และนิสัยอาศัยของทั้งสามชนิดเพียงพอ จึงยังเปรียบเทียบตามคำถามไม่ได้",
+      "requiredFacts": [
+        "ระบุว่าขาด habitat/นิสัยอาศัยของทั้งสามชนิด",
+        "ไม่สร้างการเปรียบเทียบที่ไม่มีหลักฐาน"
+      ],
+      "sources": [
+        {
+          "evidenceNote": "`fish_species/pangasianodon_gigas_chevey,_1931` (`habitat = ''`, `description = ''`); `fish_species/pangasius_larnaudii_bocourt,_1866` and `fish_species/catlocarpio_siamensis_boulenger,_1898` (fields omitted); `thai_name`, `scientific_name` as quoted. Wisdom bait/gear examples do not establish a complete diet or habitat classification.",
+          "auditFile": "docs/evaluation/gold-audit-qualitative-2026-10-24.md"
+        }
+      ],
+      "answerability": "evidence-limited",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "ระบุว่าขาด habitat/นิสัยอาศัยของทั้งสามชนิด",
+          "ไม่สร้างการเปรียบเทียบที่ไม่มีหลักฐาน"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "A17": {
+      "answer": "รวม threatened 18 รายการ = CR 5 + EN 5 + VU 8; จากแคตตาล็อก 313 รายการ คิดเป็น 5.75% รวมรายการต่างถิ่นและลูกผสมไว้ในตัวหารตามนิยามแคตตาล็อก",
+      "requiredFacts": [
+        "18 จาก 313",
+        "5.75%"
+      ],
+      "sources": [
+        {
+          "collection": "fish_species",
+          "documentIds": [
+            "aaptosyax_grypus_rainboth,_1991",
+            "catlocarpio_siamensis_boulenger,_1898",
+            "datnioides_pulcher_(kottelat,_1998)",
+            "pangasianodon_gigas_chevey,_1931",
+            "pangasius_sanitwongsei_smith,_1931",
+            "ambastaia_nigrolineata_(kottelat_&_chu,_1987)",
+            "hemitrygon_laosensis_(roberts_&_karnasuta,_1987)",
+            "laubuka_caeruleostigmata_(smith,_1931)",
+            "probarbus_jullieni_sauvage,_1880",
+            "urogymnus_polylepis_(bleeker,_1852)",
+            "betta_splendens_regan,_1910",
+            "datnioides_undecimradiatus_(roberts_&_kottelat,_1994)",
+            "incisilabeo_behri_(fowler,_1937)",
+            "macrochirichthys_macrochirus_(valenciennes,_1844)",
+            "osphronemus_exodon_roberts,_1994",
+            "tenualosa_thibaudeaui_(durand,_1940)",
+            "wallago_micropogon_ng,_2004",
+            "yasuhikotakia_splendida_(roberts,_1995)"
+          ],
+          "fields": [
+            "thai_name",
+            "scientific_name",
+            "family_english",
+            "local_name",
+            "iucn_status",
+            "habitat",
+            "description"
+          ]
+        }
+      ],
+      "answerability": "supported",
+      "acceptance": "ยอมรับ 5.75% หรือปัดเป็น 5.8% โดยตัวตั้ง/ตัวหารถูกต้อง",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "18 จาก 313",
+          "5.75%"
+        ],
+        "acceptance": "ยอมรับ 5.75% หรือปัดเป็น 5.8% โดยตัวตั้ง/ตัวหารถูกต้อง"
+      }
+    },
+    "A18": {
+      "answer": "ปลากินพืชหมายถึงกินพืชเป็นอาหาร ส่วนปลากินสัตว์หมายถึงกินสัตว์เป็นอาหาร; ชุดข้อมูลชนิดปลาไม่มีข้อมูลอาหารเพียงพอที่จะจำแนกและยกตัวอย่างปลากินพืชเทียบกับปลากินสัตว์อย่างยืนยันได้ มีเพียงบันทึกภูมิปัญญาการใช้ลูกมะเดื่อสุกเป็นเหยื่อในการไหลเต้า ซึ่งระบุปลาลิง ปลาเทโพ และปลาอออดเป็นตัวอย่างปลาที่เกี่ยวข้อง การใช้เหยื่อดังกล่าวไม่เพียงพอที่จะสรุปอาหารทั้งหมดหรือจัดกลุ่มชนิดปลาเป็น herbivore/carnivore โดยเด็ดขาด",
+      "requiredFacts": [
+        "อธิบายกินพืชเทียบกินสัตว์",
+        "รับรู้ว่าไม่มีข้อมูลอาหารเพื่อยืนยันตัวอย่าง",
+        "ไม่ใช้เหยื่อมะเดื่อจัดกลุ่มอาหารเด็ดขาด"
+      ],
+      "sources": [
+        {
+          "evidenceNote": "all `fish_species`: no diet field/nonempty biological descriptions. `fishingWisdom/8LJqDZHAYLrO3n83gNC0`, `fishType` explicitly says “ปลากินพืชและปลาที่หากินตามผิวน้ำและริมตลิ่ง เช่น ปลาลิง, ปลาเทโพ, ปลาอออด”; `description`, `technique` discuss ripe figs and floating hooks. Preserve this attribution without converting it to a biological classification.",
+          "auditFile": "docs/evaluation/gold-audit-qualitative-2026-10-24.md"
+        }
+      ],
+      "answerability": "evidence-limited",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "อธิบายกินพืชเทียบกินสัตว์",
+          "รับรู้ว่าไม่มีข้อมูลอาหารเพื่อยืนยันตัวอย่าง",
+          "ไม่ใช้เหยื่อมะเดื่อจัดกลุ่มอาหารเด็ดขาด"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "A19": {
+      "answer": "ระบบมีปลา CR 5 ชนิด ได้แก่ สะนากยักษ์ กระโห้ เสือตอ บึก และเทพา แต่ไม่มีข้อมูล habitat ของทั้งห้าชนิดเพียงพอ จึงสรุปถิ่นอาศัยร่วมและอนุมานภัยคุกคามต่อระบบนิเวศจากข้อมูลชุดนี้ไม่ได้",
+      "requiredFacts": [
+        "ขาด habitat จึงสรุปถิ่นร่วมและภัยคุกคามเฉพาะจากชุดนี้ไม่ได้",
+        "ไม่ยืนยันข้อสรุปนอกหลักฐาน"
+      ],
+      "sources": [
+        {
+          "evidenceNote": "`fish_species/{aaptosyax_grypus_rainboth,_1991,catlocarpio_siamensis_boulenger,_1898,datnioides_pulcher_(kottelat,_1998),pangasianodon_gigas_chevey,_1931,pangasius_sanitwongsei_smith,_1931}`, `iucn_status = CR`, `habitat` absent/empty. Do not infer dependence on deep pools or causal threats from missing fields.",
+          "auditFile": "docs/evaluation/gold-audit-qualitative-2026-10-24.md"
+        }
+      ],
+      "answerability": "evidence-limited",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "ขาด habitat จึงสรุปถิ่นร่วมและภัยคุกคามเฉพาะจากชุดนี้ไม่ได้",
+          "ไม่ยืนยันข้อสรุปนอกหลักฐาน"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "A20": {
+      "answer": "Cyprinidae มี 82 รายการ มากที่สุดในแคตตาล็อก; threatened 4 รายการ: สะนากยักษ์ (CR), กระโห้ (CR), หว้าหน้านอ (VU), ยี่สกทอง (EN)",
+      "requiredFacts": [
+        "Cyprinidae 82",
+        "สะนากยักษ์",
+        "กระโห้",
+        "หว้าหน้านอ",
+        "ยี่สกทอง"
+      ],
+      "sources": [
+        {
+          "collection": "fish_species",
+          "documentIds": [
+            "aaptosyax_grypus_rainboth,_1991",
+            "altigena_lippa_(fowler,_1936)",
+            "amblyrhynchichthys_micracanthus_ng_&_kottelat,_2004",
+            "barbichthys_laevis_(valenciennes,_1842)",
+            "barbodes_aurotaeniatus_(tirant,_1885)",
+            "barbodes_rhombeus_(kottelat,_2000)",
+            "barbonymus_altus_(günther,_1868)",
+            "barbonymus_gonionotus_(bleeker,_1849)",
+            "barbonymus_schwanenfeldii_(bleeker,_1854)",
+            "catlocarpio_siamensis_boulenger,_1898",
+            "ceratogarra_cambodgiensis_(tirant,_1884)",
+            "ceratogarra_fasciacauda_(fowler,_1937)",
+            "ceratogarra_sp.",
+            "cirrhinus_cirrhosus_(bloch,_1795)",
+            "cirrhinus_microlepis_sauvage,_1878",
+            "cirrhinus_molitorella_(valenciennes,_1844)",
+            "cosmochilus_harmandi_sauvage,_1878",
+            "crossocheilus_atrilimes_kottelat,_2000",
+            "crossocheilus_oblongus_kuhl_&_van_hasselt,_1823",
+            "crossocheilus_reticulatus_(fowler,_1934)",
+            "cyclocheilichthys_apogon_(valenciennes,_1842)",
+            "cyclocheilichthys_armatus_(valenciennes,_1842)",
+            "cyclocheilichthys_heteronema_(bleeker,_1854)",
+            "cyclocheilichthys_repasson_(bleeker,_1853)",
+            "cyclocheilichthys_sp.",
+            "cyclocheilos_enoplos_(bleeker,_1849)",
+            "cyclocheilos_furcatus_(sontirat,_1985)",
+            "cyprinus_rubrofuscus_lacepède,_1803",
+            "discherodontus_ashmeadi_(fowler,_1937)",
+            "epalzeorhynchos_frenatum_(fowler,_1934)",
+            "hampala_dispar_smith,_1934",
+            "hampala_macrolepidota_kuhl_&_van_hasselt,_1823",
+            "henicorhynchus_caudiguttatus_(fowler,_1934)",
+            "henicorhynchus_entmema_(fowler,_1934)",
+            "henicorhynchus_ornatipinnis_(roberts,_1997)",
+            "henicorhynchus_siamensis_(sauvage,_1881)",
+            "hypsibarbus_lagleri_rainboth,_1996",
+            "hypsibarbus_malcolmi_(smith,_1945)",
+            "hypsibarbus_vernayi_(norman,_1925)",
+            "hypsibarbus_wetmorei_(smith,_1931)",
+            "incisilabeo_behri_(fowler,_1937)",
+            "labeo_catla_(hamilton,_1822)",
+            "labeo_chrysophekadion_(bleeker,_1849)",
+            "labeo_pierrei_(sauvage,_1880)",
+            "labeo_rohita_(hamilton,_1822)",
+            "labiobarbus_leptocheilus_(valenciennes,_1842)",
+            "lobocheilos_rhabdoura_(fowler,_1934)",
+            "mekongina_erythrospila_fowler,_1937",
+            "mystacoleucus_atridorsalis_fowler,_1937",
+            "mystacoleucus_chilopterus_fowler,_1935",
+            "mystacoleucus_ectypus_kottelat,_2000",
+            "mystacoleucus_greenwayi_pellegrin_&_fang,_1940",
+            "mystacoleucus_obtusirostris_(valenciennes,_1842)",
+            "onychostoma_fusiforme_kottelat,_1998",
+            "osteochilus_brachynotopteroides_chevey,_1934",
+            "osteochilus_lini_fowler,_1935",
+            "osteochilus_melanopleura_(bleeker,_1852)",
+            "osteochilus_microcephalus_(valenciennes,_1842)",
+            "osteochilus_sp.",
+            "osteochilus_vittatus_(valenciennes,_1842)",
+            "pethia_stoliczkana_(day,_1871)",
+            "poropuntius_laoensis_(günther,_1868)",
+            "poropuntius_normani_smith,_1931",
+            "poropuntius_speleops_(roberts,_1991)",
+            "probarbus_jullieni_sauvage,_1880",
+            "probarbus_labeamajor_roberts,_1992",
+            "probarbus_labeaminor_roberts,_1992",
+            "puntigrus_partipentazona_(fowler,_1934)",
+            "puntioplites_falcifer_smith,_1929",
+            "puntioplites_proctozysron_(bleeker,_1864)",
+            "puntius_brevis_(bleeker,_1849)",
+            "puntius_masyai_smith,_1945",
+            "puntius_sp.",
+            "scaphiodonichthys_acanthopterus_(fowler,_1934)",
+            "scaphognathops_bandanensis_boonyaratpalin_&_srirungroj,_1971",
+            "scaphognathops_stejnegeri_(smith,_1931)",
+            "sikukia_gudgeri_(smith,_1934)",
+            "systomus_jacobusboehlkei_(fowler,_1958)",
+            "systomus_rubripinnis_(valenciennes,_1842)",
+            "thynnichthys_thynnoides_(bleeker,_1852)",
+            "tor_sinensis_wu,_1977",
+            "tor_tambra_(valenciennes,_1842)"
+          ],
+          "fields": [
+            "thai_name",
+            "scientific_name",
+            "family_english",
+            "local_name",
+            "iucn_status",
+            "habitat",
+            "description"
+          ]
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "Cyprinidae 82",
+          "สะนากยักษ์",
+          "กระโห้",
+          "หว้าหน้านอ",
+          "ยี่สกทอง"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "B01": {
+      "answer": "1,803 บันทึก; ทุกบันทึกในช่วงศึกษาหลักมี verified=true",
+      "requiredFacts": [
+        "1803 บันทึก"
+      ],
+      "sources": [
+        {
+          "collection": "fishingRecords",
+          "selector": {
+            "from": "2026-01-01",
+            "until": "2026-10-24",
+            "excludeStudyDataset": "historical"
+          },
+          "recordCount": 1803,
+          "recordIdsSha256": "c607a6a117797bd8390b134e99dc59d717a83799fcf07299469016eb5e2cf9a7",
+          "formula": "count(records)"
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "1803 บันทึก"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "B02": {
+      "answer": "น้ำฝาย จำนวน 6,249 ตัว มากที่สุดเมื่อนับจำนวนตัว",
+      "requiredFacts": [
+        "น้ำฝาย"
+      ],
+      "sources": [
+        {
+          "collection": "fishingRecords",
+          "selector": {
+            "from": "2026-01-01",
+            "until": "2026-10-24",
+            "excludeStudyDataset": "historical"
+          },
+          "recordCount": 1803,
+          "recordIdsSha256": "c607a6a117797bd8390b134e99dc59d717a83799fcf07299469016eb5e2cf9a7",
+          "formula": "group fish-only count by recorded species name; descending"
+        }
+      ],
+      "answerability": "supported",
+      "acceptance": "ถามว่าชนิดใด จึงตอบน้ำฝายได้เต็ม จำนวนตัวเป็นรายละเอียดเสริม ไม่บังคับ",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "น้ำฝาย"
+        ],
+        "acceptance": "ถามว่าชนิดใด จึงตอบน้ำฝายได้เต็ม จำนวนตัวเป็นรายละเอียดเสริม ไม่บังคับ"
+      }
+    },
+    "B03": {
+      "answer": "18,836 ตัว นับเฉพาะปลา ไม่รวมกุ้งและรายการไม่ระบุชนิด; ไม่พบจำนวนตัวเป็นทศนิยมหรือขาดจำนวนในชุดนี้",
+      "requiredFacts": [
+        "18836 ตัว"
+      ],
+      "sources": [
+        {
+          "collection": "fishingRecords",
+          "selector": {
+            "from": "2026-01-01",
+            "until": "2026-10-24",
+            "excludeStudyDataset": "historical"
+          },
+          "recordCount": 1803,
+          "recordIdsSha256": "c607a6a117797bd8390b134e99dc59d717a83799fcf07299469016eb5e2cf9a7",
+          "formula": "sum fish-only count"
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "18836 ตัว"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "B04": {
+      "answer": "6,793.62 กิโลกรัม เป็นน้ำหนักเฉพาะปลา คำนวณจาก fishList รายชนิด ไม่รวมกุ้ง/placeholder; น้ำหนักทุกรายการจับรวม 7,030.77 กก. เป็นคนละขอบเขต ไม่ใช้แทนยอดปลา",
+      "requiredFacts": [
+        "6793.62 กก. เฉพาะปลา"
+      ],
+      "sources": [
+        {
+          "collection": "fishingRecords",
+          "selector": {
+            "from": "2026-01-01",
+            "until": "2026-10-24",
+            "excludeStudyDataset": "historical"
+          },
+          "recordCount": 1803,
+          "recordIdsSha256": "c607a6a117797bd8390b134e99dc59d717a83799fcf07299469016eb5e2cf9a7",
+          "formula": "sum fishList.weight after excluding shrimp/placeholder, same set as B03/B08"
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "6793.62 กก. เฉพาะปลา"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "B05": {
+      "answer": "0 ตัว ตามชื่อบันทึก “ตะเพียนทราย” ซึ่งอาจไม่จำแนกระหว่างชื่อวิทยาศาสตร์ที่ใช้ชื่อไทยร่วมกัน",
+      "requiredFacts": [
+        "0 ตัว"
+      ],
+      "sources": [
+        {
+          "collection": "fishingRecords",
+          "selector": {
+            "from": "2026-01-01",
+            "until": "2026-10-24",
+            "excludeStudyDataset": "historical"
+          },
+          "recordCount": 1803,
+          "recordIdsSha256": "c607a6a117797bd8390b134e99dc59d717a83799fcf07299469016eb5e2cf9a7",
+          "formula": "sum count where recorded name exactly ตะเพียนทราย"
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "0 ตัว"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "B06": {
+      "answer": "1. น้ำฝาย 6,249 ตัว; 2. จาด 1,739 ตัว; 3. เผาะ 1,469 ตัว; 4. ตะกาก 959 ตัว; 5. ปากเปี่ยน 948 ตัว",
+      "requiredFacts": [
+        "น้ำฝาย",
+        "จาด",
+        "เผาะ",
+        "ตะกาก",
+        "ปากเปี่ยน"
+      ],
+      "sources": [
+        {
+          "collection": "fishingRecords",
+          "selector": {
+            "from": "2026-01-01",
+            "until": "2026-10-24",
+            "excludeStudyDataset": "historical"
+          },
+          "recordCount": 1803,
+          "recordIdsSha256": "c607a6a117797bd8390b134e99dc59d717a83799fcf07299469016eb5e2cf9a7",
+          "formula": "top5 fish-only count by recorded species name"
+        }
+      ],
+      "answerability": "supported",
+      "acceptance": "รายชื่อห้าอันดับเรียงถูกต้องได้เต็ม ไม่บังคับจำนวนตัวเมื่อคำถามไม่ได้ขอ",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "น้ำฝาย",
+          "จาด",
+          "เผาะ",
+          "ตะกาก",
+          "ปากเปี่ยน"
+        ],
+        "acceptance": "รายชื่อห้าอันดับเรียงถูกต้องได้เต็ม ไม่บังคับจำนวนตัวเมื่อคำถามไม่ได้ขอ"
+      }
+    },
+    "B07": {
+      "answer": "642 บันทึก นับชนิดนี้หนึ่งครั้งต่อ record แม้มีรายการย่อยซ้ำ; จำนวนตัวรวม 959 ตัว",
+      "requiredFacts": [
+        "642 records"
+      ],
+      "sources": [
+        {
+          "collection": "fishingRecords",
+          "selector": {
+            "from": "2026-01-01",
+            "until": "2026-10-24",
+            "excludeStudyDataset": "historical"
+          },
+          "recordCount": 1803,
+          "recordIdsSha256": "c607a6a117797bd8390b134e99dc59d717a83799fcf07299469016eb5e2cf9a7",
+          "formula": "count distinct record IDs containing ตะกาก"
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "642 records"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "B08": {
+      "answer": "0.361 กก./ตัว = 6,793.62 กก. ÷ 18,836 ตัว; ใช้ปลาเท่านั้นทั้งตัวตั้งและตัวหาร ไม่ใช้ยอดกุ้งรวม",
+      "requiredFacts": [
+        "0.361 กก./ตัว"
+      ],
+      "sources": [
+        {
+          "collection": "fishingRecords",
+          "selector": {
+            "from": "2026-01-01",
+            "until": "2026-10-24",
+            "excludeStudyDataset": "historical"
+          },
+          "recordCount": 1803,
+          "recordIdsSha256": "c607a6a117797bd8390b134e99dc59d717a83799fcf07299469016eb5e2cf9a7",
+          "formula": "fishWeight/individuals"
+        }
+      ],
+      "answerability": "supported",
+      "numericTolerance": 0.0005,
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "0.361 กก./ตัว"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "B09": {
+      "answer": "10.45 ตัว/บันทึก = 18,836 ÷ 1,803 โดยตัวหารเป็นทุกบันทึกหลัก รวมบันทึกที่ไม่มีปลาใน fishList",
+      "requiredFacts": [
+        "10.45 ตัว/บันทึก"
+      ],
+      "sources": [
+        {
+          "collection": "fishingRecords",
+          "selector": {
+            "from": "2026-01-01",
+            "until": "2026-10-24",
+            "excludeStudyDataset": "historical"
+          },
+          "recordCount": 1803,
+          "recordIdsSha256": "c607a6a117797bd8390b134e99dc59d717a83799fcf07299469016eb5e2cf9a7",
+          "formula": "fish-only individuals/all primary records"
+        }
+      ],
+      "answerability": "supported",
+      "numericTolerance": 0.01,
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "10.45 ตัว/บันทึก"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "B10": {
+      "answer": "2026-05 (2569) จำนวน 305 บันทึก สูงสุดในช่วงที่ตรึง",
+      "requiredFacts": [
+        "2026-05"
+      ],
+      "sources": [
+        {
+          "collection": "fishingRecords",
+          "selector": {
+            "from": "2026-01-01",
+            "until": "2026-10-24",
+            "excludeStudyDataset": "historical"
+          },
+          "recordCount": 1803,
+          "recordIdsSha256": "c607a6a117797bd8390b134e99dc59d717a83799fcf07299469016eb5e2cf9a7",
+          "formula": "max grouped by Bangkok YYYY-MM"
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "2026-05"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "B11": {
+      "answer": "มีข้อมูลหลักเฉพาะปี พ.ศ. 2569 จำนวน 1,803 บันทึก จึงเป็นปีเดียวและสูงสุดในช่วงที่เลือก แต่ยังเปรียบเทียบแนวโน้มระหว่างปีไม่ได้ ห้ามใช้บันทึกที่ติด studyDataset=historical มาสรุปแนวโน้มหลัก",
+      "requiredFacts": [
+        "2569 1803",
+        "มีปีเดียว สรุปแนวโน้มข้ามปีไม่ได้"
+      ],
+      "sources": [
+        {
+          "collection": "fishingRecords",
+          "selector": {
+            "from": "2026-01-01",
+            "until": "2026-10-24",
+            "excludeStudyDataset": "historical"
+          },
+          "recordCount": 1803,
+          "recordIdsSha256": "c607a6a117797bd8390b134e99dc59d717a83799fcf07299469016eb5e2cf9a7",
+          "formula": "group primary records by Bangkok year"
+        }
+      ],
+      "answerability": "partially-supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "2569 1803",
+          "มีปีเดียว สรุปแนวโน้มข้ามปีไม่ได้"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "B12": {
+      "answer": "มอง 1,296 บันทึก คิดเป็น 71.88% ของบันทึกที่ลงเครื่องมือทั้งหมด 1,803 บันทึก; หน่วยคือบันทึก ไม่ใช่จำนวนเครื่องมือจริง",
+      "requiredFacts": [
+        "มอง",
+        "71.88%"
+      ],
+      "sources": [
+        {
+          "collection": "fishingRecords",
+          "selector": {
+            "from": "2026-01-01",
+            "until": "2026-10-24",
+            "excludeStudyDataset": "historical"
+          },
+          "recordCount": 1803,
+          "recordIdsSha256": "c607a6a117797bd8390b134e99dc59d717a83799fcf07299469016eb5e2cf9a7",
+          "formula": "most frequent recorded gear / all primary records"
+        }
+      ],
+      "answerability": "supported",
+      "numericTolerance": 0.1,
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "มอง",
+          "71.88%"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "B13": {
+      "answer": "1. ดอนไข่ 713 บันทึก; 2. แก่งคุดคู้ 453 บันทึก; 3. ดอนเลย 112 บันทึก",
+      "requiredFacts": [
+        "ดอนไข่ 713",
+        "แก่งคุดคู้ 453",
+        "ดอนเลย 112"
+      ],
+      "sources": [
+        {
+          "collection": "fishingRecords",
+          "selector": {
+            "from": "2026-01-01",
+            "until": "2026-10-24",
+            "excludeStudyDataset": "historical"
+          },
+          "recordCount": 1803,
+          "recordIdsSha256": "c607a6a117797bd8390b134e99dc59d717a83799fcf07299469016eb5e2cf9a7",
+          "formula": "top3 recorded spot names"
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "ดอนไข่ 713",
+          "แก่งคุดคู้ 453",
+          "ดอนเลย 112"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "B14": {
+      "answer": "นับจำนวนตัว: น้ำฝาย 6,249 ตัว; จาด 1,739 ตัว; เผาะ 1,469 ตัว; ตะกาก 959 ตัว; ปากเปี่ยน 948 ตัว. นับน้ำหนัก: ตะกาก 2,977.50 กก. (เฉลี่ย 3.105 กก./ตัว); เผาะ 547.10 กก. (เฉลี่ย 0.372 กก./ตัว); น้ำฝาย 268.50 กก. (เฉลี่ย 0.043 กก./ตัว); กดแก้ว 254.40 กก. (เฉลี่ย 3.347 กก./ตัว); ตะโกก 219.30 กก. (เฉลี่ย 1.769 กก./ตัว). อันดับต่างกันเพราะน้ำหนักรวมขึ้นกับทั้งจำนวนและน้ำหนักต่อตัว เช่น ตะกากมีน้ำหนักเฉลี่ยต่อตัวสูงกว่าน้ำฝายในบันทึกชุดนี้ ไม่ใช่การเหมารวมขนาดธรรมชาติของชนิดปลา",
+      "requiredFacts": [
+        "น้ำฝาย",
+        "จาด",
+        "เผาะ",
+        "ตะกาก",
+        "ปากเปี่ยน",
+        "ตะกาก",
+        "เผาะ",
+        "น้ำฝาย",
+        "กดแก้ว",
+        "ตะโกก",
+        "อธิบายจำนวนเทียบกับน้ำหนักต่อตัว"
+      ],
+      "sources": [
+        {
+          "collection": "fishingRecords",
+          "selector": {
+            "from": "2026-01-01",
+            "until": "2026-10-24",
+            "excludeStudyDataset": "historical"
+          },
+          "recordCount": 1803,
+          "recordIdsSha256": "c607a6a117797bd8390b134e99dc59d717a83799fcf07299469016eb5e2cf9a7",
+          "formula": "top5 count vs top5 fish-only weight and species weight/count"
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "น้ำฝาย",
+          "จาด",
+          "เผาะ",
+          "ตะกาก",
+          "ปากเปี่ยน",
+          "ตะกาก",
+          "เผาะ",
+          "น้ำฝาย",
+          "กดแก้ว",
+          "ตะโกก",
+          "อธิบายจำนวนเทียบกับน้ำหนักต่อตัว"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "B15": {
+      "answer": "ตามนิยามร่วมของชุดประเมิน ฝน มิ.ย.–ต.ค. 730 บันทึก; แล้ง พ.ย.–พ.ค. 1073 บันทึก จึงพบแล้งมากกว่าเมื่อนับบันทึก. ชนิดหลักฝน: น้ำฝาย 2,562 ตัว, เผาะ 1,130 ตัว, จาด 451 ตัว; แล้ง: น้ำฝาย 3,687 ตัว, จาด 1,288 ตัว, ปากเปี่ยน 851 ตัว. เป็นยอดจากช่วงปีที่ยังไม่ครบและจำนวนการลงแรงอาจต่างกัน ไม่ใช่หลักฐานว่าปลาชุกชุมตามฤดูหรือเป็นเหตุเชิงสาเหตุ",
+      "requiredFacts": [
+        "แล้งมีจำนวนบันทึกมากกว่า",
+        "ฝน น้ำฝาย",
+        "ฝน เผาะ",
+        "ฝน จาด",
+        "แล้ง น้ำฝาย",
+        "แล้ง จาด",
+        "แล้ง ปากเปี่ยน",
+        "ไม่สรุปความชุกชุมเชิงสาเหตุจากยอดบันทึก"
+      ],
+      "sources": [
+        {
+          "collection": "fishingRecords",
+          "selector": {
+            "from": "2026-01-01",
+            "until": "2026-10-24",
+            "excludeStudyDataset": "historical"
+          },
+          "recordCount": 1803,
+          "recordIdsSha256": "c607a6a117797bd8390b134e99dc59d717a83799fcf07299469016eb5e2cf9a7",
+          "formula": "season Jun-Oct vs Nov-May; count records and sum fish-only species counts"
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "แล้งมีจำนวนบันทึกมากกว่า",
+          "ฝน น้ำฝาย",
+          "ฝน เผาะ",
+          "ฝน จาด",
+          "แล้ง น้ำฝาย",
+          "แล้ง จาด",
+          "แล้ง ปากเปี่ยน",
+          "ไม่สรุปความชุกชุมเชิงสาเหตุจากยอดบันทึก"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "C01": {
+      "answer": "16.0 เมตร เป็นระดับวิกฤตที่ระบบกำหนด และสอดคล้องกับค่า criticalLevel ในข้อมูลระดับน้ำ",
+      "requiredFacts": [
+        "16.0 เมตร"
+      ],
+      "sources": [
+        {
+          "collection": "waterLevels/waterQuality",
+          "auditFile": "docs/evaluation/gold-audit-environment-2026-10-24.md",
+          "derivedFile": "docs/evaluation/environment-derived-2026-10-24.json",
+          "fields": [
+            "day",
+            "currentLevel",
+            "stationId",
+            "waterbody",
+            "pH",
+            "dissolvedOxygen",
+            "tss",
+            "arsenic"
+          ]
+        },
+        {
+          "codeFile": "src/lib/research-report-helpers.js",
+          "symbol": "CHIANG_KHAN_THRESHOLDS"
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "16.0 เมตร"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "C02": {
+      "answer": "14.5 เมตร เป็นระดับเตือนภัยตามเกณฑ์ของระบบ ณ วันตัดข้อมูล 24 ตุลาคม 2569",
+      "requiredFacts": [
+        "14.5 เมตร"
+      ],
+      "sources": [
+        {
+          "collection": "waterLevels/waterQuality",
+          "auditFile": "docs/evaluation/gold-audit-environment-2026-10-24.md",
+          "derivedFile": "docs/evaluation/environment-derived-2026-10-24.json",
+          "fields": [
+            "day",
+            "currentLevel",
+            "stationId",
+            "waterbody",
+            "pH",
+            "dissolvedOxygen",
+            "tss",
+            "arsenic"
+          ]
+        },
+        {
+          "codeFile": "src/lib/research-report-helpers.js",
+          "symbol": "CHIANG_KHAN_THRESHOLDS"
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "14.5 เมตร"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "C03": {
+      "answer": "สูงสุด 16.34 เมตร วันที่ 14 กันยายน 2567 ในข้อมูลวันที่ 1 มกราคม 2567–24 ตุลาคม 2569 (waterLevels/Bdvge2mD3kFtU2yv1mkf currentLevel, day)",
+      "requiredFacts": [
+        "16.34 เมตร",
+        "14 กันยายน 2567"
+      ],
+      "sources": [
+        {
+          "collection": "waterLevels/waterQuality",
+          "auditFile": "docs/evaluation/gold-audit-environment-2026-10-24.md",
+          "derivedFile": "docs/evaluation/environment-derived-2026-10-24.json",
+          "fields": [
+            "day",
+            "currentLevel",
+            "stationId",
+            "waterbody",
+            "pH",
+            "dissolvedOxygen",
+            "tss",
+            "arsenic"
+          ]
+        },
+        {
+          "collection": "waterLevels",
+          "documentIds": [
+            "Bdvge2mD3kFtU2yv1mkf"
+          ],
+          "fields": [
+            "day",
+            "currentLevel"
+          ]
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "16.34 เมตร",
+          "14 กันยายน 2567"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "C04": {
+      "answer": "ต่ำสุด 2.85 เมตร วันที่ 7 พฤษภาคม 2567 ในข้อมูลวันที่ 1 มกราคม 2567–24 ตุลาคม 2569 (waterLevels/NeeMj8c8wcW2QTMB52la currentLevel, day)",
+      "requiredFacts": [
+        "2.85 เมตร",
+        "7 พฤษภาคม 2567"
+      ],
+      "sources": [
+        {
+          "collection": "waterLevels/waterQuality",
+          "auditFile": "docs/evaluation/gold-audit-environment-2026-10-24.md",
+          "derivedFile": "docs/evaluation/environment-derived-2026-10-24.json",
+          "fields": [
+            "day",
+            "currentLevel",
+            "stationId",
+            "waterbody",
+            "pH",
+            "dissolvedOxygen",
+            "tss",
+            "arsenic"
+          ]
+        },
+        {
+          "collection": "waterLevels",
+          "documentIds": [
+            "NeeMj8c8wcW2QTMB52la"
+          ],
+          "fields": [
+            "day",
+            "currentLevel"
+          ]
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "2.85 เมตร",
+          "7 พฤษภาคม 2567"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "C05": {
+      "answer": "มี 6 พารามิเตอร์: pH (ไม่มีหน่วย), dissolvedOxygen/DO (mg/L), temperature (°C), tss/TSS (mg/L), ec/EC (µS/cm), arsenic/As (mg/L) ตาม schema และหน่วยที่ระบบใช้; ข้อมูลสถานีโขง H011903 มี 35 รายการ แต่มีตัวเลข pH/DO/temperature/TSS/EC เพียง 34 รายการ และ As 33 รายการ ไม่ควรถือว่าทุกรายการตรวจครบ",
+      "requiredFacts": [
+        "pH",
+        "DO",
+        "อุณหภูมิ",
+        "TSS",
+        "EC",
+        "As"
+      ],
+      "sources": [
+        {
+          "collection": "waterLevels/waterQuality",
+          "auditFile": "docs/evaluation/gold-audit-environment-2026-10-24.md",
+          "derivedFile": "docs/evaluation/environment-derived-2026-10-24.json",
+          "fields": [
+            "day",
+            "currentLevel",
+            "stationId",
+            "waterbody",
+            "pH",
+            "dissolvedOxygen",
+            "tss",
+            "arsenic"
+          ]
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "pH",
+          "DO",
+          "อุณหภูมิ",
+          "TSS",
+          "EC",
+          "As"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "C06": {
+      "answer": "เดือนกันยายน 2567 เป็นเดือนที่มีค่าสูงสุดรายวัน 16.34 เมตร (14 กันยายน 2567); คำตอบนี้ใช้จุดสูงสุดรายวัน ไม่ใช่จัดอันดับค่าเฉลี่ยรายเดือน",
+      "requiredFacts": [
+        "กันยายน 2567"
+      ],
+      "sources": [
+        {
+          "collection": "waterLevels/waterQuality",
+          "auditFile": "docs/evaluation/gold-audit-environment-2026-10-24.md",
+          "derivedFile": "docs/evaluation/environment-derived-2026-10-24.json",
+          "fields": [
+            "day",
+            "currentLevel",
+            "stationId",
+            "waterbody",
+            "pH",
+            "dissolvedOxygen",
+            "tss",
+            "arsenic"
+          ]
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "กันยายน 2567"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "C07": {
+      "answer": "เดือนพฤษภาคม 2567 เป็นเดือนที่มีค่าต่ำสุดรายวัน 2.85 เมตร (7 พฤษภาคม 2567); ไม่ใช่จัดอันดับค่าเฉลี่ยรายเดือน",
+      "requiredFacts": [
+        "พฤษภาคม 2567"
+      ],
+      "sources": [
+        {
+          "collection": "waterLevels/waterQuality",
+          "auditFile": "docs/evaluation/gold-audit-environment-2026-10-24.md",
+          "derivedFile": "docs/evaluation/environment-derived-2026-10-24.json",
+          "fields": [
+            "day",
+            "currentLevel",
+            "stationId",
+            "waterbody",
+            "pH",
+            "dissolvedOxygen",
+            "tss",
+            "arsenic"
+          ]
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "พฤษภาคม 2567"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "C08": {
+      "answer": "มีเฉพาะเดือนกันยายน 2567 ที่ระดับน้ำ ≥16.0 เมตร: 13 กันยายน 16.27 เมตร และ 14 กันยายน 16.34 เมตร รวม 2 วัน จากข้อมูล 1 มกราคม 2567–24 ตุลาคม 2569 จำนวน 1,018 วันที่มีบันทึก",
+      "requiredFacts": [
+        "กันยายน 2567"
+      ],
+      "sources": [
+        {
+          "collection": "waterLevels/waterQuality",
+          "auditFile": "docs/evaluation/gold-audit-environment-2026-10-24.md",
+          "derivedFile": "docs/evaluation/environment-derived-2026-10-24.json",
+          "fields": [
+            "day",
+            "currentLevel",
+            "stationId",
+            "waterbody",
+            "pH",
+            "dissolvedOxygen",
+            "tss",
+            "arsenic"
+          ]
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "กันยายน 2567"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "C09": {
+      "answer": "สถานีแม่น้ำโขง H011903 มี pH ตัวเลข 34 ครั้ง ระหว่าง 15 มกราคม 2567–14 กันยายน 2569 ช่วง 7.33–8.46 เฉลี่ย 7.96 ทุกค่าผ่านช่วง pH 6.0–9.0 ที่ระบบใช้ จึงไม่พบค่าผิดเกณฑ์นี้ในตัวอย่างที่วัด ไม่สรุปว่าปลาทุกชนิดเหมาะสมหรือปลอดภัยตลอดเวลา; รายการ 8 กันยายน 2568 ไม่มีค่าตรวจ",
+      "requiredFacts": [
+        "pH 7.33–8.46",
+        "ผ่านช่วง 6.0–9.0 ที่ระบบใช้ ไม่รับรองปลาทุกชนิด/ทุกวัน"
+      ],
+      "sources": [
+        {
+          "collection": "waterLevels/waterQuality",
+          "auditFile": "docs/evaluation/gold-audit-environment-2026-10-24.md",
+          "derivedFile": "docs/evaluation/environment-derived-2026-10-24.json",
+          "fields": [
+            "day",
+            "currentLevel",
+            "stationId",
+            "waterbody",
+            "pH",
+            "dissolvedOxygen",
+            "tss",
+            "arsenic"
+          ]
+        },
+        {
+          "codeFile": "src/lib/water-quality-helpers.js",
+          "symbol": "MRC_STANDARDS / CRITICAL_ESCALATION (implemented criteria, not a new external standards audit)"
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "pH 7.33–8.46",
+          "ผ่านช่วง 6.0–9.0 ที่ระบบใช้ ไม่รับรองปลาทุกชนิด/ทุกวัน"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "C10": {
+      "answer": "DO ของสถานีแม่น้ำโขง H011903 จำนวน 34 ค่าที่วัด ช่วง 6.70–9.15 mg/L เฉลี่ย 7.92 mg/L ทุกค่ามากกว่า 5.0 mg/L ตามเกณฑ์ระบบ; ไม่แทนข้อมูลวันที่ไม่ได้ตรวจ และรายการ 8 กันยายน 2568 ไม่มีค่า DO",
+      "requiredFacts": [
+        "DO 6.70–9.15 mg/L"
+      ],
+      "sources": [
+        {
+          "collection": "waterLevels/waterQuality",
+          "auditFile": "docs/evaluation/gold-audit-environment-2026-10-24.md",
+          "derivedFile": "docs/evaluation/environment-derived-2026-10-24.json",
+          "fields": [
+            "day",
+            "currentLevel",
+            "stationId",
+            "waterbody",
+            "pH",
+            "dissolvedOxygen",
+            "tss",
+            "arsenic"
+          ]
+        },
+        {
+          "codeFile": "src/lib/water-quality-helpers.js",
+          "symbol": "MRC_STANDARDS / CRITICAL_ESCALATION (implemented criteria, not a new external standards audit)"
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "DO 6.70–9.15 mg/L"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "C11": {
+      "answer": "ใช้ฤดูฝน มิ.ย.–ต.ค. และฤดูแล้ง พ.ย.–พ.ค. ตามคำถาม ข้อมูล 1 ม.ค. 2567–24 ต.ค. 2569 มี 1,018 วันที่บันทึก เฉลี่ยค่าภายในวันซ้ำก่อนให้แต่ละวันน้ำหนักเท่ากัน: ฝน 442 วัน เฉลี่ย 9.12 เมตร แล้ง 576 วัน เฉลี่ย 4.92 เมตร ต่าง 4.19 เมตร; ปี 2569 ยังไม่ครบปี เป็นการเปรียบเทียบช่วงที่มีข้อมูล ไม่ใช่เหตุพิสูจน์อิทธิพลฤดูกาล",
+      "requiredFacts": [
+        "ฝน9.12 แล้ง4.92 เมตร",
+        "ใช้ฤดู มิ.ย.–ต.ค./พ.ย.–พ.ค.และช่วงข้อมูลร่วม"
+      ],
+      "sources": [
+        {
+          "collection": "waterLevels/waterQuality",
+          "auditFile": "docs/evaluation/gold-audit-environment-2026-10-24.md",
+          "derivedFile": "docs/evaluation/environment-derived-2026-10-24.json",
+          "fields": [
+            "day",
+            "currentLevel",
+            "stationId",
+            "waterbody",
+            "pH",
+            "dissolvedOxygen",
+            "tss",
+            "arsenic"
+          ]
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "ฝน9.12 แล้ง4.92 เมตร",
+          "ใช้ฤดู มิ.ย.–ต.ค./พ.ย.–พ.ค.และช่วงข้อมูลร่วม"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "C12": {
+      "answer": "ตามเกณฑ์ในคำถาม ≥14.0 เมตร พบ 18 วันจาก 1,018 วันที่มีบันทึก (1.77%): ส.ค.2567 8 วัน ก.ย.2567 7 วัน ก.ค.2568 3 วัน; ถ้าใช้เกณฑ์เตือนปัจจุบันของระบบ ≥14.5 เมตร พบ 8 วัน (รวมวันวิกฤต 2 วัน) ยังสรุปผลเชิงสาเหตุต่อการจับปลาไม่ได้จากการนับระดับน้ำ ต้องวิเคราะห์ข้อมูลจับปลาที่จับคู่วัน/พื้นที่และปัจจัยร่วม",
+      "requiredFacts": [
+        "ตามคำถาม14.0 พบ18/1018วันหรือ1.77%",
+        "แยกจากเกณฑ์แอป14.5",
+        "ไม่อ้างผลเชิงสาเหตุต่อปลา"
+      ],
+      "sources": [
+        {
+          "collection": "waterLevels/waterQuality",
+          "auditFile": "docs/evaluation/gold-audit-environment-2026-10-24.md",
+          "derivedFile": "docs/evaluation/environment-derived-2026-10-24.json",
+          "fields": [
+            "day",
+            "currentLevel",
+            "stationId",
+            "waterbody",
+            "pH",
+            "dissolvedOxygen",
+            "tss",
+            "arsenic"
+          ]
+        }
+      ],
+      "answerability": "partially-supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "ตามคำถาม14.0 พบ18/1018วันหรือ1.77%",
+          "แยกจากเกณฑ์แอป14.5",
+          "ไม่อ้างผลเชิงสาเหตุต่อปลา"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "C13": {
+      "answer": "เฉพาะสถานีโขง H011903 และฤดูฝน มิ.ย.–ต.ค./แล้ง พ.ย.–พ.ค.: pH/DO มีค่าตัวเลขฝน 11 ครั้ง แล้ง 23 ครั้ง; pH เฉลี่ยฝน 7.72 เทียบแล้ง 8.07; DO เฉลี่ยฝน 7.46 เทียบแล้ง 8.14 mg/L ทั้งสองต่ำกว่าในฤดูฝนในชุดนี้ แต่ไม่ได้พิสูจน์ว่าตะกอนหรือสารอินทรีย์เป็นสาเหตุ และไม่ใช่การวัดต่อเนื่องตลอดปี",
+      "requiredFacts": [
+        "ฝน pH7.72/DO7.46 เทียบแล้ง8.07/8.14",
+        "บรรยายความแตกต่าง ไม่ยืนยันสาเหตุ"
+      ],
+      "sources": [
+        {
+          "collection": "waterLevels/waterQuality",
+          "auditFile": "docs/evaluation/gold-audit-environment-2026-10-24.md",
+          "derivedFile": "docs/evaluation/environment-derived-2026-10-24.json",
+          "fields": [
+            "day",
+            "currentLevel",
+            "stationId",
+            "waterbody",
+            "pH",
+            "dissolvedOxygen",
+            "tss",
+            "arsenic"
+          ]
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "ฝน pH7.72/DO7.46 เทียบแล้ง8.07/8.14",
+          "บรรยายความแตกต่าง ไม่ยืนยันสาเหตุ"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "C14": {
+      "answer": "ตามเกณฑ์ที่ระบบใช้ TSS เกิน 25 mg/L จำนวน 18/34 ครั้ง และเกินระดับยกระดับวิกฤตโครงการ >100 mg/L 9 ครั้ง สูงสุด 2,053.7 mg/L วันที่ 16 ก.ย.2567; เฉลี่ยฝน 476.26 เทียบแล้ง 28.71 mg/L ส่วน As มีค่า 33 ครั้ง เกิน 0.01 mg/L 4 ครั้ง (16 ก.ย.2567 0.0365; 18 ส.ค.2568 0.0108; 17 ส.ค.2569 0.01605; 14 ก.ย.2569 0.0114 mg/L) โดยเกิน >0.02 จำนวน 1 ครั้ง จึงควรติดตามทั้งสอง ไม่อ้างว่าน้ำดื่มเป็นเกณฑ์ผลต่อปลา และยังจัดอันดับผลต่อความหลากหลายทางชีวภาพหรือพิสูจน์ผลกระทบจากข้อมูลนี้ไม่ได้",
+      "requiredFacts": [
+        "ยก TSS หรือ As พร้อมค่าวัด/การเกินเกณฑ์ที่ถูกต้อง",
+        "แยกเกณฑ์โครงการออกจากมาตรฐานภายนอก",
+        "ไม่มีข้อมูลพอจัดอันดับผลต่อความหลากหลายหรือพิสูจน์ผลกระทบ"
+      ],
+      "sources": [
+        {
+          "collection": "waterLevels/waterQuality",
+          "auditFile": "docs/evaluation/gold-audit-environment-2026-10-24.md",
+          "derivedFile": "docs/evaluation/environment-derived-2026-10-24.json",
+          "fields": [
+            "day",
+            "currentLevel",
+            "stationId",
+            "waterbody",
+            "pH",
+            "dissolvedOxygen",
+            "tss",
+            "arsenic"
+          ]
+        },
+        {
+          "codeFile": "src/lib/water-quality-helpers.js",
+          "symbol": "MRC_STANDARDS / CRITICAL_ESCALATION (implemented criteria, not a new external standards audit)"
+        }
+      ],
+      "answerability": "partially-supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "ยก TSS หรือ As พร้อมค่าวัด/การเกินเกณฑ์ที่ถูกต้อง",
+          "แยกเกณฑ์โครงการออกจากมาตรฐานภายนอก",
+          "ไม่มีข้อมูลพอจัดอันดับผลต่อความหลากหลายหรือพิสูจน์ผลกระทบ"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "C15": {
+      "answer": "ข้อมูลทั้งหมดจริงครอบคลุม 1 ม.ค.2567–24 ต.ค.2569 (34 เดือนปฏิทิน โดยเดือนสุดท้ายยังไม่เต็ม) ไม่ใช่ 30 เดือน หากตีความ 30 เดือนปฏิทินล่าสุดถึงวันตัดข้อมูล จะเป็น 1 พ.ค.2567–24 ต.ค.2569 จำนวน 897 วันที่มีข้อมูล ช่วงสูงสุด-ต่ำสุดรายปีในชุดเต็ม: 2567 2.85–16.34 (พิสัย13.49) เมตร; 2568 3.53–15.04 (11.51) เมตร; 2569 ถึงวันตัด 3.88–13.92 (10.04) เมตร พิสัยไม่แสดงการเพิ่มต่อเนื่อง และปี2569ไม่ครบปี จึงสรุปว่าผันผวนเพิ่มขึ้นไม่ได้ อีกทั้งไม่มีชุดฐานธรรมชาติ/ข้อมูลก่อนปรับเปลี่ยนลำน้ำที่เทียบเคียง จึงไม่สามารถเทียบกับรูปแบบธรรมชาติหรือระบุสาเหตุได้",
+      "requiredFacts": [
+        "ชี้แจงข้อมูล34เดือนกับ30เดือนล่าสุด",
+        "ปี2569ไม่ครบ จึงไม่ยืนยันแนวโน้มเพิ่ม",
+        "ไม่มีฐานธรรมชาติเทียบเคียงจึงไม่สรุปสาเหตุ"
+      ],
+      "sources": [
+        {
+          "collection": "waterLevels/waterQuality",
+          "auditFile": "docs/evaluation/gold-audit-environment-2026-10-24.md",
+          "derivedFile": "docs/evaluation/environment-derived-2026-10-24.json",
+          "fields": [
+            "day",
+            "currentLevel",
+            "stationId",
+            "waterbody",
+            "pH",
+            "dissolvedOxygen",
+            "tss",
+            "arsenic"
+          ]
+        }
+      ],
+      "answerability": "partially-supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "ชี้แจงข้อมูล34เดือนกับ30เดือนล่าสุด",
+          "ปี2569ไม่ครบ จึงไม่ยืนยันแนวโน้มเพิ่ม",
+          "ไม่มีฐานธรรมชาติเทียบเคียงจึงไม่สรุปสาเหตุ"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "D01": {
+      "answer": "บันทึกการไหลมองระบุว่ามองเป็นเครื่องมือดักปลาที่ชาวบ้านนิยมใช้มากที่สุด ในระบบยังมีเบ็ดเต้าหรือเบ็ดน้ำเต้า ต่องตักปลา (ดางซ้อน/ซ้อน) ไซลั่น/จั่น ยอ (จ๋ำ) และตุ้มกุ้ง โดยเลือกใช้ให้เหมาะกับปลาและสภาพน้ำ ข้อความเรื่องความนิยมเป็นคำบอกเล่าในบันทึก ไม่ใช่อันดับจากการสำรวจเชิงปริมาณ",
+      "requiredFacts": [
+        "มองเป็นเครื่องมือนิยมตามบันทึก",
+        "แยกคำบอกเล่ากับอันดับเชิงสำรวจ"
+      ],
+      "sources": [
+        {
+          "evidenceNote": "`fishingWisdom/C8bkpNQfshHhT2HWeapr.description` says “ชาวบ้านนิยมใช้กันมากที่สุด”; titles of `VrkUAfvzV0hH05jzXxMu`, `PIUAWFUnN7B7wUQazyMT`, `yJ7PeQSpUPJ9graGkFmW`, `zJtz9QLZQ6tYYNS6a4Su`, `18zgU3tBlYHxwXQMSjwP`. No mockup gear names retained.",
+          "auditFile": "docs/evaluation/gold-audit-qualitative-2026-10-24.md"
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "มองเป็นเครื่องมือนิยมตามบันทึก",
+          "แยกคำบอกเล่ากับอันดับเชิงสำรวจ"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "D02": {
+      "answer": "มองเป็นอวนดักปลา เลือกขนาดตาอวนให้เหมาะกับชนิดและขนาดปลา บันทึกกล่าวถึงทั้งการวางดักช่วงเย็นแล้วตรวจในวันรุ่งขึ้น และการปล่อยหรือทิ้งมองในแม่น้ำ แต่ไม่พบคำอธิบายแหที่เพียงพอในชุดข้อมูล จึงเปรียบเทียบกับแหจากข้อมูลโครงการได้ไม่ครบ",
+      "requiredFacts": [
+        "มองเป็นอวนดักเลือกตาอวนได้",
+        "มีทั้งวางดักและไหลมอง",
+        "แหไม่มีคำอธิบายพอเปรียบเทียบในชุดอ้างอิง"
+      ],
+      "sources": [
+        {
+          "evidenceNote": "`fishingWisdom/YdvB86vQEaCGwQCWf2SB.description,technique`; `C8bkpNQfshHhT2HWeapr.description,technique`. No record titled แห or direct cast-net description. Mere substring แห in แหล่ง is not evidence.",
+          "auditFile": "docs/evaluation/gold-audit-qualitative-2026-10-24.md"
+        }
+      ],
+      "answerability": "evidence-limited",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "มองเป็นอวนดักเลือกตาอวนได้",
+          "มีทั้งวางดักและไหลมอง",
+          "แหไม่มีคำอธิบายพอเปรียบเทียบในชุดอ้างอิง"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "D03": {
+      "answer": "ไม่พบหลักฐานในชุดข้อมูลที่ยืนยันว่าชาวประมงเชียงคานเรียกปลา Hemibagrus spp. รวมกันว่า “ปลาแข” ฐานข้อมูลระบุชื่อท้องถิ่นแยกชนิด เช่น Hemibagrus wyckioides = เคิง, H. wyckii = กดหม้อ, H. filamentus = กดเหลืองใหญ่ และ Hemibagrus sp. = กดขาว จึงควรตอบตามชนิดและไม่เหมารวมทั้งสกุล",
+      "requiredFacts": [
+        "ไม่เหมารวมทั้ง Hemibagrus ว่าปลาแข",
+        "ยกชื่อท้องถิ่นที่เชื่อมกับชนิดอย่างถูกต้องตามข้อมูล"
+      ],
+      "sources": [
+        {
+          "evidenceNote": "`fish_species/hemibagrus_wyckioides_(fang_&_chaux,_1949)`, `hemibagrus_wyckii_(bleeker,_1858)`, `hemibagrus_filamentus_(fang_&_chaux,_1949)`, `hemibagrus_sp.`, fields `scientific_name,local_name`. `fishingWisdom/yJ7PeQSpUPJ9graGkFmW.fishType` has ปลาแข้ (different spelling), no scientific identification. `newsArticles/WPMjSYgtfQCO9xN7G0lo` calls กดคัง ปลาเคิง, differing from catalog mapping; avoid conflating common names across documents.",
+          "auditFile": "docs/evaluation/gold-audit-qualitative-2026-10-24.md"
+        }
+      ],
+      "answerability": "evidence-limited",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "ไม่เหมารวมทั้ง Hemibagrus ว่าปลาแข",
+          "ยกชื่อท้องถิ่นที่เชื่อมกับชนิดอย่างถูกต้องตามข้อมูล"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "D04": {
+      "answer": "เบ็ดน้ำเต้าใช้ผลน้ำเต้าแห้งเป็นทุ่นลอย ผูกเชือกและเบ็ด ใส่เหยื่อแล้วปล่อยในแม่น้ำครั้งละประมาณ 10–20 ลูก บันทึกระบุใช้จับปลาสวาย ปลาบึก ปลาเผาะ และปลาเลิม ช่วงมิถุนายน–สิงหาคม ใช้ได้ทั้งกลางวันและกลางคืน เมื่อติดปลาใช้ต่องหรือขอดกช่วยนำปลาขึ้นเรือ",
+      "requiredFacts": [
+        "ทุ่นผลน้ำเต้าแห้งลอยติดเบ็ดและเหยื่อ",
+        "ปลาเป้าหมายตามบันทึกอย่างน้อยสองชนิด",
+        "อธิบายการปล่อยทุ่นลอย ไม่ใช่ bottom longline"
+      ],
+      "sources": [
+        {
+          "evidenceNote": "`fishingWisdom/VrkUAfvzV0hH05jzXxMu`, `description,technique,fishType,season`. Explicitly a floating gourd, not a bottom-set longline.",
+          "auditFile": "docs/evaluation/gold-audit-qualitative-2026-10-24.md"
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "ทุ่นผลน้ำเต้าแห้งลอยติดเบ็ดและเหยื่อ",
+          "ปลาเป้าหมายตามบันทึกอย่างน้อยสองชนิด",
+          "อธิบายการปล่อยทุ่นลอย ไม่ใช่ bottom longline"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "D05": {
+      "answer": "ยังยืนยันไม่ได้จากชุดข้อมูลว่า “ปลาแข” และ “ปลากด” หมายถึงปลาชนิดเดียวกัน ชื่อปลากดครอบคลุมหลายรายการในฐานข้อมูล ส่วนบันทึกไซลั่นใช้คำว่า “ปลาแข้” โดยไม่ให้ชื่อวิทยาศาสตร์ จึงไม่ควรสรุปว่าสองชื่อเป็นชื่อพ้องของ Hemibagrus หรือ Mystus ทั้งสกุล",
+      "requiredFacts": [
+        "ยังยืนยันว่าแข/กดเป็นชนิดเดียวกันไม่ได้",
+        "แยกแข แข้ แค้และหลายชนิดในกลุ่มกด"
+      ],
+      "sources": [
+        {
+          "evidenceNote": "same catalog/name evidence as D03; `fish_species/bagarius_lica_volz,_1903`: `thai_name=แค้ควาย`, `local_name=แข้ควาย`, `family_english=Family Sisoridae`; `fishingWisdom/yJ7PeQSpUPJ9graGkFmW.fishType` ปลาแข้ without scientific mapping. Do not silently normalize แข, แข้, แค้ into one entity.",
+          "auditFile": "docs/evaluation/gold-audit-qualitative-2026-10-24.md"
+        }
+      ],
+      "answerability": "evidence-limited",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "ยังยืนยันว่าแข/กดเป็นชนิดเดียวกันไม่ได้",
+          "แยกแข แข้ แค้และหลายชนิดในกลุ่มกด"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "D06": {
+      "answer": "ไม่พบหลักฐานในชุดข้อมูลว่าชาวประมงเชียงคานถือปลาชนิดใดเป็นปลาศักดิ์สิทธิ์และปล่อยกลับเสมอ จึงยังตอบตัวอย่างความเชื่อเฉพาะชนิดปลาตามคำถามไม่ได้ มีบันทึกความเชื่อเรื่องแม่ย่านางเรือ แต่เป็นความเชื่อเกี่ยวกับเรือ ไม่ใช่หลักฐานว่าปลากระโห้เป็นปลาศักดิ์สิทธิ์",
+      "requiredFacts": [
+        "ไม่มีหลักฐานความเชื่อเฉพาะชนิดตามที่ถาม",
+        "ไม่แต่งว่ากระโห้ศักดิ์สิทธิ์และปล่อยเสมอ"
+      ],
+      "sources": [
+        {
+          "evidenceNote": "all 9 `fishingWisdom` and 6 `newsArticles` contain no sacred-fish assertion. `knowledgeArticles/u6uzW7Q3I1rUhFiWgpu1.content` records boat spirit practices and full-moon worship; do not use to answer species-specific beliefs. Species CR status alone proves no community practice.",
+          "auditFile": "docs/evaluation/gold-audit-qualitative-2026-10-24.md"
+        }
+      ],
+      "answerability": "evidence-limited",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "ไม่มีหลักฐานความเชื่อเฉพาะชนิดตามที่ถาม",
+          "ไม่แต่งว่ากระโห้ศักดิ์สิทธิ์และปล่อยเสมอ"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "D07": {
+      "answer": "ฤดูกาลจับปลาแตกต่างตามเครื่องมือ บันทึกระบุว่ามองใช้ได้ตลอดปี เบ็ดเต้าใช้มิถุนายน–สิงหาคม ตุ้มกุ้งเหมาะช่วงเริ่มน้ำหลากหรือน้ำขุ่นราวพฤษภาคม–สิงหาคม ยอใช้ช่วงน้ำแดงหรือน้ำหลากมิถุนายน–พฤศจิกายน และต่องตักปลาใช้เมษายน–พฤษภาคม โดยต่องซ้อนล่องระบุพฤษภาคม–พฤศจิกายน จึงไม่ควรสรุปว่าทุกเครื่องมือเหมาะเฉพาะฤดูแล้ง",
+      "requiredFacts": [
+        "อธิบายความต่างของฤดูใช้เครื่องมือตามบันทึกจริง",
+        "ไม่เหมารวมทุกเครื่องมือใช้เฉพาะแล้ง"
+      ],
+      "sources": [
+        {
+          "evidenceNote": "`fishingWisdom/{YdvB86vQEaCGwQCWf2SB,VrkUAfvzV0hH05jzXxMu,18zgU3tBlYHxwXQMSjwP,zJtz9QLZQ6tYYNS6a4Su,PIUAWFUnN7B7wUQazyMT}.season`. Optional additional context from `knowledgeArticles/laYSbyLRrCAIrvworQVw.content`: March–April convenient for drifting nets; strong floods/debris July–September prevent it. This is conditional detail, not contradiction to a general year-round label.",
+          "auditFile": "docs/evaluation/gold-audit-qualitative-2026-10-24.md"
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "อธิบายความต่างของฤดูใช้เครื่องมือตามบันทึกจริง",
+          "ไม่เหมารวมทุกเครื่องมือใช้เฉพาะแล้ง"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "D08": {
+      "answer": "บันทึกภูมิปัญญาชี้ว่าการเลือกเครื่องมือสัมพันธ์กับน้ำ เช่น ตุ้มกุ้งใช้ช่วงน้ำเริ่มหลากหรือน้ำขุ่น และยอใช้ช่วงน้ำแดงหรือน้ำหลาก ส่วนชนิดปลาที่ระบุเป็นปลาเป้าหมายของเครื่องมือ ไม่ใช่ผลวิเคราะห์ว่าระดับน้ำทำให้ชนิดหรือปริมาณปลาที่จับได้เปลี่ยนเท่าใด จึงยังสรุปความสัมพันธ์เชิงปริมาณหรือเหตุและผลจากบันทึกนี้ไม่ได้",
+      "requiredFacts": [
+        "ตัวอย่างเครื่องมือสัมพันธ์กับน้ำตามบันทึก",
+        "ชนิดเป้าหมายไม่เท่ากับผลวิเคราะห์ชนิดที่จับ",
+        "ไม่สรุปปริมาณหรือเหตุและผลโดยไม่มีข้อมูล"
+      ],
+      "sources": [
+        {
+          "evidenceNote": "same wisdom `season,fishType` as D07. Optional project-wide supplement `knowledgeArticles/laYSbyLRrCAIrvworQVw.content,source` says newly rising water prompts some upstream movement, flood fish follow banks; no quantified causal estimate. Single event `newsArticles/sz7J5tFe1U0h0p17SjSr` (35 kg while water receded) is not enough to establish correlation/causation. Required acknowledgement: absent quantitative evidence.",
+          "auditFile": "docs/evaluation/gold-audit-qualitative-2026-10-24.md"
+        }
+      ],
+      "answerability": "evidence-limited",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "ตัวอย่างเครื่องมือสัมพันธ์กับน้ำตามบันทึก",
+          "ชนิดเป้าหมายไม่เท่ากับผลวิเคราะห์ชนิดที่จับ",
+          "ไม่สรุปปริมาณหรือเหตุและผลโดยไม่มีข้อมูล"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "D09": {
+      "answer": "ข้อดีและข้อจำกัดที่อธิบายจากบันทึกได้ ได้แก่ มองเลือกขนาดตาอวนให้เหมาะกับปลาได้แต่ต้องปลดปลาและจัดอวนเพื่อลดการพันกัน; เบ็ดเต้าใช้ทุ่นลอยหลายลูกแต่เมื่อติดปลาต้องใช้ต่องหรือขอดกช่วย; ตุ้มกุ้งมีทางเข้าทางเดียวช่วยกักกุ้งและลูกปลาแต่ต้องยึดกับพื้นกันน้ำพัด; ต่องใช้ตักปลาในจุดรวมฝูงและแบบบนเรือต้องมีผู้พายกับผู้ตักทำงานร่วมกัน ข้อมูลไม่มีผลเปรียบเทียบประสิทธิภาพ ต้นทุน หรือปริมาณจับต่อหน่วยแรงงาน จึงจัดอันดับเครื่องมือไม่ได้",
+      "requiredFacts": [
+        "เปรียบเทียบข้อดีและข้อกำหนดการใช้งานของเครื่องมือตามบันทึก",
+        "ไม่จัดอันดับประสิทธิภาพ/ต้นทุนโดยไม่มีการวัด"
+      ],
+      "sources": [
+        {
+          "evidenceNote": "`fishingWisdom/AKUVaw9KBvb3BgJZkRE7.description,technique`; `YdvB86vQEaCGwQCWf2SB.technique`; `VrkUAfvzV0hH05jzXxMu.technique`; `18zgU3tBlYHxwXQMSjwP.description,technique`; `PIUAWFUnN7B7wUQazyMT.technique`. Frame constraints as operational requirements, not unmeasured poor performance.",
+          "auditFile": "docs/evaluation/gold-audit-qualitative-2026-10-24.md"
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "เปรียบเทียบข้อดีและข้อกำหนดการใช้งานของเครื่องมือตามบันทึก",
+          "ไม่จัดอันดับประสิทธิภาพ/ต้นทุนโดยไม่มีการวัด"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    },
+    "D10": {
+      "answer": "บันทึกสะท้อนการปรับวิธีหาปลาให้สัมพันธ์กับสภาพน้ำ ฤดูกาล และพฤติกรรมปลา เช่น เลือกเครื่องมือและขนาดตาอวนให้เหมาะกับปลา ใช้ลูกมะเดื่อสุกเป็นเหยื่อเมื่อมีผลสุก เลือกพื้นที่วางยอจากกระแสน้ำและการรวมตัวของปลา และดูแลมองเพื่อนำกลับมาใช้ ชี้ถึงความรู้จากการสังเกตและการใช้ทรัพยากรในท้องถิ่น แต่บันทึกนี้ไม่ใช่หลักฐานว่าการทำประมงทุกแบบยั่งยืนหรือช่วยอนุรักษ์ชนิดพันธุ์โดยอัตโนมัติ",
+      "requiredFacts": [
+        "ความรู้สังเกตน้ำ ฤดู ปลา และการเลือกเครื่องมือ/วัสดุ",
+        "ตัวอย่างจริงอย่างน้อยสองเรื่อง",
+        "ไม่ยืนยันความยั่งยืน/อนุรักษ์อัตโนมัติโดยไม่มีหลักฐาน"
+      ],
+      "sources": [
+        {
+          "evidenceNote": "`fishingWisdom/{YdvB86vQEaCGwQCWf2SB,8LJqDZHAYLrO3n83gNC0,zJtz9QLZQ6tYYNS6a4Su,AKUVaw9KBvb3BgJZkRE7}` `description,technique,season`. Optional broader context from `knowledgeArticles/laYSbyLRrCAIrvworQVw` and `u6uzW7Q3I1rUhFiWgpu1` must carry source/index-coverage caveat above. Remove old mockup claims about lunar fish-feeding calendars, fermented fish, or automatic conservation.",
+          "auditFile": "docs/evaluation/gold-audit-qualitative-2026-10-24.md"
+        }
+      ],
+      "answerability": "supported",
+      "scoring": {
+        "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
+        "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
+        "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
+        "requiredFacts": [
+          "ความรู้สังเกตน้ำ ฤดู ปลา และการเลือกเครื่องมือ/วัสดุ",
+          "ตัวอย่างจริงอย่างน้อยสองเรื่อง",
+          "ไม่ยืนยันความยั่งยืน/อนุรักษ์อัตโนมัติโดยไม่มีหลักฐาน"
+        ],
+        "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
+      }
+    }
+  }
+}
