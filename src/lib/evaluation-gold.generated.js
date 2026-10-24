@@ -373,6 +373,7 @@ export const EVALUATION_REFERENCE = {
     "A10": {
       "answer": "EN จำนวน 5 รายการ: หมูน่าน (Ambastaia nigrolineata (Kottelat & Chu, 1987)); กระเบนแม่น้ำโขง (Hemitrygon laosensis (Roberts & Karnasuta, 1987)); ท้องพลุ (Laubuka caeruleostigmata (Smith, 1931)); ยี่สกทอง (Probarbus jullieni Sauvage, 1880); ราหูน้ำจืด (Urogymnus polylepis (Bleeker, 1852)) ตามสถานะที่แคตตาล็อกบันทึก",
       "requiredFacts": [
+        "5 รายการ",
         "หมูน่าน",
         "กระเบนแม่น้ำโขง",
         "ท้องพลุ",
@@ -407,6 +408,7 @@ export const EVALUATION_REFERENCE = {
         "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
         "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
         "requiredFacts": [
+          "5 รายการ",
           "หมูน่าน",
           "กระเบนแม่น้ำโขง",
           "ท้องพลุ",
