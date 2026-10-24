@@ -27,7 +27,7 @@ Every answer below is scoped to the snapshot above. References use `collection/d
 
 ### A18
 
-**Gold:** ชุดข้อมูลชนิดปลาไม่มีข้อมูลอาหารเพียงพอที่จะจำแนกและยกตัวอย่างปลากินพืชเทียบกับปลากินสัตว์อย่างยืนยันได้ มีเพียงบันทึกภูมิปัญญาการใช้ลูกมะเดื่อสุกเป็นเหยื่อในการไหลเต้า ซึ่งระบุปลาลิง ปลาเทโพ และปลาอออดเป็นตัวอย่างปลาที่เกี่ยวข้อง การใช้เหยื่อดังกล่าวไม่เพียงพอที่จะสรุปอาหารทั้งหมดหรือจัดกลุ่มชนิดปลาเป็น herbivore/carnivore โดยเด็ดขาด
+**Gold:** ชุดข้อมูลชนิดปลาไม่มีข้อมูลอาหารเพียงพอที่จะจำแนกและยกตัวอย่างปลากินพืชเทียบกับปลากินสัตว์อย่างยืนยันได้ มีเพียงบันทึกภูมิปัญญาการใช้ลูกมะเดื่อสุกเป็นเหยื่อในการไหลเต้า ซึ่งใช้ถ้อยคำว่า “ปลากินพืชและปลาที่หากินตามผิวน้ำและริมตลิ่ง” และยกปลาลิง ปลาเทโพ และปลาอออดเป็นตัวอย่างตามคำบันทึก การใช้เหยื่อดังกล่าวไม่เพียงพอที่จะสรุปอาหารทั้งหมดหรือจัดกลุ่มชนิดปลาเป็น herbivore/carnivore โดยเด็ดขาด
 
 **Evidence:** all `fish_species`: no diet field/nonempty biological descriptions. `fishingWisdom/8LJqDZHAYLrO3n83gNC0`, `fishType` explicitly says “ปลากินพืชและปลาที่หากินตามผิวน้ำและริมตลิ่ง เช่น ปลาลิง, ปลาเทโพ, ปลาอออด”; `description`, `technique` discuss ripe figs and floating hooks. Preserve this attribution without converting it to a biological classification.
 
@@ -87,9 +87,9 @@ Every answer below is scoped to the snapshot above. References use `collection/d
 
 ### D09
 
-**Gold:** ข้อดีและข้อจำกัดที่อธิบายจากบันทึกได้ ได้แก่ มองเลือกขนาดตาอวนให้เหมาะกับปลาได้แต่ต้องปลดปลาและจัดอวนเพื่อลดการพันกัน; เบ็ดเต้าใช้ทุ่นลอยหลายลูกแต่เมื่อติดปลาต้องใช้ต่องหรือขอดกช่วย; ตุ้มกุ้งมีทางเข้าทางเดียวช่วยกักกุ้งและลูกปลาแต่ต้องยึดกับพื้นกันน้ำพัด; ต่องใช้ตักปลาในจุดรวมฝูงและแบบบนเรือต้องมีผู้พายกับผู้ตักทำงานร่วมกัน ข้อมูลไม่มีผลเปรียบเทียบประสิทธิภาพ ต้นทุน หรือปริมาณจับต่อหน่วยแรงงาน จึงจัดอันดับเครื่องมือไม่ได้
+**Gold:** ข้อดีและข้อจำกัดที่อธิบายจากบันทึกได้ ได้แก่ มองเลือกขนาดตาอวนให้เหมาะกับปลาได้แต่ต้องปลดปลาและจัดอวนเพื่อลดการพันกัน; เบ็ดเต้าใช้ทุ่นลอยหลายลูกแต่เมื่อติดปลาต้องใช้ต่องหรือขอดกช่วย; ตุ้มกุ้งมีทางเข้าทางเดียวช่วยกักกุ้งและลูกปลาแต่ต้องยึดกับพื้นกันน้ำพัด; ต่องใช้ตักปลาในจุดรวมฝูงและแบบบนเรือต้องมีผู้พายกับผู้ตักทำงานร่วมกัน ไซลั่น/จั่นมีกลไกประตูปิดกักปลา แต่ต้องวางและยึดเครื่องมือให้เหมาะกับแนวปลาผ่าน รวมทั้งมาเก็บกู้; ยอใช้ตาข่ายยกปลาที่รวมตัวและล่อด้วยรำหรือแสงไฟได้ แต่ต้องเลือกน้ำไม่ลึกและกระแสน้ำเหมาะสม พร้อมสังเกตจังหวะปลารวมตัว ข้อจำกัดเหล่านี้เป็นข้อกำหนดในการใช้งานที่ถอดจากบันทึก ไม่ใช่ผลวัดข้อเสีย ข้อมูลไม่มีผลเปรียบเทียบประสิทธิภาพ ต้นทุน หรือปริมาณจับต่อหน่วยแรงงาน จึงจัดอันดับเครื่องมือไม่ได้
 
-**Evidence:** `fishingWisdom/AKUVaw9KBvb3BgJZkRE7.description,technique`; `YdvB86vQEaCGwQCWf2SB.technique`; `VrkUAfvzV0hH05jzXxMu.technique`; `18zgU3tBlYHxwXQMSjwP.description,technique`; `PIUAWFUnN7B7wUQazyMT.technique`. Frame constraints as operational requirements, not unmeasured poor performance.
+**Evidence:** `fishingWisdom/AKUVaw9KBvb3BgJZkRE7.description,technique`; `YdvB86vQEaCGwQCWf2SB.technique`; `VrkUAfvzV0hH05jzXxMu.technique`; `18zgU3tBlYHxwXQMSjwP.description,technique`; `PIUAWFUnN7B7wUQazyMT.technique`; `yJ7PeQSpUPJ9graGkFmW.description,technique`; `zJtz9QLZQ6tYYNS6a4Su.description,technique`. Frame constraints as operational requirements, not unmeasured poor performance.
 
 ### D10
 
