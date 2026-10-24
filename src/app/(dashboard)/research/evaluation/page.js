@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   Box, Typography, Button, Paper, Chip, CircularProgress,
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
@@ -19,9 +19,12 @@ import { db } from '@/lib/firebase';
 import { collection, addDoc, getDocs, query, where } from 'firebase/firestore';
 import { QUESTION_SET, CATEGORY_LABELS, SCORE_LABELS } from '@/lib/evaluationQuestions';
 
+import { createEvaluationRunner, isCompletePair, isScoredPair } from '@/lib/evaluation-runner';
+
 const CATEGORY_COLORS = { A: 'primary', B: 'success', C: 'info', D: 'warning' };
 
-function FaithfulnessBadge({ value }) {
+function FaithfulnessBadge({ value, error }) {
+  if (error) return <Typography variant="caption" color="text.secondary">คะแนนอัตโนมัติไม่พร้อม</Typography>;
   if (!value) return <Typography variant="caption" color="text.disabled">Faithfulness: — (กำลังคำนวณ)</Typography>;
   const g = value.groundedness;
   const color = g >= 0.8 ? 'success.main' : g >= 0.5 ? 'warning.main' : 'error.main';
@@ -58,13 +61,65 @@ function ScoreButtons({ questionId, condition, onScore, value }) {
 }
 
 export default function EvaluationPage() {
-  const { userProfile } = useAuth();
+  const { user, userProfile } = useAuth();
   const [selectedQ, setSelectedQ] = useState(null);
   const [categoryFilter, setCategoryFilter] = useState('ALL');
   const [answers, setAnswers] = useState({}); // { [questionId]: { condA: str, condB: str, scoreA: null, scoreB: null, loading: false } }
   const [savedResults, setSavedResults] = useState({}); // { [questionId]: true }
   const [loadingAll, setLoadingAll] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
+  const [draftReady, setDraftReady] = useState(false);
+  const [runMessage, setRunMessage] = useState('');
+  const [storageError, setStorageError] = useState('');
+  const answersRef = useRef({});
+  const runnerRef = useRef(null);
+  const runRef = useRef(null);
+  const draftOwnerRef = useRef(null);
+  if (!runnerRef.current) runnerRef.current = createEvaluationRunner({ fetcher: authFetch });
+
+  useEffect(() => {
+    if (!user?.uid) return;
+    draftOwnerRef.current = user.uid;
+    const key = `evaluation-draft-v1:${user.uid}`;
+    let restored = {};
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || '{}');
+      for (const q of QUESTION_SET) {
+        const entry = saved.answers?.[q.id];
+        if (entry?.question === q.question) restored[q.id] = { ...entry, loading: false };
+      }
+    } catch { setStorageError('ไม่สามารถอ่านฉบับร่างที่เก็บในเครื่องได้'); }
+    answersRef.current = restored;
+    setAnswers(restored);
+    setDraftReady(true);
+    return () => {
+      runRef.current?.abort();
+      draftOwnerRef.current = null;
+      setDraftReady(false);
+    };
+  }, [user?.uid]);
+
+  const updateAnswer = (id, entry) => {
+    const next = { ...answersRef.current, [id]: entry };
+    answersRef.current = next;
+    setAnswers(next);
+    try {
+      if (draftOwnerRef.current) localStorage.setItem(`evaluation-draft-v1:${draftOwnerRef.current}`, JSON.stringify({
+        version: 1, updatedAt: new Date().toISOString(), answers: next,
+      }));
+    } catch { setStorageError('พื้นที่เก็บฉบับร่างไม่พร้อม กรุณาดาวน์โหลดคำตอบก่อนปิดหน้า'); }
+  };
+
+  const exportDraft = () => {
+    const blob = new Blob([JSON.stringify({
+      version: 1, exportedAt: new Date().toISOString(), questions: QUESTION_SET,
+      completePairs: Object.values(answersRef.current).filter(isCompletePair).length,
+      answers: answersRef.current,
+    }, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'evaluation-answer-draft.json'; a.click();
+    URL.revokeObjectURL(url);
+  };
 
   // โหลด results ที่บันทึกไว้แล้ว
   useEffect(() => {
@@ -85,95 +140,83 @@ export default function EvaluationPage() {
     ? QUESTION_SET
     : QUESTION_SET.filter(q => q.category === categoryFilter);
 
-  const answeredCount = Object.values(answers).filter(a => a.condA && a.condB).length;
-  const scoredCount = Object.values(answers).filter(a => a.scoreA !== null && a.scoreB !== null).length;
+  const answeredCount = Object.values(answers).filter(isCompletePair).length;
+  const scoredCount = Object.values(answers).filter(isScoredPair).length;
+  const failedCount = Object.values(answers).filter(a => a.error && !isCompletePair(a)).length;
 
-  // ส่งคำถามไปทั้ง 2 conditions พร้อมกัน + คำนวณ faithfulness อัตโนมัติ
-  const sendQuestion = async (q) => {
-    setAnswers(prev => ({
-      ...prev,
-      [q.id]: {
-        ...prev[q.id],
-        condA: '', condB: '', scoreA: null, scoreB: null,
-        retrievedB: [], timingA: null, timingB: null,
-        faithA: null, faithB: null,
-        loading: true,
-      }
-    }));
+  const scoreFaithfulnessFor = async (id, condition, entry, signal) => {
+    const answer = entry[`cond${condition}`];
     try {
-      const [resA, resB] = await Promise.all([
-        authFetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: q.question, mode: 'no-rag' }) }),
-        authFetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: q.question, mode: 'rag' }) })
-      ]);
-      const [dataA, dataB] = await Promise.all([resA.json(), resB.json()]);
-      const retrievedB = dataB.context?.retrieved || [];
-
-      setAnswers(prev => ({
-        ...prev,
-        [q.id]: {
-          condA: dataA.answer || 'เกิดข้อผิดพลาด',
-          condB: dataB.answer || 'เกิดข้อผิดพลาด',
-          scoreA: null, scoreB: null,
-          retrievedB,
-          timingA: dataA.context?.timing || null,
-          timingB: dataB.context?.timing || null,
-          faithA: null, faithB: null,
-          loading: false,
-        }
-      }));
-
-      // Auto-score faithfulness in the background (best effort — errors don't block eval)
-      scoreFaithfulnessFor(q.id, dataA.answer, [], 'A');
-      scoreFaithfulnessFor(q.id, dataB.answer, retrievedB, 'B');
-    } catch (e) {
-      setAnswers(prev => ({ ...prev, [q.id]: { ...prev[q.id], loading: false, condA: 'เกิดข้อผิดพลาด', condB: 'เกิดข้อผิดพลาด' } }));
-    }
-  };
-
-  const scoreFaithfulnessFor = async (questionId, answer, chunks, cond) => {
-    if (!answer) return;
-    try {
-      const res = await authFetch('/api/research/faithfulness', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ answer, chunks: chunks.map(c => ({ text: c.preview || c.text || '' })) }),
+      const response = await authFetch('/api/research/faithfulness', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal,
+        body: JSON.stringify({ answer, chunks: condition === 'B'
+          ? (entry.retrievedB || []).map(c => ({ text: c.preview || c.text || '' })) : [] }),
       });
-      const data = await res.json();
-      if (!data.success) return;
-      setAnswers(prev => ({
-        ...prev,
-        [questionId]: {
-          ...prev[questionId],
-          [cond === 'A' ? 'faithA' : 'faithB']: {
-            groundedness: data.groundedness,
-            n_claims: data.n_claims,
-            n_supported: data.n_supported,
-          }
-        }
-      }));
-    } catch (err) {
-      console.warn('faithfulness scoring failed:', err);
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error('Auto score unavailable');
+      if (answersRef.current[id]?.[`cond${condition}`] === answer && !signal.aborted) {
+        updateAnswer(id, { ...answersRef.current[id], [`faith${condition}`]: data });
+      }
+    } catch {
+      if (!signal.aborted && answersRef.current[id]?.[`cond${condition}`] === answer) {
+        updateAnswer(id, { ...answersRef.current[id], [`faithError${condition}`]: true });
+      }
     }
   };
 
-  const sendAll = async () => {
+  const runQuestions = async (questions) => {
+    if (runRef.current || !draftReady) return;
+    const controller = new AbortController();
+    runRef.current = controller;
     setLoadingAll(true);
-    const pending = filteredQuestions.filter(q => !answers[q.id]?.condA);
-    for (const q of pending) {
-      await sendQuestion(q);
+    setRunMessage('กำลังเริ่มส่งคำถาม');
+    try {
+      const result = await runnerRef.current.run(questions, {
+        initial: answersRef.current, signal: controller.signal,
+        onUpdate: (id, entry) => {
+          const previous = answersRef.current[id];
+          const merged = { ...entry };
+          for (const condition of ['A', 'B']) {
+            if (entry[`cond${condition}`] === previous?.[`cond${condition}`]) {
+              merged[`faith${condition}`] = previous?.[`faith${condition}`] ?? entry[`faith${condition}`];
+              merged[`faithError${condition}`] = previous?.[`faithError${condition}`];
+            }
+          }
+          updateAnswer(id, merged);
+          for (const condition of ['A', 'B']) {
+            if (entry[`response${condition}`]?.receivedAt !== previous?.[`response${condition}`]?.receivedAt && entry[`cond${condition}`]) {
+              scoreFaithfulnessFor(id, condition, merged, controller.signal);
+            }
+          }
+        },
+        onProgress: progress => setRunMessage(progress.state === 'waiting'
+          ? `${progress.id} ${progress.condition}: รอคิวประมาณ ${Math.ceil(progress.waitMs / 1000)} วินาที`
+          : progress.state === 'complete' ? `${progress.id}: ได้คำตอบครบคู่แล้ว`
+            : `${progress.id} ${progress.condition}: กำลังรับคำตอบ`),
+      });
+      setRunMessage(questions.every(q => isCompletePair(result[q.id]))
+        ? 'ได้คำตอบครบทุกคู่ที่เลือกแล้ว ดาวน์โหลดคำตอบเก็บไว้ได้'
+        : 'หยุดที่ข้อผิดพลาด กดส่งต่อเพื่อลองใหม่เฉพาะคำตอบที่ยังขาด');
+    } catch (error) {
+      if (!controller.signal.aborted) setRunMessage(error.message);
+      else if (draftOwnerRef.current) setRunMessage('หยุดแล้ว คำตอบที่สำเร็จยังเก็บอยู่ กดส่งต่อได้');
+    } finally {
+      if (runRef.current === controller) runRef.current = null;
+      if (draftOwnerRef.current) setLoadingAll(false);
     }
-    setLoadingAll(false);
   };
+
+  const sendQuestion = q => runQuestions([q]);
+  const sendAll = () => runQuestions(filteredQuestions.filter(q => !isCompletePair(answersRef.current[q.id])));
 
   const setScore = (questionId, condition, score) => {
-    setAnswers(prev => ({
-      ...prev,
-      [questionId]: { ...prev[questionId], [condition === 'A' ? 'scoreA' : 'scoreB']: score }
-    }));
+    if (!isCompletePair(answersRef.current[questionId])) return;
+    updateAnswer(questionId, { ...answersRef.current[questionId], [condition === 'A' ? 'scoreA' : 'scoreB']: score });
   };
 
   const saveResult = async (q) => {
     const ans = answers[q.id];
-    if (!ans || ans.scoreA === null || ans.scoreB === null) return;
+    if (!isScoredPair(ans)) return;
     try {
       await addDoc(collection(db, 'evaluationResults'), {
         questionId: q.id,
@@ -240,7 +283,7 @@ export default function EvaluationPage() {
     const saved = Object.entries(savedResults).filter(([, v]) => v).map(([id]) => id);
     const cats = ['A', 'B', 'C', 'D'];
     return cats.map(cat => {
-      const qs = QUESTION_SET.filter(q => q.category === cat && answers[q.id]?.scoreA !== null && answers[q.id]?.scoreB !== null);
+      const qs = QUESTION_SET.filter(q => q.category === cat && isScoredPair(answers[q.id]));
       const totalPossible = qs.length * 2;
       const scoreA = qs.reduce((s, q) => s + (answers[q.id]?.scoreA || 0), 0);
       const scoreB = qs.reduce((s, q) => s + (answers[q.id]?.scoreB || 0), 0);
@@ -269,6 +312,7 @@ export default function EvaluationPage() {
             <Button variant="outlined" startIcon={<BarChart />} onClick={() => setSummaryOpen(true)} size="small">
               สรุปผล
             </Button>
+            <Button variant="outlined" startIcon={<Download />} onClick={exportDraft} disabled={!answeredCount} size="small">ดาวน์โหลดคำตอบ JSON</Button>
             <Button variant="outlined" startIcon={<Download />} onClick={exportCSV} size="small">
               Export CSV
             </Button>
@@ -279,7 +323,7 @@ export default function EvaluationPage() {
         <Paper sx={{ p: 2, mb: 3 }}>
           <Grid container spacing={2} alignItems="center">
             <Grid item xs={12} sm={4}>
-              <Typography variant="body2" color="text.secondary">คำถามที่ส่งแล้ว</Typography>
+              <Typography variant="body2" color="text.secondary">คำตอบครบคู่สำเร็จ</Typography>
               <Typography variant="h6" fontWeight="bold">{answeredCount} / {QUESTION_SET.length}</Typography>
               <LinearProgress variant="determinate" value={answeredCount / QUESTION_SET.length * 100} sx={{ mt: 0.5 }} />
             </Grid>
@@ -296,6 +340,13 @@ export default function EvaluationPage() {
           </Grid>
         </Paper>
 
+        <Alert severity="info" sx={{ mb: 2 }}>
+          ส่งตามคิวและรอเมื่อระบบจำกัดคำขอ คำตอบที่สำเร็จเก็บเป็นฉบับร่างในเบราว์เซอร์นี้ กดส่งต่อได้เมื่อเปิดหน้าใหม่
+          {' '}คะแนนอัตโนมัติเป็นขั้นตอนแยก ไม่ใช้แทนคะแนนผู้เชี่ยวชาญ
+        </Alert>
+        {runMessage && <Alert severity={failedCount ? 'warning' : 'info'} sx={{ mb: 2 }}>{runMessage}</Alert>}
+        {storageError && <Alert severity="warning" sx={{ mb: 2 }}>{storageError}</Alert>}
+        {failedCount > 0 && <Alert severity="error" sx={{ mb: 2 }}>ยังขาดคำตอบจากข้อผิดพลาด {failedCount} ข้อ</Alert>}
         {/* Filters + Send All */}
         <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', mb: 2, flexWrap: 'wrap' }}>
           <ToggleButtonGroup value={categoryFilter} exclusive onChange={(_, v) => v && setCategoryFilter(v)} size="small">
@@ -305,11 +356,12 @@ export default function EvaluationPage() {
             ))}
           </ToggleButtonGroup>
           <Button variant="contained" startIcon={loadingAll ? <CircularProgress size={16} color="inherit" /> : <Send />}
-            onClick={sendAll} disabled={loadingAll} size="small">
-            ส่งทั้งหมดที่กรอง ({filteredQuestions.filter(q => !answers[q.id]?.condA).length} ข้อที่ยังไม่ส่ง)
+            onClick={sendAll} disabled={loadingAll || !draftReady || filteredQuestions.every(q => isCompletePair(answers[q.id]))} size="small">
+            ส่งทั้งหมดที่กรอง ({filteredQuestions.filter(q => !isCompletePair(answers[q.id])).length} ข้อที่ยังไม่ส่ง)
           </Button>
         </Box>
 
+        {loadingAll && <Button onClick={() => runRef.current?.abort()} sx={{ mb: 2 }}>หยุดการส่งและเก็บคำตอบที่สำเร็จ</Button>}
         {/* Question Table */}
         <TableContainer component={Paper}>
           <Table size="small">
@@ -327,8 +379,8 @@ export default function EvaluationPage() {
               {filteredQuestions.map(q => {
                 const ans = answers[q.id];
                 const isSaved = savedResults[q.id];
-                const hasAnswer = ans?.condA && ans?.condB;
-                const isScored = ans?.scoreA !== null && ans?.scoreB !== null;
+                const hasAnswer = isCompletePair(ans);
+                const isScored = isScoredPair(ans);
                 return (
                   <TableRow key={q.id} hover sx={{ cursor: 'pointer', bgcolor: isSaved ? 'success.50' : undefined }}
                     onClick={() => setSelectedQ(q)}>
@@ -349,12 +401,13 @@ export default function EvaluationPage() {
                       {isSaved ? <Tooltip title="บันทึกแล้ว"><CheckCircle fontSize="small" color="success" /></Tooltip>
                         : isScored ? <Chip label="ให้คะแนนแล้ว" size="small" color="warning" />
                         : hasAnswer ? <Chip label="รอให้คะแนน" size="small" color="info" />
+                        : ans?.error ? <Chip label="ต้องลองใหม่" color="error" size="small" />
                         : ans?.loading ? <CircularProgress size={16} />
                         : <RadioButtonUnchecked fontSize="small" color="disabled" />}
                     </TableCell>
                     <TableCell align="center" onClick={e => e.stopPropagation()}>
                       <Button size="small" variant="outlined" startIcon={<Send />}
-                        disabled={ans?.loading || !q.question}
+                        disabled={loadingAll || !draftReady || hasAnswer || !q.question}
                         onClick={() => sendQuestion(q)}
                         sx={{ fontSize: '0.7rem', minWidth: 80 }}
                       >
@@ -392,10 +445,10 @@ export default function EvaluationPage() {
               <Divider sx={{ mb: 3 }} />
 
               {/* Send button if not answered */}
-              {!answers[selectedQ.id]?.condA && (
+              {!isCompletePair(answers[selectedQ.id]) && (
                 <Box textAlign="center" mb={3}>
                   <Button variant="contained" startIcon={<Send />}
-                    disabled={answers[selectedQ.id]?.loading || !selectedQ.question}
+                    disabled={loadingAll || !draftReady || isCompletePair(answers[selectedQ.id]) || !selectedQ.question}
                     onClick={() => sendQuestion(selectedQ)}>
                     {answers[selectedQ.id]?.loading ? 'กำลังส่งคำถาม...' : 'ส่งคำถามไปทั้ง 2 เงื่อนไข'}
                   </Button>
@@ -406,8 +459,9 @@ export default function EvaluationPage() {
                 <Box textAlign="center" py={3}><CircularProgress /><Typography mt={1} color="text.secondary">กำลังรับคำตอบจาก AI...</Typography></Box>
               )}
 
+              {answers[selectedQ.id]?.error && <Alert severity="error" sx={{ mb: 2 }}>{answers[selectedQ.id].error}</Alert>}
               {/* Side-by-side answers */}
-              {answers[selectedQ.id]?.condA && !answers[selectedQ.id]?.loading && (
+              {isCompletePair(answers[selectedQ.id]) && !answers[selectedQ.id]?.loading && (
                 <Grid container spacing={2}>
                   {/* Condition A */}
                   <Grid item xs={12} md={6}>
@@ -419,7 +473,7 @@ export default function EvaluationPage() {
                       <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.8, mb: 2, minHeight: 80 }}>
                         {answers[selectedQ.id].condA}
                       </Typography>
-                      <FaithfulnessBadge value={answers[selectedQ.id].faithA} />
+                      <FaithfulnessBadge value={answers[selectedQ.id].faithA} error={answers[selectedQ.id].faithErrorA} />
                       <TimingBadge value={answers[selectedQ.id].timingA} />
                       <Divider sx={{ mb: 1.5, mt: 1 }} />
                       <Typography variant="caption" color="text.secondary" display="block" mb={0.5}>
@@ -439,7 +493,7 @@ export default function EvaluationPage() {
                       <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.8, mb: 2, minHeight: 80 }}>
                         {answers[selectedQ.id].condB}
                       </Typography>
-                      <FaithfulnessBadge value={answers[selectedQ.id].faithB} />
+                      <FaithfulnessBadge value={answers[selectedQ.id].faithB} error={answers[selectedQ.id].faithErrorB} />
                       <TimingBadge value={answers[selectedQ.id].timingB} />
                       {answers[selectedQ.id].retrievedB?.length > 0 && (
                         <Box sx={{ mt: 1, p: 1, bgcolor: 'grey.50', borderRadius: 1 }}>
@@ -466,12 +520,12 @@ export default function EvaluationPage() {
             <DialogActions>
               <Button onClick={() => setSelectedQ(null)}>ปิด</Button>
               <Button variant="outlined" startIcon={<Send />}
-                disabled={answers[selectedQ.id]?.loading || !selectedQ.question}
+                disabled={loadingAll || !draftReady || isCompletePair(answers[selectedQ.id]) || !selectedQ.question}
                 onClick={() => sendQuestion(selectedQ)}>
-                ส่งคำถามใหม่
+                ส่งต่อเฉพาะคำตอบที่ขาด
               </Button>
               <Button variant="contained" color="success" startIcon={<CheckCircle />}
-                disabled={!answers[selectedQ.id]?.condA || answers[selectedQ.id]?.scoreA === null || answers[selectedQ.id]?.scoreB === null || savedResults[selectedQ.id]}
+                disabled={!isScoredPair(answers[selectedQ.id]) || loadingAll || savedResults[selectedQ.id]}
                 onClick={() => { saveResult(selectedQ); setSelectedQ(null); }}>
                 {savedResults[selectedQ.id] ? 'บันทึกแล้ว' : 'บันทึกคะแนน'}
               </Button>
