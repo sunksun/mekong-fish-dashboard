@@ -7,7 +7,7 @@ import {
   Dialog, DialogTitle, DialogContent, DialogActions, Alert, Snackbar,
   CircularProgress, List, ListItem, ListItemText, Tooltip,
 } from '@mui/material';
-import { Add, Edit, Delete, Phishing } from '@mui/icons-material';
+import { Add, Edit, Delete, Phishing, History, WarningAmber, DownloadDone } from '@mui/icons-material';
 import DashboardLayout from '@/components/Layout/DashboardLayout';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { USER_ROLES } from '@/types';
@@ -28,6 +28,10 @@ function FisherGearContent() {
   const [gears, setGears] = useState([]);
   const [gearsLoading, setGearsLoading] = useState(false);
   const [error, setError] = useState(null);
+
+  // แนะนำเครื่องมือจากประวัติ fishingRecords
+  const [suggestions, setSuggestions] = useState([]);
+  const [suggestLoading, setSuggestLoading] = useState(false);
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState(null); // null = add mode
@@ -69,9 +73,25 @@ function FisherGearContent() {
       .finally(() => setGearsLoading(false));
   }, []);
 
+  // แนะนำเครื่องมือจากประวัติ (แยก request; alreadyAdded คำนวณฝั่ง server เทียบ fisherGear ปัจจุบัน)
+  const loadSuggestions = useCallback((fisherId) => {
+    if (!fisherId) { setSuggestions([]); return; }
+    setSuggestLoading(true);
+    authFetch(`/api/fisher-gear/suggestions?fisherId=${encodeURIComponent(fisherId)}`)
+      .then((r) => r.json())
+      .then((res) => { if (res.success) setSuggestions(res.data || []); })
+      .catch(() => { /* ไม่ขัดจังหวะหน้าหลัก */ })
+      .finally(() => setSuggestLoading(false));
+  }, []);
+
+  const reload = useCallback((fisherId) => {
+    loadGears(fisherId);
+    loadSuggestions(fisherId);
+  }, [loadGears, loadSuggestions]);
+
   useEffect(() => {
-    loadGears(selectedFisher?.id);
-  }, [selectedFisher, loadGears]);
+    reload(selectedFisher?.id);
+  }, [selectedFisher, reload]);
 
   // จัดกลุ่มตาม gearName (เรียงตามลำดับในแอป)
   const grouped = useMemo(() => {
@@ -95,6 +115,15 @@ function FisherGearContent() {
     setEditingId(gear.id);
     setFormGearName(gear.gearName);
     setFormDetails({ ...gear.details });
+    setFormError('');
+    setDialogOpen(true);
+  };
+
+  // นำเข้าจากรายการแนะนำ → เปิดฟอร์มเพิ่ม pre-fill ไว้ ให้ staff ตรวจ/แก้ก่อนบันทึก
+  const importSuggestion = (sug) => {
+    setEditingId(null);
+    setFormGearName(sug.gearName);
+    setFormDetails({ ...sug.details });
     setFormError('');
     setDialogOpen(true);
   };
@@ -133,7 +162,7 @@ function FisherGearContent() {
       if (!res.ok || !result.success) throw new Error(result.error || 'บันทึกไม่สำเร็จ');
       setSnack(editingId ? 'บันทึกการแก้ไขแล้ว' : 'เพิ่มเครื่องมือแล้ว');
       setDialogOpen(false);
-      loadGears(selectedFisher.id);
+      reload(selectedFisher.id);
     } catch (e) {
       setFormError(e.message);
     } finally {
@@ -150,7 +179,7 @@ function FisherGearContent() {
       if (!res.ok || !result.success) throw new Error(result.error || 'ลบไม่สำเร็จ');
       setSnack('ลบเครื่องมือแล้ว');
       setDeleteTarget(null);
-      loadGears(selectedFisher.id);
+      reload(selectedFisher.id);
     } catch (e) {
       setError(e.message);
       setDeleteTarget(null);
@@ -195,6 +224,58 @@ function FisherGearContent() {
             />
           </CardContent>
         </Card>
+
+        {/* แนะนำจากประวัติการจับปลา */}
+        {selectedFisher && (suggestLoading || suggestions.length > 0) && (
+          <Card sx={{ mb: 3, borderLeft: '4px solid', borderColor: 'info.main' }}>
+            <CardContent>
+              <Box display="flex" alignItems="center" gap={1} mb={0.5}>
+                <History color="info" />
+                <Typography variant="h6">แนะนำจากประวัติการจับปลา</Typography>
+              </Box>
+              <Typography variant="body2" color="text.secondary" mb={2}>
+                เครื่องมือที่ชาวประมงคนนี้เคยบันทึกไว้ใน “รายการการจับปลา” — กด “นำเข้า” เพื่อตรวจและบันทึกเข้าทะเบียน
+              </Typography>
+
+              {suggestLoading ? (
+                <Box display="flex" justifyContent="center" py={3}><CircularProgress size={28} /></Box>
+              ) : (
+                <List dense disablePadding>
+                  {suggestions.map((sug, i) => {
+                    const label = buildGearLabel(sug.gearName, { ...sug.details, quantity: '1' });
+                    return (
+                      <ListItem key={i} divider sx={{ opacity: sug.alreadyAdded ? 0.55 : 1 }}
+                        secondaryAction={
+                          sug.alreadyAdded ? (
+                            <Chip size="small" icon={<DownloadDone />} label="มีในทะเบียนแล้ว" />
+                          ) : (
+                            <Button size="small" variant="outlined" startIcon={<Add />} onClick={() => importSuggestion(sug)}>
+                              นำเข้า
+                            </Button>
+                          )
+                        }>
+                        <ListItemText
+                          primary={
+                            <Box display="flex" alignItems="center" gap={0.75} flexWrap="wrap">
+                              <Chip size="small" color="primary" variant="outlined" label={sug.gearName} />
+                              <span>{label || '(ไม่มีรายละเอียด)'}</span>
+                              {!sug.hasSpec && (
+                                <Tooltip title="บันทึกนี้ไม่มีขนาด/สเปค (น่าจะกรอกผ่านเว็บ) — ต้องเติมเองก่อนบันทึก">
+                                  <Chip size="small" color="warning" icon={<WarningAmber />} label="ไม่มีสเปค" />
+                                </Tooltip>
+                              )}
+                            </Box>
+                          }
+                          secondary={`พบในบันทึก ${sug.count} ครั้ง`}
+                        />
+                      </ListItem>
+                    );
+                  })}
+                </List>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         {/* รายการเครื่องมือ */}
         {selectedFisher && (
