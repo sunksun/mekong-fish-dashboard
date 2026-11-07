@@ -106,6 +106,12 @@ const menuItems = [
         icon: Analytics,
         path: '/fishing/analytics',
         roles: [USER_ROLES.ADMIN, USER_ROLES.RESEARCHER]
+      },
+      {
+        title: 'ทะเบียนเครื่องมือชาวประมง',
+        icon: Phishing,
+        path: '/fisher-gear',
+        roles: [USER_ROLES.ADMIN, USER_ROLES.RESEARCHER]
       }
     ]
   },
