@@ -328,8 +328,19 @@ export async function GET(request) {
       VU: iucnPhotoCollectors.VU.size,
     };
 
+    // ── ชนิดปลาที่จับได้จริง (ตัดกุ้งและชื่อที่ไม่ระบุชนิด เช่น "ไม่ทราบชื่อปลา") ──
+    // ใช้เกณฑ์เดียวกับการนับชนิดในบทความ (isExcludedOrPlaceholder) เพื่อให้แกลเลอรี
+    // และการ์ด IUCN นับเฉพาะปลา ไม่ปนกุ้ง/ชื่อ placeholder
+    const caughtFishSpecies = allSpecies.filter(f => !isExcludedOrPlaceholder(f.species));
+    // การ์ด IUCN (ตัวเลขหลัก): จำนวนชนิดที่ "จับได้จริง" ในแต่ละสถานภาพ
+    const iucnCaughtCount = { CR: 0, EN: 0, VU: 0 };
+    for (const f of caughtFishSpecies) {
+      const st = normalizeIucnStatus(f.iucn_status);
+      if (st in iucnCaughtCount) iucnCaughtCount[st]++;
+    }
+
     // ── Economic-fish threshold (top 20% by quantity) ────────
-    const gallerySpecies = allSpecies.filter(f => f.photosWithDates.length > 0);
+    const gallerySpecies = caughtFishSpecies.filter(f => f.photosWithDates.length > 0);
     const quantityThreshold = economicQuantityThreshold(gallerySpecies);
 
     const fishGallery = gallerySpecies
@@ -507,6 +518,8 @@ export async function GET(request) {
         // bookCount: fixed reference totals from the printed field guide —
         // NEVER derived from Firestore, must not change as records are added.
         bookCount: IUCN_BOOK_COUNTS,
+        // caughtCount: ชนิดปลาที่จับได้จริงในชุดข้อมูลวิจัย จำแนกตามสถานภาพ (ตัวเลขหลักบนการ์ด)
+        caughtCount: iucnCaughtCount,
         // count: unique species actually found in fish_species right now
         // (deduped via speciesDedupeKey — see src/lib/iucn-conservation.js).
         count: databaseSpeciesCount,
@@ -517,6 +530,11 @@ export async function GET(request) {
       fishFamilies,
       fishFamiliesMeta,
       fishGallery,
+      // ชนิดปลาที่มีภาพ / ชนิดปลาที่จับได้จริงทั้งหมด (ไม่นับกุ้งและชื่อไม่ระบุชนิด)
+      fishGalleryMeta: {
+        withPhoto: gallerySpecies.length,
+        totalCaughtSpecies: caughtFishSpecies.length,
+      },
       waterLevel,
       waterChart,
       newsArticles: newsArticles.slice(0, 3),

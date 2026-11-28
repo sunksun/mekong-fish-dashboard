@@ -168,9 +168,9 @@ test('sortIucnSpeciesForDisplay produces a stable full ordering: photo-first, th
 });
 
 test('formatIucnStripCaption uses a hyphen, not a middle dot', () => {
-  assert.equal(formatIucnStripCaption(5, 3), '(พบ 5 ชนิด - มีภาพ 3 ภาพ)');
+  assert.equal(formatIucnStripCaption(5, 3), '(ในฐานข้อมูลชนิดปลา 5 ชนิด - มีภาพ 3 ภาพ)');
 });
 
 test('formatIucnStripCaption handles zero photos', () => {
-  assert.equal(formatIucnStripCaption(5, 0), '(พบ 5 ชนิด - มีภาพ 0 ภาพ)');
+  assert.equal(formatIucnStripCaption(5, 0), '(ในฐานข้อมูลชนิดปลา 5 ชนิด - มีภาพ 0 ภาพ)');
 });

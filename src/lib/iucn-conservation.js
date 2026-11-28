@@ -163,5 +163,5 @@ export function sortIucnSpeciesForDisplay(list) {
  * @param {number} photoCount - unique real photo URLs found for this status
  */
 export function formatIucnStripCaption(speciesCount, photoCount) {
-  return `(พบ ${speciesCount} ชนิด - มีภาพ ${photoCount} ภาพ)`;
+  return `(ในฐานข้อมูลชนิดปลา ${speciesCount} ชนิด - มีภาพ ${photoCount} ภาพ)`;
 }

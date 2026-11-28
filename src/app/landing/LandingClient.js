@@ -204,9 +204,11 @@ export default function LandingClient() {
             latest: json.dateRange.latest ? new Date(json.dateRange.latest) : null,
           });
         }
-        // Database-derived counts feed the per-status strip header ("พบ x ชนิด"),
-        // NOT the summary cards above — those always show the book's fixed totals
-        // (IUCN_BOOK_COUNTS) regardless of what's currently in Firestore.
+        // Database-derived counts feed the per-status strip header ("พบ x ชนิด");
+        // the summary cards show species actually caught (iucn.caughtCount),
+        // with the field guide's fixed totals (IUCN_BOOK_COUNTS) as a reference line.
+        setIucnCaughtCounts(json.iucn?.caughtCount || { CR: 0, EN: 0, VU: 0 });
+        setFishGalleryMeta(json.fishGalleryMeta || null);
         setIucnDatabaseCounts(json.iucn?.count || { CR: 0, EN: 0, VU: 0 });
         setIucnPhotoCounts(json.iucn?.photoCount || { CR: 0, EN: 0, VU: 0 });
         setIucnSpeciesAll(json.iucn?.species || { CR: [], EN: [], VU: [] });
@@ -288,17 +290,18 @@ export default function LandingClient() {
     trackVisitor();
   }, []);
 
-  // Summary-card counts are the field guide's fixed totals — never derived
-  // from Firestore, so this is a plain constant, not state that the API
-  // response could overwrite.
+  // Summary cards: ตัวเลขหลัก = จำนวนชนิดที่จับได้จริงในโครงการ (จาก /api/landing-data
+  // iucn.caughtCount); ตัวเลขอ้างอิง = จำนวนในคู่มือจำแนกชนิดภาคสนาม (IUCN_BOOK_COUNTS)
+  const [iucnCaughtCounts, setIucnCaughtCounts] = useState(null);
   const iucnCategories = [
-    { code: 'CR', label: 'Critically Endangered', labelTh: 'ใกล้สูญพันธุ์อย่างยิ่ง', count: IUCN_BOOK_COUNTS.CR, color: '#d32f2f' },
-    { code: 'EN', label: 'Endangered', labelTh: 'ใกล้สูญพันธุ์', count: IUCN_BOOK_COUNTS.EN, color: '#f57c00' },
-    { code: 'VU', label: 'Vulnerable', labelTh: 'มีแนวโน้มใกล้สูญพันธุ์', count: IUCN_BOOK_COUNTS.VU, color: '#fbc02d' }
+    { code: 'CR', label: 'Critically Endangered', labelTh: 'ใกล้สูญพันธุ์อย่างยิ่ง', count: iucnCaughtCounts?.CR, bookCount: IUCN_BOOK_COUNTS.CR, color: '#d32f2f' },
+    { code: 'EN', label: 'Endangered', labelTh: 'ใกล้สูญพันธุ์', count: iucnCaughtCounts?.EN, bookCount: IUCN_BOOK_COUNTS.EN, color: '#f57c00' },
+    { code: 'VU', label: 'Vulnerable', labelTh: 'มีแนวโน้มใกล้สูญพันธุ์', count: iucnCaughtCounts?.VU, bookCount: IUCN_BOOK_COUNTS.VU, color: '#fbc02d' }
   ];
+  const [fishGalleryMeta, setFishGalleryMeta] = useState(null);
   const [iucnSpeciesAll, setIucnSpeciesAll] = useState({ CR: [], EN: [], VU: [] });
-  // Per-status header counts ("พบ x ชนิด - มีภาพ x ภาพ") — derived from
-  // Firebase, distinct from iucnCategories' fixed book counts above.
+  // Per-status strip header counts ("ในฐานข้อมูลชนิดปลา x ชนิด - มีภาพ x ภาพ") — derived
+  // from the fish_species catalog, distinct from the caught counts on the cards above.
   const [iucnDatabaseCounts, setIucnDatabaseCounts] = useState({ CR: 0, EN: 0, VU: 0 });
   const [iucnPhotoCounts, setIucnPhotoCounts] = useState({ CR: 0, EN: 0, VU: 0 });
 
@@ -1257,7 +1260,8 @@ export default function LandingClient() {
             {fishGallery.length > ITEMS_PER_PAGE && (
               <Box sx={{ mt: 4, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
                 <Typography variant="body2" color="text.secondary">
-                  แสดง {Math.min(galleryPage * ITEMS_PER_PAGE, fishGallery.length)} จาก {fishGallery.length} ชนิด (มีภาพยืนยันแล้ว)
+                  แสดง {Math.min(galleryPage * ITEMS_PER_PAGE, fishGallery.length)} จาก {fishGallery.length} ชนิดที่มีภาพยืนยันแล้ว
+                  {fishGalleryMeta?.totalCaughtSpecies ? ` (มีภาพ ${fishGalleryMeta.withPhoto} จาก ${fishGalleryMeta.totalCaughtSpecies} ชนิดที่จับได้จริง)` : ''}
                 </Typography>
                 <Pagination
                   count={Math.ceil(fishGallery.length / ITEMS_PER_PAGE)}
@@ -1524,8 +1528,11 @@ export default function LandingClient() {
               สถานะการอนุรักษ์ตามเกณฑ์ IUCN
             </Typography>
             <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 700, mx: 'auto' }}>
-              การจำแนกสถานะของปลาตามมาตรฐาน IUCN Red List
+              จำนวนชนิดปลาที่จับได้จริงจากบันทึกการจับปลาของโครงการ จำแนกตามสถานภาพใน IUCN Red List
               เพื่อติดตามและอนุรักษ์ชนิดพันธุ์ที่ใกล้สูญพันธุ์
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 700, mx: 'auto', mt: 1 }}>
+              ตัวเลขเทียบ “ในคู่มือ” มาจากคู่มือจำแนกชนิดภาคสนาม พรรณปลาลุ่มน้ำโขงที่พบในประเทศไทย
             </Typography>
           </Box>
 
@@ -1557,14 +1564,20 @@ export default function LandingClient() {
                       }}
                     />
                     <Typography variant="h5" component="p" fontWeight="bold">
-                      {category.count} <Typography component="span" variant="body1" color="text.secondary">ชนิด</Typography>
+                      {category.count ?? '–'} <Typography component="span" variant="body1" color="text.secondary">ชนิด</Typography>
                     </Typography>
                   </Box>
+                  <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                    ที่จับได้จริงในโครงการ
+                  </Typography>
                   <Typography variant="body2" color="text.secondary">
                     {category.label}
                   </Typography>
                   <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.85rem', mt: 0.5 }}>
                     ({category.labelTh})
+                  </Typography>
+                  <Typography variant="caption" color="text.disabled" component="p" sx={{ mt: 1 }}>
+                    ในคู่มือจำแนกชนิดภาคสนาม: {category.bookCount} ชนิด
                   </Typography>
                 </CardContent>
               </Card>
