@@ -31,6 +31,19 @@ import Link from 'next/link';
 // API key ถูกบล็อกจาก referrer — err เต็ม ๆ ยัง log ไว้ใน console เพื่อ debug ต่อ)
 const mapLoginError = (err) => {
   const code = err?.code || '';
+
+  // Firebase SDK รายงาน 403 "API_KEY_HTTP_REFERRER_BLOCKED" (API key ถูกจำกัด
+  // HTTP referrer ฝั่ง Google Cloud) มาเป็น code 'auth/network-request-failed'
+  // เหมือนตอนเน็ตหลุดจริง — แยกไม่ได้จาก code เพียงอย่างเดียว ต้องดู serverResponse
+  // เพื่อไม่ให้ขึ้นข้อความโทษอินเทอร์เน็ตผู้ใช้ทั้งที่เป็นปัญหาตั้งค่าฝั่งเรา
+  const serverResponse = JSON.stringify(err?.customData?.serverResponse || '');
+  if (
+    code === 'auth/network-request-failed' &&
+    /REFERRER_BLOCKED|PERMISSION_DENIED|blocked/i.test(serverResponse)
+  ) {
+    return 'ระบบเข้าสู่ระบบขัดข้องชั่วคราว กรุณาลองใหม่อีกครั้งในอีกสักครู่ หากยังไม่ได้กรุณาติดต่อผู้ดูแลระบบ';
+  }
+
   switch (code) {
     case 'auth/invalid-credential':
     case 'auth/wrong-password':
