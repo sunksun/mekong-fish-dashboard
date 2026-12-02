@@ -1,3 +1,4 @@
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
 import {
@@ -18,6 +19,7 @@ export async function OPTIONS() {
 
 // GET - Fetch fishing records statistics (no limit, calculates from all records)
 export async function GET(request) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.AUTHENTICATED, key: 'fishing-records-stats' });
   if (rl.limited) return tooManyRequests(rl);
   try {

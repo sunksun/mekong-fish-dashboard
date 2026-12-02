@@ -1,3 +1,4 @@
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { adminDb, admin } from '@/lib/firebase-admin';
 import { requireAdminOrResearcher } from '@/lib/api-auth';
@@ -20,6 +21,7 @@ function serializeTs(v) {
 }
 
 export async function GET(request) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.ADMIN, key: 'fisher-gear-list' });
   if (rl.limited) return tooManyRequests(rl);
 
@@ -65,6 +67,7 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.ADMIN, key: 'fisher-gear-post' });
   if (rl.limited) return tooManyRequests(rl);
 

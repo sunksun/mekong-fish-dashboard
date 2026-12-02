@@ -163,7 +163,7 @@ export default function FishVerificationPage() {
       loadSpecies: () => loadFishSpeciesRef.current(),
       onError: (msg, err) => console.error(msg, err),
       fetchRecords: async (fishName, signal) => {
-        const res = await fetch(`/api/fish-verification?fishName=${encodeURIComponent(fishName)}`, { signal });
+        const res = await authFetch(`/api/fish-verification?fishName=${encodeURIComponent(fishName)}`, { signal });
         return res.json();
       },
     });

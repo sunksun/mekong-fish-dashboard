@@ -4,6 +4,7 @@
  * GET /api/reports/water-quality-analysis
  */
 
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import {
@@ -30,6 +31,7 @@ function toDate(v) {
 }
 
 export async function GET(request) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.PUBLIC, key: 'water-quality-analysis' });
   if (rl.limited) return tooManyRequests(rl);
   const auth = await requireAuth(request);

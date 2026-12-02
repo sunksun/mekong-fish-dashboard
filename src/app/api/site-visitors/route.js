@@ -1,3 +1,4 @@
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
@@ -22,6 +23,7 @@ const VISITOR_KEYS_COLLECTION = 'siteVisitorKeys';
 
 // GET - ดึงจำนวนผู้เข้าชมทั้งหมด
 export async function GET(request) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.PUBLIC, key: 'site-visitors-get' });
   if (rl.limited) return tooManyRequests(rl);
   try {
@@ -51,6 +53,7 @@ export async function GET(request) {
 
 // POST - เพิ่มจำนวนผู้เข้าชม
 export async function POST(request) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.PUBLIC, key: 'site-visitors-post' });
   if (rl.limited) return tooManyRequests(rl);
   try {

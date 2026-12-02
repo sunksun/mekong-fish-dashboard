@@ -12,6 +12,7 @@
  *   - docIds: optional array of specific fishingRecords doc IDs to scope to;
  *             omit to scan the whole collection
  */
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
 // อ่านด้วย Client SDK ได้ (กฎเปิด read) แต่ต้องเขียนด้วย Admin SDK
@@ -48,6 +49,7 @@ function diffFishData(oldData, newData) {
 }
 
 export async function POST(request) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.ADMIN, key: 'admin-sync-fish-data' });
   if (rl.limited) return tooManyRequests(rl);
   const auth = await requireAdminOrResearcher(request);

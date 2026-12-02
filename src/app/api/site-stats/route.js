@@ -8,6 +8,7 @@
  * Cache: 5 นาที
  */
 
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
 import { collection, getCountFromServer, getDocs } from 'firebase/firestore';
@@ -23,6 +24,7 @@ export async function OPTIONS() {
 }
 
 export async function GET(request) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.PUBLIC, key: 'site-stats' });
   if (rl.limited) return tooManyRequests(rl);
 

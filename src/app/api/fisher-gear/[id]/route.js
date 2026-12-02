@@ -1,3 +1,4 @@
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { adminDb, admin } from '@/lib/firebase-admin';
 import { requireAdminOrResearcher } from '@/lib/api-auth';
@@ -13,6 +14,7 @@ import { validateGear, buildGearLabel } from '@/lib/fisher-gear-schema';
 const Timestamp = admin.firestore.Timestamp;
 
 export async function PATCH(request, { params }) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.ADMIN, key: 'fisher-gear-patch' });
   if (rl.limited) return tooManyRequests(rl);
 
@@ -54,6 +56,7 @@ export async function PATCH(request, { params }) {
 }
 
 export async function DELETE(request, { params }) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.ADMIN, key: 'fisher-gear-delete' });
   if (rl.limited) return tooManyRequests(rl);
 

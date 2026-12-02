@@ -1,3 +1,4 @@
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import { getRecordDate, getFishName, isExcludedOrPlaceholder } from '@/lib/firestore-helpers';
@@ -14,6 +15,7 @@ export async function OPTIONS() {
 
 
 export async function GET(request) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.AUTHENTICATED, key: 'reports-biodiversity' });
   if (rl.limited) return tooManyRequests(rl);
   const auth = await requireAuth(request);

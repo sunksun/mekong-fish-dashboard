@@ -1,3 +1,4 @@
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { adminDb, admin } from '@/lib/firebase-admin';
 import { requireAdminOrResearcher } from '@/lib/api-auth';
@@ -36,5 +37,6 @@ const patchHandler = createProductionFishVerificationPATCH({
 // Wrapped in a concrete function so Next's route-handler type validation sees a
 // call signature (a bare `Function`-typed export fails the build type check).
 export async function PATCH(request, ctx) {
+  await ensureFirebaseReady();
   return patchHandler(request, ctx);
 }

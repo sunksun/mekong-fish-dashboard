@@ -1,3 +1,4 @@
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import { requireAdmin } from '@/lib/api-auth';
@@ -6,6 +7,7 @@ import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 // GET - List MEMBER users (admin only)
 // ส่ง field ผอมเฉพาะที่หน้า /members ใช้ — ไม่ leak field อื่นของ users collection
 export async function GET(request) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.ADMIN, key: 'members-list' });
   if (rl.limited) return tooManyRequests(rl);
 

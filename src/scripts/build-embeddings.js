@@ -18,14 +18,9 @@
 
 import { standardsSummaryText } from '../lib/water-quality-helpers.js';
 import { fishItemValue } from '../lib/fish-value.js';
-import { initializeApp } from 'firebase/app';
-import {
-  getFirestore,
-  collection,
-  getDocs,
-} from 'firebase/firestore';
 import admin from 'firebase-admin';
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { buildRedactor } from '../lib/rag/redact-names.js';
 
 // ── Config ────────────────────────────────────────────────────
 const firebaseConfig = {
@@ -47,8 +42,6 @@ if (!firebaseConfig.projectId) {
 }
 
 const RAG_COLLECTION = 'rag_embeddings';
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
 
 // Writes to rag_embeddings go through the Admin SDK, not the client SDK.
 // firestore.rules has `allow write: if false` on that collection — the corpus is
@@ -67,6 +60,29 @@ if (!admin.apps.length) {
 }
 const adminDb = admin.firestore();
 const ragCol = () => adminDb.collection(RAG_COLLECTION);
+
+// ── Privacy: no personal names or phone numbers in the RAG corpus ──────────
+// Every chunk is passed through redact() before it is embedded (sent to the
+// Gemini API) or stored. Catch records name the fisher only by fisherCode
+// (scripts/privacy/assign-fisher-codes.mjs). Reads use the Admin SDK because
+// firestore.rules.stage2 closes users / fishingRecords to unauthenticated clients.
+let redact = (t) => t;
+let fisherCodes = new Map();   // users doc id → 'F07'
+async function loadPeople() {
+  const snap = await adminDb.collection('users').where('role', 'in', ['fisher', 'researcher']).get();
+  const people = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  fisherCodes = new Map(people.filter((p) => p.fisherCode).map((p) => [p.id, p.fisherCode]));
+  redact = buildRedactor(people);
+  const missing = people.filter((p) => p.role === 'fisher' && !p.fisherCode).length;
+  console.log(`  Loaded ${people.length} people for redaction (${fisherCodes.size} fisher codes${missing ? `, ${missing} fishers WITHOUT code — run scripts/privacy/assign-fisher-codes.mjs` : ''})`);
+}
+function sanitizeChunks(chunks) {
+  chunks.forEach((c) => {
+    c.text = redact(c.text);
+    if (c.metadata) delete c.metadata.contributor;
+  });
+  return chunks;
+}
 const ai = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 const EMBEDDING_MODEL = process.env.EMBEDDING_MODEL || 'gemini-embedding-001';
 const PRIMARY_STUDY_YEAR = 2026;
@@ -310,7 +326,7 @@ ${status}`.trim();
  */
 async function buildWaterLevelChunks() {
   console.log('  Loading waterLevels + aggregating monthly…');
-  const snap = await getDocs(collection(db, 'waterLevels'));
+  const snap = await adminDb.collection('waterLevels').get();
   const total = snap.size;
 
   // group by year-month
@@ -444,16 +460,9 @@ function chunkFishingRecord(d) {
     || d.waterSource
     || '';
   const gear = d.fishingGear?.name || d.gear?.name || d.method || d.gearType || '';
-  // Fisher name may come from various shapes across mobile app versions
-  // and researcher-recorded records (dual-role model, see Paper 3 §2.2.2)
-  const fisher = d.fisherInfo?.name
-    || d.fisher?.name
-    || d.fisherName
-    || d.userName
-    || d.contributor
-    || d.contributorName
-    || d.recordedBy?.name
-    || '';
+  // Privacy: the fisher is identified only by pseudonymous code, never by name.
+  const fisherId = d.fisherInfo?.id || d.userId;
+  const fisherCode = fisherId ? fisherCodes.get(fisherId) : null;
   const totalWeight = d.totalWeight;
 
   const fishListLines = Array.isArray(d.fishList) ? d.fishList.map(f => {
@@ -476,7 +485,7 @@ function chunkFishingRecord(d) {
     `บันทึกการจับปลา วันที่ ${dateWithBE}`,
     location ? `สถานที่: ${location}` : '',
     gear ? `เครื่องมือ: ${gear}` : '',
-    fisher ? `ผู้จับ: ${fisher}` : '',
+    fisherCode ? `ผู้จับ: ชาวประมง ${fisherCode}` : '',
     Number.isFinite(parseFloat(totalWeight)) ? `น้ำหนักรวม: ${parseFloat(totalWeight).toFixed(2)} กก.` : '',
   ].filter(Boolean).join('\n');
 
@@ -514,7 +523,7 @@ const EXCLUDED_SPECIES = new Set([
  */
 async function buildFishSpeciesOverview() {
   console.log('  Computing fish species overview from fish_species collection…');
-  const snap = await getDocs(collection(db, 'fish_species'));
+  const snap = await adminDb.collection('fish_species').get();
   const totalSpecies = snap.size;
 
   const families = new Map();
@@ -607,7 +616,7 @@ ${threatened.VU.map(t => `- ${t.thai} (${t.sci})`).join('\n')}`;
  */
 async function buildWaterQualityOverview() {
   console.log('  Computing water quality overview from waterQuality collection…');
-  const snap = await getDocs(collection(db, 'waterQuality'));
+  const snap = await adminDb.collection('waterQuality').get();
   const total = snap.size;
   if (total === 0) return null;
 
@@ -705,7 +714,7 @@ ${standardsSummaryText()}`;
  */
 async function buildFishingWisdomOverview() {
   console.log('  Computing fishing wisdom overview from fishingWisdom collection…');
-  const snap = await getDocs(collection(db, 'fishingWisdom'));
+  const snap = await adminDb.collection('fishingWisdom').get();
   const total = snap.size;
   if (total === 0) return null;
 
@@ -770,7 +779,7 @@ ${[...categories.entries()].sort((a, b) => b[1] - a[1]).map(([c, n]) => `- ${c}:
 
 async function buildStatsChunks() {
   console.log('  Computing aggregate stats from fishingRecords…');
-  const snap = await getDocs(collection(db, 'fishingRecords'));
+  const snap = await adminDb.collection('fishingRecords').get();
   let totalRecords = 0;
 
   let totalWeight = 0;
@@ -992,7 +1001,7 @@ async function loadExistingKeys(sourceName) {
 // ── Pipeline ──────────────────────────────────────────────────
 async function indexCollection(sourceName, chunker, { force = false, include = null } = {}) {
   console.log(`\n=== ${sourceName} ===`);
-  const snap = await getDocs(collection(db, sourceName));
+  const snap = await adminDb.collection(sourceName).get();
   console.log(`  Loaded ${snap.size} documents`);
 
   const allChunks = [];
@@ -1031,6 +1040,7 @@ async function indexCollection(sourceName, chunker, { force = false, include = n
   }
 
   console.log(`  Embedding + writing ${chunks.length} chunks (checkpoint ทุก 20 chunks)…`);
+  sanitizeChunks(chunks);
   const embeddings = await embedBatch(chunks.map(c => c.text));
   chunks.forEach((c, i) => { c.embedding = embeddings[i]; });
 
@@ -1071,6 +1081,7 @@ async function indexStats() {
   }));
 
   console.log(`  Embedding ${chunks.length} stats chunks…`);
+  sanitizeChunks(chunks);
   const embeddings = await embedBatch(chunks.map(c => c.text));
   chunks.forEach((c, i) => { c.embedding = embeddings[i]; });
 
@@ -1102,6 +1113,7 @@ async function indexWaterLevels() {
   }));
 
   console.log(`  Embedding ${chunks.length} chunks…`);
+  sanitizeChunks(chunks);
   const embeddings = await embedBatch(chunks.map(c => c.text));
   chunks.forEach((c, i) => { c.embedding = embeddings[i]; });
 
@@ -1116,6 +1128,8 @@ async function main() {
   // แต่ stats + waterLevels จะ force เสมอ (ข้อมูล aggregate เปลี่ยนตลอด)
   const force = process.argv.includes('--force');
   if (force) console.log('⚠️  --force flag: rebuild ทั้งหมด');
+
+  await loadPeople();
 
   let total = 0;
   total += await indexCollection('fish_species', chunkFishSpecies, { force });

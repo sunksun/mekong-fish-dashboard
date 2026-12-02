@@ -1,3 +1,4 @@
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import { requireAdminOrResearcher } from '@/lib/api-auth';
@@ -16,6 +17,7 @@ import { extractGearSuggestions, configKey } from '@/lib/fisher-gear-schema';
 // ─────────────────────────────────────────────────────────────────────────────
 
 export async function GET(request) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.ADMIN, key: 'fisher-gear-suggest' });
   if (rl.limited) return tooManyRequests(rl);
 

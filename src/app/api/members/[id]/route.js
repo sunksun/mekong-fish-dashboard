@@ -1,3 +1,4 @@
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { adminDb, admin } from '@/lib/firebase-admin';
 import { requireAdmin } from '@/lib/api-auth';
@@ -31,6 +32,7 @@ function mapAuthError(code) {
 //      หมายเหตุ: suspended ยัง "ไม่" enforce ที่ login — user ยังล็อกอินได้ปกติ
 //      แค่ถูกซ่อน/กรองจาก UI เท่านั้น (ตามที่ตัดสินใจไว้)
 export async function PATCH(request, { params }) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.ADMIN, key: 'members-patch' });
   if (rl.limited) return tooManyRequests(rl);
 
