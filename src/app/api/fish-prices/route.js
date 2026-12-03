@@ -1,3 +1,4 @@
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { withCors, corsPreflightResponse } from '@/lib/cors';
@@ -12,6 +13,7 @@ export async function OPTIONS() {
 }
 
 export async function GET(request) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.PUBLIC, key: 'fish-prices' });
   if (rl.limited) return tooManyRequests(rl);
   try {

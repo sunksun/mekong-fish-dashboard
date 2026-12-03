@@ -6,6 +6,7 @@
  * Body: { from, to, fromLocal, toLocal, dryRun }
  */
 
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
 // อ่านด้วย Client SDK ได้ (กฎเปิด read) แต่ต้องเขียนด้วย Admin SDK
@@ -17,6 +18,7 @@ import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { deriveFishData } from '@/lib/fish-data-derive';
 
 export async function POST(request) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.ADMIN, key: 'admin-fix-species-name' });
   if (rl.limited) return tooManyRequests(rl);
   const auth = await requireAdminOrResearcher(request);

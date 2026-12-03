@@ -1,14 +1,17 @@
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, getDoc, doc, query, orderBy } from 'firebase/firestore';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { withCors, corsPreflightResponse } from '@/lib/cors';
+import { requireAdminOrResearcher } from '@/lib/api-auth';
 
 export async function OPTIONS() {
   return corsPreflightResponse();
 }
 
 export async function GET(request) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.AUTHENTICATED, key: 'fish-verification' });
   if (rl.limited) return tooManyRequests(rl);
   const { searchParams } = new URL(request.url);
@@ -16,6 +19,9 @@ export async function GET(request) {
 
   // Detail mode: return all records that contain a specific fish name
   if (fishName) {
+    // Detail mode returns fisher names per record → staff only.
+    const auth = await requireAdminOrResearcher(request);
+    if (auth instanceof NextResponse) return auth;
     try {
       const q = query(collection(db, 'fishingRecords'), orderBy('date', 'desc'));
       const snapshot = await getDocs(q);

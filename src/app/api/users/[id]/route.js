@@ -1,3 +1,4 @@
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
 import {
@@ -5,13 +6,22 @@ import {
   getDoc
 } from 'firebase/firestore';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
+import { requireAuth, ROLES } from '@/lib/api-auth';
 
 // GET - Get single user
 export async function GET(request, { params }) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.AUTHENTICATED, key: 'user-get' });
   if (rl.limited) return tooManyRequests(rl);
+  // Privacy remediation: user documents hold names and phone numbers, so only
+  // staff or the person themselves may read one (previously unauthenticated).
+  const auth = await requireAuth(request);
+  if (auth instanceof NextResponse) return auth;
+  const { id } = await params;
+  if (auth.uid !== id && ![ROLES.ADMIN, ROLES.RESEARCHER].includes(auth.role)) {
+    return NextResponse.json({ success: false, error: 'Insufficient permissions' }, { status: 403 });
+  }
   try {
-    const { id } = params;
     const userDoc = await getDoc(doc(db, 'users', id));
 
     if (!userDoc.exists()) {

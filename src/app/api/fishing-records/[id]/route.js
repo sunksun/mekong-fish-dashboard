@@ -1,3 +1,4 @@
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
 import { adminDb, admin } from '@/lib/firebase-admin';
@@ -72,6 +73,7 @@ async function commitGenericUpdate(docRef, { fieldUpdates, incomingFishList, has
 
 // GET - Fetch single fishing record by ID
 export async function GET(request, { params }) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.AUTHENTICATED, key: 'fishing-record-get' });
   if (rl.limited) return tooManyRequests(rl);
   try {
@@ -120,6 +122,7 @@ export async function GET(request, { params }) {
 
 // PUT - Update fishing record (admin/researcher only)
 export async function PUT(request, { params }) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.AUTHENTICATED, key: 'fishing-record-put' });
   if (rl.limited) return tooManyRequests(rl);
   const auth = await requireAdminOrResearcher(request);
@@ -212,6 +215,7 @@ const ALLOWED_PATCH_FIELDS = new Set([
 ]);
 
 export async function PATCH(request, { params }) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.AUTHENTICATED, key: 'fishing-record-patch' });
   if (rl.limited) return tooManyRequests(rl);
   const auth = await requireAdminOrResearcher(request);
@@ -302,6 +306,7 @@ export async function PATCH(request, { params }) {
 
 // DELETE - Delete fishing record (admin/researcher only)
 export async function DELETE(request, { params }) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.AUTHENTICATED, key: 'fishing-record-delete' });
   if (rl.limited) return tooManyRequests(rl);
   const auth = await requireAdminOrResearcher(request);

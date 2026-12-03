@@ -1,3 +1,4 @@
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { adminDb, admin } from '@/lib/firebase-admin';
 import { requireAuth, requireAdminOrResearcher } from '@/lib/api-auth';
@@ -8,6 +9,7 @@ const Timestamp = admin.firestore.Timestamp;
 
 // GET - Fetch all payments (require signed-in user)
 export async function GET(request) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.AUTHENTICATED, key: 'payments-get' });
   if (rl.limited) return tooManyRequests(rl);
   const auth = await requireAuth(request);
@@ -71,6 +73,7 @@ export async function GET(request) {
 
 // POST - Create new payment (admin/researcher only)
 export async function POST(request) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.AUTHENTICATED, key: 'payments-post' });
   if (rl.limited) return tooManyRequests(rl);
   const auth = await requireAdminOrResearcher(request);

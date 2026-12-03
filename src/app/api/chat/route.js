@@ -1,3 +1,4 @@
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
 import { collection, addDoc } from 'firebase/firestore';
@@ -5,6 +6,7 @@ import { logger } from '@/lib/logger';
 import { rateLimit, rateLimitKey, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { requireAuth } from '@/lib/api-auth';
 import { retrieve, DEFAULT_TOP_K } from '@/lib/rag/retriever';
+import { getPeopleRedactor } from '@/lib/rag/people-redactor';
 import { aggregateFishSpecies, getTotalSpeciesCount } from '@/lib/fishAggregation';
 import { getSpeciesAliasMap, extractSpeciesFromText } from '@/lib/fishNameMatch';
 import { COUNT_INTENT_RE, SPECIES_COUNT_INTENT_RE, resolveAggregateScope } from '@/lib/chat-query-intent';
@@ -26,6 +28,7 @@ function getGeminiAI() {
  * Retrieved chunks are logged so retrieval quality can be traced offline.
  */
 export async function POST(request) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.EXPENSIVE, key: 'chat' });
   if (rl.limited) return tooManyRequests(rl);
 
@@ -45,7 +48,10 @@ export async function POST(request) {
   if (userRl.limited) return tooManyRequests(userRl);
 
   try {
-    const { message, mode, topK } = await request.json();
+    const { message: rawMessage, mode, topK } = await request.json();
+    // Privacy: names and phone numbers in the question are replaced by codes
+    // before the question is embedded, sent to Gemini, cached or logged.
+    const message = typeof rawMessage === 'string' ? (await getPeopleRedactor())(rawMessage) : rawMessage;
     const ragMode = mode === 'no-rag' ? 'no-rag' : 'rag';
     const k = Number.isInteger(topK) && topK > 0 && topK <= 20 ? topK : DEFAULT_TOP_K;
 

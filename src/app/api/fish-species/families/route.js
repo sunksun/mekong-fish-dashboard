@@ -9,6 +9,7 @@
  * GET /api/fish-species/families
  */
 
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
 import { collection, getDocs } from 'firebase/firestore';
@@ -29,6 +30,7 @@ const FAMILY_COLORS = ['#1976d2', '#f57c00', '#388e3c', '#d32f2f', '#9c27b0', '#
 const FALLBACK_FAMILY = 'วงศ์อื่นๆ';
 
 export async function GET(request) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.PUBLIC, key: 'fish-species-families' });
   if (rl.limited) return tooManyRequests(rl);
   try {

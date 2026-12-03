@@ -1,3 +1,4 @@
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
 import { requireAuth } from '@/lib/api-auth';
@@ -12,6 +13,7 @@ import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 
 // GET - Fetch users (require signed-in user — protects PII)
 export async function GET(request) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.AUTHENTICATED, key: 'users-list' });
   if (rl.limited) return tooManyRequests(rl);
   const auth = await requireAuth(request);

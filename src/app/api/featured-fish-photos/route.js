@@ -1,3 +1,4 @@
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
 import { collection, getDocs } from 'firebase/firestore';
@@ -11,6 +12,7 @@ export async function OPTIONS() {
 }
 
 export async function GET(request) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.PUBLIC, key: 'featured-fish-photos-get' });
   if (rl.limited) return tooManyRequests(rl);
   try {
@@ -26,6 +28,7 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.AUTHENTICATED, key: 'featured-fish-photos-post' });
   if (rl.limited) return tooManyRequests(rl);
   const auth = await requireAdminOrResearcher(request);

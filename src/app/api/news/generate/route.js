@@ -1,3 +1,4 @@
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { adminDb, admin } from '@/lib/firebase-admin';
 import { requireAdminOrResearcher } from '@/lib/api-auth';
@@ -6,6 +7,7 @@ import { generateAllNews } from '@/lib/news-generators';
 
 // Main POST handler (admin/researcher only) — สร้างและบันทึกข่าว
 export async function POST(request) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.EXPENSIVE, key: 'news-generate' });
   if (rl.limited) return tooManyRequests(rl);
   const auth = await requireAdminOrResearcher(request);
@@ -54,6 +56,7 @@ export async function POST(request) {
 
 // GET handler — preview news without saving (admin/researcher only)
 export async function GET(request) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.EXPENSIVE, key: 'news-generate-preview' });
   if (rl.limited) return tooManyRequests(rl);
   const auth = await requireAdminOrResearcher(request);

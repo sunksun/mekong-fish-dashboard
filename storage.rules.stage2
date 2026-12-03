@@ -1,0 +1,128 @@
+rules_version = '2';
+
+// Firebase Storage Rules — STAGE 2 (privacy remediation)
+// Deploy together with firestore.rules.stage2, AFTER the PIN-login mobile build
+// is on every field device (it signs in, so request.auth is set).
+// Change vs stage 1: catch-photo paths no longer accept anonymous writes.
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Helper function to check if user is authenticated
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Helper function to check if user is admin or researcher
+    function isAdminOrResearcher() {
+      return isSignedIn() &&
+             (firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+              firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'researcher');
+    }
+
+    // Helper function to check if file is an image
+    function isImage() {
+      return request.resource.contentType.matches('image/.*');
+    }
+
+    // Helper function to check file size (max 5MB)
+    function isValidSize() {
+      return request.resource.size < 5 * 1024 * 1024;
+    }
+
+    // Fisher profile photos
+    match /fisher-profiles/{userId}/{allPaths=**} {
+      // Allow everyone to read
+      allow read: if true;
+
+      // Allow any authenticated user to write
+      // userId here is Firestore document ID, not Firebase Auth UID
+      allow write: if isSignedIn() && isImage() && isValidSize();
+    }
+
+    // Fish species images (hyphen version)
+    match /fish-species/{fishId}/{allPaths=**} {
+      // Allow everyone to read
+      allow read: if true;
+
+      // Allow any authenticated user to write (simplified for debugging)
+      allow write: if isSignedIn() && isImage() && isValidSize();
+    }
+
+    // Fish species images (underscore version)
+    match /fish_species/{fishId}/{allPaths=**} {
+      // Allow everyone to read
+      allow read: if true;
+
+      // Allow any authenticated user to write (simplified for debugging)
+      allow write: if isSignedIn() && isImage() && isValidSize();
+    }
+
+    // Fishing records photos (hyphen version)
+    // Mobile App signs in with a custom token (/api/mobile-login) → auth required
+    match /fishing-records/{recordId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isSignedIn() && isImage() && isValidSize();
+    }
+
+    // Web dashboard uploads use a separate protected path. The form uploads
+    // here before creating the Firestore record, then includes every URL in a
+    // single authenticated create request.
+    match /web-fishing-records/{recordId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdminOrResearcher() && isImage() && isValidSize();
+    }
+
+    // Fishing records photos (underscore version)
+    match /fishing_records/{recordId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isSignedIn() && isImage() && isValidSize();
+    }
+
+    // Fishing records photos (camelCase version)
+    match /fishingRecords/{recordId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isSignedIn() && isImage() && isValidSize();
+    }
+
+    // Catches photos (if stored separately)
+    match /catches/{catchId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isSignedIn() && isImage() && isValidSize();
+    }
+
+    // Water quality images
+    match /water-quality/{stationId}/{allPaths=**} {
+      // Allow authenticated users to read
+      allow read: if isSignedIn();
+
+      // Allow admin/researcher to write
+      allow write: if isAdminOrResearcher() && isImage() && isValidSize();
+    }
+
+    // Knowledge base images (articles, wisdom)
+    match /knowledge/{category}/{itemId}/{allPaths=**} {
+      // Allow everyone to read
+      allow read: if true;
+
+      // Allow admin/researcher to write
+      allow write: if isAdminOrResearcher() && isImage() && isValidSize();
+    }
+
+    // Fishing wisdom images
+    match /fishing-wisdom/{wisdomId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isSignedIn() && isImage() && isValidSize();
+    }
+
+    // News article images
+    match /news/{newsId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isSignedIn() && isImage() && isValidSize();
+    }
+
+    // Default: deny all access
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

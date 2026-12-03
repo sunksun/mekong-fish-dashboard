@@ -1,3 +1,4 @@
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { scoreFaithfulness } from '@/lib/rag/faithfulness';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
@@ -14,6 +15,7 @@ export const dynamic = 'force-dynamic';
  * For no-RAG, pass chunks=[] — the judge will label every claim as unsupported.
  */
 export async function POST(request) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.EXPENSIVE, key: 'faithfulness' });
   if (rl.limited) return tooManyRequests(rl);
 

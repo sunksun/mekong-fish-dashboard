@@ -1,3 +1,4 @@
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
@@ -8,6 +9,7 @@ import { buildWaterLevelAnalysis } from '@/lib/research-report-helpers';
 export async function OPTIONS() { return corsPreflightResponse(); }
 
 export async function GET(request) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.AUTHENTICATED, key: 'water-level-analysis' });
   if (rl.limited) return tooManyRequests(rl);
   const auth = await requireAuth(request);

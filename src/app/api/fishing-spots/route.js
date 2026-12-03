@@ -1,3 +1,4 @@
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
 import {
@@ -15,6 +16,7 @@ export async function OPTIONS() {
 
 // GET: Fetch all fishing spots
 export async function GET(request) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.PUBLIC, key: 'fishing-spots' });
   if (rl.limited) return tooManyRequests(rl);
   try {

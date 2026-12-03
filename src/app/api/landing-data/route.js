@@ -10,6 +10,7 @@
  * GET /api/landing-data
  */
 
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
 import {
@@ -44,6 +45,7 @@ export async function OPTIONS() {
 }
 
 export async function GET(request) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.PUBLIC, key: 'landing-data' });
   if (rl.limited) return tooManyRequests(rl);
 

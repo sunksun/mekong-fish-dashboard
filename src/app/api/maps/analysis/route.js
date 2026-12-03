@@ -1,9 +1,11 @@
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { requireAdminOrResearcher } from '@/lib/api-auth';
 import { adminDb } from '@/lib/firebase-admin';
 import { buildGisData } from '@/lib/maps-gis';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 export async function GET(request) {
+  await ensureFirebaseReady();
   const rl=rateLimit(request,{...RATE_LIMITS.AUTHENTICATED,key:'maps-analysis'});
   if(rl.limited) return tooManyRequests(rl);
   const auth=await requireAdminOrResearcher(request);

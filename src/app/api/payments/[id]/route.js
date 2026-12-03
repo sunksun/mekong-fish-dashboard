@@ -1,3 +1,4 @@
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { adminDb, admin } from '@/lib/firebase-admin';
 import { requireAuth, requireAdminOrResearcher } from '@/lib/api-auth';
@@ -7,6 +8,7 @@ const Timestamp = admin.firestore.Timestamp;
 
 // GET - Get single payment
 export async function GET(request, { params }) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.AUTHENTICATED, key: 'payment-get' });
   if (rl.limited) return tooManyRequests(rl);
   const auth = await requireAuth(request);
@@ -58,6 +60,7 @@ export async function GET(request, { params }) {
 
 // PUT - Update payment (admin/researcher only)
 export async function PUT(request, { params }) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.AUTHENTICATED, key: 'payment-put' });
   if (rl.limited) return tooManyRequests(rl);
   const auth = await requireAdminOrResearcher(request);
@@ -112,6 +115,7 @@ export async function PUT(request, { params }) {
 
 // DELETE - Cancel payment (admin/researcher only)
 export async function DELETE(request, { params }) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.AUTHENTICATED, key: 'payment-delete' });
   if (rl.limited) return tooManyRequests(rl);
   const auth = await requireAdminOrResearcher(request);

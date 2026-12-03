@@ -1,3 +1,4 @@
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { admin, adminDb } from '@/lib/firebase-admin';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
@@ -31,6 +32,7 @@ const ALLOWED_WATER_SOURCES = new Set(FISHING_RECORD_WATER_SOURCES);
 //   - fishList[] {name,count,weight,price} — charts/stats/caught-species/rare-fish
 //   - verified:false — ยังไม่ผ่านการตรวจสอบ
 export async function POST(request) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.AUTHENTICATED, key: 'fishing-record-create' });
   if (rl.limited) return tooManyRequests(rl);
 
@@ -229,6 +231,7 @@ export async function POST(request) {
 
 // GET - Fetch fishing records with filters and pagination
 export async function GET(request) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.PUBLIC, key: 'fishing-records' });
   if (rl.limited) return tooManyRequests(rl);
   try {

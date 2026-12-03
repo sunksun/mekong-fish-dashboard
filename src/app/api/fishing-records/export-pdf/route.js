@@ -7,6 +7,7 @@
 // Reuses the shared query/transform/filter (src/lib/fishing-records-query.js)
 // with page:null so the PDF contains every filtered row (not just one page,
 // which is the current CSV export's limitation).
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
@@ -64,6 +65,7 @@ const numberTH = (n) =>
   (Number(n) || 0).toLocaleString('th-TH', { maximumFractionDigits: 2 });
 
 export async function GET(request) {
+  await ensureFirebaseReady();
   // 1) Rate limit — EXPENSIVE (10/min) because each call queries the full
   //    fishingRecords + users + fish_species and renders a multi-page PDF. This
   //    caps the scrape/DoS/OOM surface that the auth gate alone doesn't cover.

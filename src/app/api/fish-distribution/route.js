@@ -1,3 +1,4 @@
+import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
 import { collection, getDocs } from 'firebase/firestore';
@@ -34,6 +35,7 @@ export const revalidate = 120;
 
 // GET: Fetch fish distribution data from fishingRecords
 export async function GET(request) {
+  await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.PUBLIC, key: 'fish-distribution' });
   if (rl.limited) return tooManyRequests(rl);
   try {
