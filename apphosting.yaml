@@ -68,7 +68,7 @@ env:
 
   # Firebase Configuration
   - variable: NEXT_PUBLIC_FIREBASE_API_KEY
-    value: AIzaSyBqDCZidQSSGzhZu0hS1bZtxD4pJLYvIgY
+    value: AIzaSyAixlY5_-78TFg9LT1EWi788Eu0LXglgZ8
     availability:
       - BUILD
       - RUNTIME
