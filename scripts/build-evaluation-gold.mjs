@@ -3,15 +3,18 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { computeCatchReference, rankValues, validateReferenceSnapshot } from '../src/lib/evaluation-reference.js';
 const arg = name => { const i = process.argv.indexOf(name); return i < 0 ? null : process.argv[i + 1]; };
-const file = arg('--snapshot') || 'docs/evaluation/snapshots/gold-2026-10-24.json';
+const CUTOFF = arg('--cutoff') || '2026-11-26';
+const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const CUTOFF_TH = `${Number(CUTOFF.slice(8))} ${THAI_MONTHS[Number(CUTOFF.slice(5,7))-1]} ${Number(CUTOFF.slice(0,4))+543}`;
+const file = arg('--snapshot') || `docs/evaluation/snapshots/gold-${CUTOFF}.json`;
 const bytes = fs.readFileSync(file);
 const snapshot = JSON.parse(bytes);
-validateReferenceSnapshot(snapshot);
+validateReferenceSnapshot(snapshot, CUTOFF);
 const hash = crypto.createHash('sha256').update(bytes).digest('hex');
 if (fs.readFileSync(file + '.sha256','utf8').trim() !== hash) throw new Error('Snapshot checksum mismatch');
-const environment = JSON.parse(fs.readFileSync('docs/evaluation/environment-derived-2026-10-24.json','utf8'));
+const environment = JSON.parse(fs.readFileSync(`docs/evaluation/environment-derived-${CUTOFF}.json`,'utf8'));
 if (environment.cutoff !== snapshot.cutoff || environment.readTime !== snapshot.collections.waterLevels.readTime) throw new Error('Environment evidence belongs to a different snapshot');
-const qualitative = fs.readFileSync('docs/evaluation/gold-audit-qualitative-2026-10-24.md','utf8');
+const qualitative = fs.readFileSync(`docs/evaluation/gold-audit-qualitative-${CUTOFF}.md`,'utf8');
 if (!qualitative.includes(snapshot.collections.fishingWisdom.readTime)) throw new Error('Qualitative evidence snapshot mismatch');
 const species = snapshot.collections.fish_species.documents;
 const catches = computeCatchReference(snapshot);
@@ -44,7 +47,7 @@ const t5=rankValues(catches.counts).slice(0,5),w5=rankValues(catches.weights).sl
 put('B01',`${fmt(catches.recordCount)} บันทึก; ทุกบันทึกในช่วงศึกษาหลักมี verified=true`,[`${catches.recordCount} บันทึก`],catchSource('count(records)'));
 put('B02',`${t5[0][0]} จำนวน ${fmt(t5[0][1])} ตัว มากที่สุดเมื่อนับจำนวนตัว`,[t5[0][0],`${t5[0][1]} ตัว`],catchSource('group fish-only count by recorded species name; descending'));
 put('B03',`${fmt(catches.individuals)} ตัว นับเฉพาะปลา ไม่รวมกุ้งและรายการไม่ระบุชนิด; ไม่พบจำนวนตัวเป็นทศนิยมหรือขาดจำนวนในชุดนี้`,[`${catches.individuals} ตัว`],catchSource('sum fish-only count'));
-put('B04',`${fmt(catches.fishWeight,2)} กิโลกรัม เป็นน้ำหนักเฉพาะปลา คำนวณจาก fishList รายชนิด ไม่รวมกุ้ง/placeholder; น้ำหนักทุกรายการจับรวม ${fmt(catches.totalCatchWeight,2)} กก. เป็นคนละขอบเขต ไม่ใช้แทนยอดปลา`,[`${catches.fishWeight.toFixed(2)} กก. เฉพาะปลา`],catchSource('sum fishList.weight after excluding shrimp/placeholder, same set as B03/B08'));
+put('B04',`${fmt(catches.fishWeight,2)} กิโลกรัม เป็นน้ำหนักเฉพาะปลา คำนวณจาก fishList รายชนิด ไม่รวมกุ้ง/placeholder; น้ำหนักทุกรายการจับรวม ${fmt(catches.totalCatchWeight,2)} กก. (รวมกุ้งและรายการไม่ระบุชนิด) ยอมรับได้เมื่อระบุขอบเขต`,[`${catches.fishWeight.toFixed(2)} กก. เฉพาะปลา หรือ ${catches.totalCatchWeight.toFixed(2)} กก. รวมทุกรายการจับ`],catchSource('sum fishList.weight after excluding shrimp/placeholder, same set as B03/B08'));
 put('B05',`${fmt(catches.counts['ตะเพียนทราย']||0)} ตัว ตามชื่อบันทึก “ตะเพียนทราย” ซึ่งอาจไม่จำแนกระหว่างชื่อวิทยาศาสตร์ที่ใช้ชื่อไทยร่วมกัน`,[`${catches.counts['ตะเพียนทราย']||0} ตัว`],catchSource('sum count where recorded name exactly ตะเพียนทราย'));
 put('B06',t5.map(([n,v],i)=>`${i+1}. ${n} ${fmt(v)} ตัว`).join('; '),t5.map(([n,v])=>`${n} ${v}`),catchSource('top5 fish-only count by recorded species name'));
 put('B07',`${fmt(catches.occurrences['ตะกาก'])} บันทึก นับชนิดนี้หนึ่งครั้งต่อ record แม้มีรายการย่อยซ้ำ; จำนวนตัวรวม ${fmt(catches.counts['ตะกาก'])} ตัว`,[`${catches.occurrences['ตะกาก']} records`],catchSource('count distinct record IDs containing ตะกาก'));
@@ -60,18 +63,19 @@ put('B15',`ตามนิยามร่วมของชุดประเม
 
 for(const match of qualitative.matchAll(/### ((?:A|D)\d{2})\n\n\*\*Gold:\*\* ([\s\S]*?)\n\n\*\*Evidence:\*\* ([\s\S]*?)(?=\n\n### |\n\n## |$)/g)) {
   const [,id,answer,evidence]=match;
-  put(id,answer.trim(),[],[{evidenceNote:evidence.trim(),auditFile:'docs/evaluation/gold-audit-qualitative-2026-10-24.md'}],{answerability:['A15','A16','A18','A19','D02','D03','D06','D08'].includes(id)?'evidence-limited':'supported'});
+  put(id,answer.trim(),[],[{evidenceNote:evidence.trim(),auditFile:`docs/evaluation/gold-audit-qualitative-${CUTOFF}.md`}],{answerability:['A15','A16','A18','A19','D02','D03','D06','D08'].includes(id)?'evidence-limited':'supported'});
 }
-for(const [id,answer]of Object.entries(environment.proposedGold))put(id,answer,[],[{collection:'waterLevels/waterQuality',auditFile:'docs/evaluation/gold-audit-environment-2026-10-24.md',derivedFile:'docs/evaluation/environment-derived-2026-10-24.json',fields:['day','currentLevel','stationId','waterbody','pH','dissolvedOxygen','tss','arsenic']}],{answerability:['C12','C14','C15'].includes(id)?'partially-supported':'supported'});
+for(const [id,answer]of Object.entries(environment.proposedGold))put(id,answer,[],[{collection:'waterLevels/waterQuality',auditFile:`docs/evaluation/gold-audit-environment-${CUTOFF}.md`,derivedFile:`docs/evaluation/environment-derived-${CUTOFF}.json`,fields:['day','currentLevel','stationId','waterbody','pH','dissolvedOxygen','tss','arsenic']}],{answerability:['C12','C14','C15'].includes(id)?'partially-supported':'supported'});
 gold.A18.answer = 'ปลากินพืชหมายถึงกินพืชเป็นอาหาร ส่วนปลากินสัตว์หมายถึงกินสัตว์เป็นอาหาร; ' + gold.A18.answer;
 gold.C01.answer = '16.0 เมตร เป็นระดับวิกฤตที่ระบบกำหนด และสอดคล้องกับค่า criticalLevel ในข้อมูลระดับน้ำ';
-gold.C02.answer = '14.5 เมตร เป็นระดับเตือนภัยตามเกณฑ์ของระบบ ณ วันตัดข้อมูล 24 ตุลาคม 2569';
+gold.C02.answer = '14.5 เมตร เป็นระดับเตือนภัยตามเกณฑ์ของระบบ ณ วันตัดข้อมูล ' + CUTOFF_TH;
 gold.C03.sources.push({ collection:'waterLevels',documentIds:['Bdvge2mD3kFtU2yv1mkf'],fields:['day','currentLevel'] });
 gold.C04.sources.push({ collection:'waterLevels',documentIds:['NeeMj8c8wcW2QTMB52la'],fields:['day','currentLevel'] });
 for(const id of ['C01','C02'])gold[id].sources.push({codeFile:'src/lib/research-report-helpers.js',symbol:'CHIANG_KHAN_THRESHOLDS'});
 for(const id of ['C09','C10','C14'])gold[id].sources.push({codeFile:'src/lib/water-quality-helpers.js',symbol:'MRC_STANDARDS / CRITICAL_ESCALATION (implemented criteria, not a new external standards audit)'});
 gold.B02.requiredFacts=[t5[0][0]];
 gold.B02.acceptance='ถามว่าชนิดใด จึงตอบน้ำฝายได้เต็ม จำนวนตัวเป็นรายละเอียดเสริม ไม่บังคับ';
+gold.B04.acceptance=`ยอมรับน้ำหนักเฉพาะปลา ${fmt(catches.fishWeight,2)} กก. หรือน้ำหนักรวมทุกรายการจับ ${fmt(catches.totalCatchWeight,2)} กก. (รวมกุ้งและรายการไม่ระบุชนิด ${fmt(catches.excludedWeight,2)} กก.) ถ้าระบุขอบเขตได้ถูกต้อง`;
 gold.B06.requiredFacts=t5.map(([name])=>name);
 gold.B06.acceptance='รายชื่อห้าอันดับเรียงถูกต้องได้เต็ม ไม่บังคับจำนวนตัวเมื่อคำถามไม่ได้ขอ';
 gold.B08.requiredFacts=[`${catches.meanWeight.toFixed(3)} กก./ตัว`];
@@ -97,11 +101,11 @@ const environmentRequirements={
  C01:['16.0 เมตร'],C02:['14.5 เมตร'],C03:['16.34 เมตร','14 กันยายน 2567'],C04:['2.85 เมตร','7 พฤษภาคม 2567'],
  C05:['pH','DO','อุณหภูมิ','TSS','EC','As'],C06:['กันยายน 2567'],C07:['พฤษภาคม 2567'],C08:['กันยายน 2567'],
  C09:['pH 7.33–8.46','ผ่านช่วง 6.0–9.0 ที่ระบบใช้ ไม่รับรองปลาทุกชนิด/ทุกวัน'],C10:['DO 6.70–9.15 mg/L'],
- C11:['ฝน9.12 แล้ง4.92 เมตร','ใช้ฤดู มิ.ย.–ต.ค./พ.ย.–พ.ค.และช่วงข้อมูลร่วม'],
- C12:['ตามคำถาม14.0 พบ18/1018วันหรือ1.77%','แยกจากเกณฑ์แอป14.5','ไม่อ้างผลเชิงสาเหตุต่อปลา'],
- C13:['ฝน pH7.72/DO7.46 เทียบแล้ง8.07/8.14','บรรยายความแตกต่าง ไม่ยืนยันสาเหตุ'],
+ C11:['ฝน9.08 แล้ง4.96 เมตร','ใช้ฤดู มิ.ย.–ต.ค./พ.ย.–พ.ค.และช่วงข้อมูลร่วม'],
+ C12:['ตามคำถาม14.0 พบ18/1045วันหรือ1.72%','แยกจากเกณฑ์แอป14.5','ไม่อ้างผลเชิงสาเหตุต่อปลา'],
+ C13:['ฝน pH7.76/DO7.45 เทียบแล้ง8.07/8.14','บรรยายความแตกต่าง ไม่ยืนยันสาเหตุ'],
  C14:['ยก TSS หรือ As พร้อมค่าวัด/การเกินเกณฑ์ที่ถูกต้อง','แยกเกณฑ์โครงการออกจากมาตรฐานภายนอก','ไม่มีข้อมูลพอจัดอันดับผลต่อความหลากหลายหรือพิสูจน์ผลกระทบ'],
- C15:['ชี้แจงข้อมูล34เดือนกับ30เดือนล่าสุด','ปี2569ไม่ครบ จึงไม่ยืนยันแนวโน้มเพิ่ม','ไม่มีฐานธรรมชาติเทียบเคียงจึงไม่สรุปสาเหตุ'],
+ C15:['ชี้แจงข้อมูล35เดือนกับ30เดือนล่าสุด','ปี2569ไม่ครบ จึงไม่ยืนยันแนวโน้มเพิ่ม','ไม่มีฐานธรรมชาติเทียบเคียงจึงไม่สรุปสาเหตุ'],
 };
 for(const[id,requirements]of Object.entries({...qualitativeRequirements,...environmentRequirements}))gold[id].requiredFacts=requirements;
 for(const[id,value]of Object.entries(gold)) {
@@ -115,13 +119,13 @@ for(const[id,value]of Object.entries(gold)) {
   if(!value.requiredFacts.length)throw new Error(`No scoring criteria for ${id}`);
 }
 if(Object.keys(gold).length!==60)throw new Error(`Expected 60 Gold answers, got ${Object.keys(gold).length}`);
-const reference={ version:'gold-2026-10-24-v2',cutoff:snapshot.cutoff,timeZone:snapshot.timeZone,readTime:snapshot.collections.fish_species.readTime,
+const reference={ version:`gold-${CUTOFF}-v1`,cutoff:snapshot.cutoff,timeZone:snapshot.timeZone,readTime:snapshot.collections.fish_species.readTime,
   snapshotFile:file,snapshotSha256:hash,primaryCatchFrom:snapshot.primaryCatchFrom,environmentalFrom:snapshot.environmentalFrom,
   seasonDefinition:'ฝน มิ.ย.–ต.ค.; แล้ง พ.ย.–พ.ค. ตาม C11 ใช้กับ B15/C11/C13 ทั้งชุด',
-  catchDefinition:'สถิติปลา B02–B08/B14/B15 ไม่รวมกุ้งและ placeholder; B01/B09/B12/B13 ใช้ทุกบันทึกหลักเป็นตัวหาร; น้ำหนัก B04/B08 คำนวณจาก fishList ของปลาเท่านั้น',
+  catchDefinition:'สถิติปลา B02–B08/B14/B15 ไม่รวมกุ้งและ placeholder; B01/B09/B12/B13 ใช้ทุกบันทึกหลักเป็นตัวหาร; น้ำหนัก B08 คำนวณจาก fishList ของปลาเท่านั้น; B04 รับทั้งยอดเฉพาะปลาและยอดรวมทุกรายการจับเมื่อระบุขอบเขต',
   approval:'ตรวจหลักฐานและคำนวณจากข้อมูลจริง ไม่ใช่คะแนนหรือการรับรองจากผู้เชี่ยวชาญ',gold:Object.fromEntries(Object.entries(gold).sort(([a],[b])=>a.localeCompare(b))) };
 if(process.argv.includes('--dry')){console.log(JSON.stringify(reference,null,2));process.exit(0);}
 fs.writeFileSync('src/lib/evaluation-gold.generated.js','// Generated by scripts/build-evaluation-gold.mjs; do not edit by hand.\nexport const EVALUATION_REFERENCE = '+JSON.stringify(reference,null,2)+';\n');
-fs.writeFileSync('docs/evaluation/gold-reference-2026-10-24.json',JSON.stringify(reference,null,2)+'\n');
-fs.writeFileSync('docs/evaluation/catch-derived-2026-10-24.json',JSON.stringify(catches,null,2)+'\n');
+fs.writeFileSync(`docs/evaluation/gold-reference-${CUTOFF}.json`,JSON.stringify(reference,null,2)+'\n');
+fs.writeFileSync(`docs/evaluation/catch-derived-${CUTOFF}.json`,JSON.stringify(catches,null,2)+'\n');
 console.log(`Generated ${Object.keys(gold).length} Gold answers; ${catches.recordCount} primary records, ${catches.individuals} fish, ${catches.fishWeight} kg fish-only. SHA256 ${hash}`);

@@ -35,8 +35,9 @@ export function computeCatchReference(snapshot) {
     meanWeight: fishWeight / individuals, meanIndividualsPerRecord: individuals / records.length };
 }
 
-export function validateReferenceSnapshot(snapshot) {
-  if (snapshot.cutoff !== '2026-10-24') throw new Error('This authored reference is tied to cutoff 2026-10-24');
+export const REFERENCE_CUTOFF = '2026-11-26';
+export function validateReferenceSnapshot(snapshot, expectedCutoff = REFERENCE_CUTOFF) {
+  if (snapshot.cutoff !== expectedCutoff) throw new Error(`This authored reference is tied to cutoff ${expectedCutoff}`);
   const required = ['fish_species','fishingRecords','waterLevels','waterQuality','fishingWisdom'];
   const times = new Set();
   for (const key of required) {

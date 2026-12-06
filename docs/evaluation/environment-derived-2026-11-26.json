@@ -1,0 +1,8949 @@
+{
+  "cutoff": "2026-11-26",
+  "readTime": "2026-11-28T10:49:12.583Z",
+  "scope": {
+    "levelsDocs": 1062,
+    "levelsDays": 1045,
+    "duplicateDays": 10,
+    "surplusDocs": 17,
+    "qualityMekongDocs": 36
+  },
+  "qualityMetrics": {
+    "pH": {
+      "n": 35,
+      "min": 7.33,
+      "max": 8.46,
+      "mean": 7.966285714285716,
+      "missingIds": [
+        "J6Osued2jEUmbUpzMrwo"
+      ],
+      "rainyMean": 7.760000000000001,
+      "dryMean": 8.073913043478262,
+      "sourceIds": [
+        "0HMTcPSpLYosAChZbhn4",
+        "6dSvT0aIaFAsTjKczp1E",
+        "8GLF6QIg6hddorZjvjih",
+        "8zMclRPGTv2Jeirfs5Qa",
+        "900wjYuOMCJAIU0tTPcj",
+        "98gbVrpppEYoEse77F1P",
+        "Bg4MqdL2Jl5mGfOFR9uY",
+        "btKbTyVyUBKXL03u1Gaa",
+        "cJ26GGqcImq1m4DX3qZq",
+        "cormeRVMKntPs998MTDD",
+        "CQfNHIO5MNCIQaGKhPtl",
+        "CTYTfs5AmfgHxgHZfnqb",
+        "cVrTPv2IavLO6MtJ4euD",
+        "E3WA0uknE3DrSMOsyaTh",
+        "eYWTX99F1GMCVNOia94a",
+        "FGcHbIxtOV2PvbpOipzV",
+        "HbJtnXcdc2hjhu8ZdJ4o",
+        "Hkgtd58Q2SqG04py0yH5",
+        "Jb8Ke8nLpFn6SmWg9Xhb",
+        "o6GuW2ApwEQkKbquDnRB",
+        "ozdvz6L7uBjUAMwzGFgk",
+        "PKxNzTFcdT9cNuoQR2YW",
+        "pVCp0TZkgFen6ZkBDoKs",
+        "QdmY8h2ZTm5d0guX1Ico",
+        "sIziyb1lHNwzimnG03ZB",
+        "v5rt1ckQZtXOuckEH7Wr",
+        "vmGY8m1getFHSjawKkn0",
+        "wgBgZwjM8yvFsPY7RIvP",
+        "wgJplHL7VoTYDQTSt3TM",
+        "WjKW0Mb92ffIWAVmZx0K",
+        "WuW4uR2gRSXt9BWAfvSd",
+        "yQu6dYh6DBNVr6svidU1",
+        "Z0jyauKgPh3d2oHAUV9z",
+        "z2DxemImF5mFVbiDejxq",
+        "z4EOUMBpHloT50Fjniej"
+      ]
+    },
+    "dissolvedOxygen": {
+      "n": 35,
+      "min": 6.7,
+      "max": 9.15,
+      "mean": 7.905428571428572,
+      "missingIds": [
+        "J6Osued2jEUmbUpzMrwo"
+      ],
+      "rainyMean": 7.449166666666667,
+      "dryMean": 8.143478260869562,
+      "sourceIds": [
+        "0HMTcPSpLYosAChZbhn4",
+        "6dSvT0aIaFAsTjKczp1E",
+        "8GLF6QIg6hddorZjvjih",
+        "8zMclRPGTv2Jeirfs5Qa",
+        "900wjYuOMCJAIU0tTPcj",
+        "98gbVrpppEYoEse77F1P",
+        "Bg4MqdL2Jl5mGfOFR9uY",
+        "btKbTyVyUBKXL03u1Gaa",
+        "cJ26GGqcImq1m4DX3qZq",
+        "cormeRVMKntPs998MTDD",
+        "CQfNHIO5MNCIQaGKhPtl",
+        "CTYTfs5AmfgHxgHZfnqb",
+        "cVrTPv2IavLO6MtJ4euD",
+        "E3WA0uknE3DrSMOsyaTh",
+        "eYWTX99F1GMCVNOia94a",
+        "FGcHbIxtOV2PvbpOipzV",
+        "HbJtnXcdc2hjhu8ZdJ4o",
+        "Hkgtd58Q2SqG04py0yH5",
+        "Jb8Ke8nLpFn6SmWg9Xhb",
+        "o6GuW2ApwEQkKbquDnRB",
+        "ozdvz6L7uBjUAMwzGFgk",
+        "PKxNzTFcdT9cNuoQR2YW",
+        "pVCp0TZkgFen6ZkBDoKs",
+        "QdmY8h2ZTm5d0guX1Ico",
+        "sIziyb1lHNwzimnG03ZB",
+        "v5rt1ckQZtXOuckEH7Wr",
+        "vmGY8m1getFHSjawKkn0",
+        "wgBgZwjM8yvFsPY7RIvP",
+        "wgJplHL7VoTYDQTSt3TM",
+        "WjKW0Mb92ffIWAVmZx0K",
+        "WuW4uR2gRSXt9BWAfvSd",
+        "yQu6dYh6DBNVr6svidU1",
+        "Z0jyauKgPh3d2oHAUV9z",
+        "z2DxemImF5mFVbiDejxq",
+        "z4EOUMBpHloT50Fjniej"
+      ]
+    },
+    "temperature": {
+      "n": 35,
+      "min": 19,
+      "max": 30,
+      "mean": 25.942857142857143,
+      "missingIds": [
+        "J6Osued2jEUmbUpzMrwo"
+      ],
+      "rainyMean": 27.583333333333332,
+      "dryMean": 25.08695652173913,
+      "sourceIds": [
+        "0HMTcPSpLYosAChZbhn4",
+        "6dSvT0aIaFAsTjKczp1E",
+        "8GLF6QIg6hddorZjvjih",
+        "8zMclRPGTv2Jeirfs5Qa",
+        "900wjYuOMCJAIU0tTPcj",
+        "98gbVrpppEYoEse77F1P",
+        "Bg4MqdL2Jl5mGfOFR9uY",
+        "btKbTyVyUBKXL03u1Gaa",
+        "cJ26GGqcImq1m4DX3qZq",
+        "cormeRVMKntPs998MTDD",
+        "CQfNHIO5MNCIQaGKhPtl",
+        "CTYTfs5AmfgHxgHZfnqb",
+        "cVrTPv2IavLO6MtJ4euD",
+        "E3WA0uknE3DrSMOsyaTh",
+        "eYWTX99F1GMCVNOia94a",
+        "FGcHbIxtOV2PvbpOipzV",
+        "HbJtnXcdc2hjhu8ZdJ4o",
+        "Hkgtd58Q2SqG04py0yH5",
+        "Jb8Ke8nLpFn6SmWg9Xhb",
+        "o6GuW2ApwEQkKbquDnRB",
+        "ozdvz6L7uBjUAMwzGFgk",
+        "PKxNzTFcdT9cNuoQR2YW",
+        "pVCp0TZkgFen6ZkBDoKs",
+        "QdmY8h2ZTm5d0guX1Ico",
+        "sIziyb1lHNwzimnG03ZB",
+        "v5rt1ckQZtXOuckEH7Wr",
+        "vmGY8m1getFHSjawKkn0",
+        "wgBgZwjM8yvFsPY7RIvP",
+        "wgJplHL7VoTYDQTSt3TM",
+        "WjKW0Mb92ffIWAVmZx0K",
+        "WuW4uR2gRSXt9BWAfvSd",
+        "yQu6dYh6DBNVr6svidU1",
+        "Z0jyauKgPh3d2oHAUV9z",
+        "z2DxemImF5mFVbiDejxq",
+        "z4EOUMBpHloT50Fjniej"
+      ]
+    },
+    "tss": {
+      "n": 35,
+      "min": 5.7,
+      "max": 2053.7,
+      "mean": 169.32142857142858,
+      "missingIds": [
+        "J6Osued2jEUmbUpzMrwo"
+      ],
+      "rainyMean": 438.82083333333327,
+      "dryMean": 28.713043478260875,
+      "sourceIds": [
+        "0HMTcPSpLYosAChZbhn4",
+        "6dSvT0aIaFAsTjKczp1E",
+        "8GLF6QIg6hddorZjvjih",
+        "8zMclRPGTv2Jeirfs5Qa",
+        "900wjYuOMCJAIU0tTPcj",
+        "98gbVrpppEYoEse77F1P",
+        "Bg4MqdL2Jl5mGfOFR9uY",
+        "btKbTyVyUBKXL03u1Gaa",
+        "cJ26GGqcImq1m4DX3qZq",
+        "cormeRVMKntPs998MTDD",
+        "CQfNHIO5MNCIQaGKhPtl",
+        "CTYTfs5AmfgHxgHZfnqb",
+        "cVrTPv2IavLO6MtJ4euD",
+        "E3WA0uknE3DrSMOsyaTh",
+        "eYWTX99F1GMCVNOia94a",
+        "FGcHbIxtOV2PvbpOipzV",
+        "HbJtnXcdc2hjhu8ZdJ4o",
+        "Hkgtd58Q2SqG04py0yH5",
+        "Jb8Ke8nLpFn6SmWg9Xhb",
+        "o6GuW2ApwEQkKbquDnRB",
+        "ozdvz6L7uBjUAMwzGFgk",
+        "PKxNzTFcdT9cNuoQR2YW",
+        "pVCp0TZkgFen6ZkBDoKs",
+        "QdmY8h2ZTm5d0guX1Ico",
+        "sIziyb1lHNwzimnG03ZB",
+        "v5rt1ckQZtXOuckEH7Wr",
+        "vmGY8m1getFHSjawKkn0",
+        "wgBgZwjM8yvFsPY7RIvP",
+        "wgJplHL7VoTYDQTSt3TM",
+        "WjKW0Mb92ffIWAVmZx0K",
+        "WuW4uR2gRSXt9BWAfvSd",
+        "yQu6dYh6DBNVr6svidU1",
+        "Z0jyauKgPh3d2oHAUV9z",
+        "z2DxemImF5mFVbiDejxq",
+        "z4EOUMBpHloT50Fjniej"
+      ]
+    },
+    "ec": {
+      "n": 35,
+      "min": 135.1,
+      "max": 326,
+      "mean": 251.64857142857144,
+      "missingIds": [
+        "J6Osued2jEUmbUpzMrwo"
+      ],
+      "rainyMean": 200.21666666666667,
+      "dryMean": 278.4826086956522,
+      "sourceIds": [
+        "0HMTcPSpLYosAChZbhn4",
+        "6dSvT0aIaFAsTjKczp1E",
+        "8GLF6QIg6hddorZjvjih",
+        "8zMclRPGTv2Jeirfs5Qa",
+        "900wjYuOMCJAIU0tTPcj",
+        "98gbVrpppEYoEse77F1P",
+        "Bg4MqdL2Jl5mGfOFR9uY",
+        "btKbTyVyUBKXL03u1Gaa",
+        "cJ26GGqcImq1m4DX3qZq",
+        "cormeRVMKntPs998MTDD",
+        "CQfNHIO5MNCIQaGKhPtl",
+        "CTYTfs5AmfgHxgHZfnqb",
+        "cVrTPv2IavLO6MtJ4euD",
+        "E3WA0uknE3DrSMOsyaTh",
+        "eYWTX99F1GMCVNOia94a",
+        "FGcHbIxtOV2PvbpOipzV",
+        "HbJtnXcdc2hjhu8ZdJ4o",
+        "Hkgtd58Q2SqG04py0yH5",
+        "Jb8Ke8nLpFn6SmWg9Xhb",
+        "o6GuW2ApwEQkKbquDnRB",
+        "ozdvz6L7uBjUAMwzGFgk",
+        "PKxNzTFcdT9cNuoQR2YW",
+        "pVCp0TZkgFen6ZkBDoKs",
+        "QdmY8h2ZTm5d0guX1Ico",
+        "sIziyb1lHNwzimnG03ZB",
+        "v5rt1ckQZtXOuckEH7Wr",
+        "vmGY8m1getFHSjawKkn0",
+        "wgBgZwjM8yvFsPY7RIvP",
+        "wgJplHL7VoTYDQTSt3TM",
+        "WjKW0Mb92ffIWAVmZx0K",
+        "WuW4uR2gRSXt9BWAfvSd",
+        "yQu6dYh6DBNVr6svidU1",
+        "Z0jyauKgPh3d2oHAUV9z",
+        "z2DxemImF5mFVbiDejxq",
+        "z4EOUMBpHloT50Fjniej"
+      ]
+    },
+    "arsenic": {
+      "n": 34,
+      "min": 0.0012,
+      "max": 0.0365,
+      "mean": 0.006925000000000001,
+      "missingIds": [
+        "8zMclRPGTv2Jeirfs5Qa",
+        "J6Osued2jEUmbUpzMrwo"
+      ],
+      "rainyMean": 0.010122727272727271,
+      "dryMean": 0.005395652173913044,
+      "sourceIds": [
+        "0HMTcPSpLYosAChZbhn4",
+        "6dSvT0aIaFAsTjKczp1E",
+        "8GLF6QIg6hddorZjvjih",
+        "900wjYuOMCJAIU0tTPcj",
+        "98gbVrpppEYoEse77F1P",
+        "Bg4MqdL2Jl5mGfOFR9uY",
+        "btKbTyVyUBKXL03u1Gaa",
+        "cJ26GGqcImq1m4DX3qZq",
+        "cormeRVMKntPs998MTDD",
+        "CQfNHIO5MNCIQaGKhPtl",
+        "CTYTfs5AmfgHxgHZfnqb",
+        "cVrTPv2IavLO6MtJ4euD",
+        "E3WA0uknE3DrSMOsyaTh",
+        "eYWTX99F1GMCVNOia94a",
+        "FGcHbIxtOV2PvbpOipzV",
+        "HbJtnXcdc2hjhu8ZdJ4o",
+        "Hkgtd58Q2SqG04py0yH5",
+        "Jb8Ke8nLpFn6SmWg9Xhb",
+        "o6GuW2ApwEQkKbquDnRB",
+        "ozdvz6L7uBjUAMwzGFgk",
+        "PKxNzTFcdT9cNuoQR2YW",
+        "pVCp0TZkgFen6ZkBDoKs",
+        "QdmY8h2ZTm5d0guX1Ico",
+        "sIziyb1lHNwzimnG03ZB",
+        "v5rt1ckQZtXOuckEH7Wr",
+        "vmGY8m1getFHSjawKkn0",
+        "wgBgZwjM8yvFsPY7RIvP",
+        "wgJplHL7VoTYDQTSt3TM",
+        "WjKW0Mb92ffIWAVmZx0K",
+        "WuW4uR2gRSXt9BWAfvSd",
+        "yQu6dYh6DBNVr6svidU1",
+        "Z0jyauKgPh3d2oHAUV9z",
+        "z2DxemImF5mFVbiDejxq",
+        "z4EOUMBpHloT50Fjniej"
+      ]
+    }
+  },
+  "levelsDaily": [
+    {
+      "day": "2024-01-01",
+      "level": 4.13,
+      "ids": [
+        "GnBkRbyGQjeoA5JVBCqk"
+      ]
+    },
+    {
+      "day": "2024-01-02",
+      "level": 4.06,
+      "ids": [
+        "Cy6J2bgMtS071hrIh270"
+      ]
+    },
+    {
+      "day": "2024-01-03",
+      "level": 4.11,
+      "ids": [
+        "KUAaneIrxmdY0nzLKHsK"
+      ]
+    },
+    {
+      "day": "2024-01-04",
+      "level": 4.15,
+      "ids": [
+        "c4fFf5l9jgoLZadfQGao"
+      ]
+    },
+    {
+      "day": "2024-01-05",
+      "level": 4.16,
+      "ids": [
+        "2syhkbh1QdEYaXeWUpMM"
+      ]
+    },
+    {
+      "day": "2024-01-06",
+      "level": 4.09,
+      "ids": [
+        "MsGvzm0p4SmBHuUYC14N"
+      ]
+    },
+    {
+      "day": "2024-01-07",
+      "level": 4,
+      "ids": [
+        "rk0cIOsZveWtKScVxs0h"
+      ]
+    },
+    {
+      "day": "2024-01-08",
+      "level": 3.84,
+      "ids": [
+        "W7KKxXeEXFFRFSHAB29l"
+      ]
+    },
+    {
+      "day": "2024-01-09",
+      "level": 3.69,
+      "ids": [
+        "4TmaEGHmkngAfZ3qEgvo"
+      ]
+    },
+    {
+      "day": "2024-01-10",
+      "level": 3.71,
+      "ids": [
+        "Y6wGWA3b26eJgwvUwys2"
+      ]
+    },
+    {
+      "day": "2024-01-11",
+      "level": 3.75,
+      "ids": [
+        "rLWvdiKqIceQ6bPWZ05v"
+      ]
+    },
+    {
+      "day": "2024-01-12",
+      "level": 3.75,
+      "ids": [
+        "ixqtwSFaYjCyCU3pjsXu"
+      ]
+    },
+    {
+      "day": "2024-01-13",
+      "level": 3.7,
+      "ids": [
+        "ChNGppQpBzl9pWtpZPd5"
+      ]
+    },
+    {
+      "day": "2024-01-14",
+      "level": 3.7,
+      "ids": [
+        "o6OHrEVZgukFNqJRS3K3"
+      ]
+    },
+    {
+      "day": "2024-01-15",
+      "level": 3.66,
+      "ids": [
+        "mtLnyo5m8aJUtip6V1Yq"
+      ]
+    },
+    {
+      "day": "2024-01-16",
+      "level": 3.56,
+      "ids": [
+        "lUKhnv0ljgxjWFj8bd6y"
+      ]
+    },
+    {
+      "day": "2024-01-17",
+      "level": 3.55,
+      "ids": [
+        "yIQqgyqzDIAT6TxTgdUO"
+      ]
+    },
+    {
+      "day": "2024-01-18",
+      "level": 3.57,
+      "ids": [
+        "JZYl5vVXkvyyOeBS4had"
+      ]
+    },
+    {
+      "day": "2024-01-19",
+      "level": 3.6,
+      "ids": [
+        "X994174cTQGhswxWiEiD"
+      ]
+    },
+    {
+      "day": "2024-01-20",
+      "level": 3.7,
+      "ids": [
+        "1kV1uoziLv6VqO9QIBwD"
+      ]
+    },
+    {
+      "day": "2024-01-21",
+      "level": 3.79,
+      "ids": [
+        "Z3JNpV398TZVKkXKs3VY"
+      ]
+    },
+    {
+      "day": "2024-01-22",
+      "level": 3.87,
+      "ids": [
+        "OokdFLyRH6TQUtiYbb7a"
+      ]
+    },
+    {
+      "day": "2024-01-23",
+      "level": 3.81,
+      "ids": [
+        "OU72g6QBBDW1C4Pt1sUy"
+      ]
+    },
+    {
+      "day": "2024-01-24",
+      "level": 3.82,
+      "ids": [
+        "3j48Cx3Ngsau2qbYqfDR"
+      ]
+    },
+    {
+      "day": "2024-01-25",
+      "level": 3.78,
+      "ids": [
+        "YGRGdhIuv6xb0BnXPVcX"
+      ]
+    },
+    {
+      "day": "2024-01-26",
+      "level": 3.75,
+      "ids": [
+        "r7XwknZ3zgEzQqcHGgaf"
+      ]
+    },
+    {
+      "day": "2024-01-27",
+      "level": 3.78,
+      "ids": [
+        "KqP2MHVzYe6pLikIbq7J"
+      ]
+    },
+    {
+      "day": "2024-01-28",
+      "level": 3.87,
+      "ids": [
+        "KcmbYX5kKfshfnqQIu89"
+      ]
+    },
+    {
+      "day": "2024-01-29",
+      "level": 4.28,
+      "ids": [
+        "daBsHqQN5Y22ithfwJ1F"
+      ]
+    },
+    {
+      "day": "2024-01-30",
+      "level": 4.44,
+      "ids": [
+        "IHjnSaOKv8njEdUBK9Y6"
+      ]
+    },
+    {
+      "day": "2024-01-31",
+      "level": 4.47,
+      "ids": [
+        "NvVGTL0lj85Y389r3v0v"
+      ]
+    },
+    {
+      "day": "2024-02-01",
+      "level": 4.65,
+      "ids": [
+        "iuVnidVO6wABe9oMnj6N"
+      ]
+    },
+    {
+      "day": "2024-02-02",
+      "level": 4.52,
+      "ids": [
+        "54JF0ZMFnCACbKaIEIk3"
+      ]
+    },
+    {
+      "day": "2024-02-03",
+      "level": 4.23,
+      "ids": [
+        "mIZUI5TEu38X75B09JEp"
+      ]
+    },
+    {
+      "day": "2024-02-04",
+      "level": 4.04,
+      "ids": [
+        "VwY1hgTaCv4Bfu6GhNEP"
+      ]
+    },
+    {
+      "day": "2024-02-05",
+      "level": 3.8,
+      "ids": [
+        "GB9lt00aS1a6YTye6fMH"
+      ]
+    },
+    {
+      "day": "2024-02-06",
+      "level": 3.44,
+      "ids": [
+        "3w653rZqETLRgjbI1kgD"
+      ]
+    },
+    {
+      "day": "2024-02-07",
+      "level": 3.28,
+      "ids": [
+        "DOBHaOdyvhkUYoyWgrjh"
+      ]
+    },
+    {
+      "day": "2024-02-08",
+      "level": 3.56,
+      "ids": [
+        "OQRtQoJOv6y9JICSNjh6"
+      ]
+    },
+    {
+      "day": "2024-02-09",
+      "level": 3.62,
+      "ids": [
+        "uhKtHsPH8QR177t9Zr4L"
+      ]
+    },
+    {
+      "day": "2024-02-10",
+      "level": 3.58,
+      "ids": [
+        "xIXb3p3MD4IRONeMnAFD"
+      ]
+    },
+    {
+      "day": "2024-02-11",
+      "level": 3.49,
+      "ids": [
+        "Uq4fQHNDnAi6zEihP7SW"
+      ]
+    },
+    {
+      "day": "2024-02-12",
+      "level": 3.44,
+      "ids": [
+        "2KxibrcaPrAbOwnYPFuJ"
+      ]
+    },
+    {
+      "day": "2024-02-13",
+      "level": 3.36,
+      "ids": [
+        "Frcoy2VjUxjhZhChrqax"
+      ]
+    },
+    {
+      "day": "2024-02-14",
+      "level": 3.41,
+      "ids": [
+        "ny6AG7DSIpZ8qR7iEos3"
+      ]
+    },
+    {
+      "day": "2024-02-15",
+      "level": 3.42,
+      "ids": [
+        "QcIYg7SFdnCyDpNSNX4p"
+      ]
+    },
+    {
+      "day": "2024-02-16",
+      "level": 3.44,
+      "ids": [
+        "CiTwZdctM8ws95cWNxGv"
+      ]
+    },
+    {
+      "day": "2024-02-17",
+      "level": 3.43,
+      "ids": [
+        "9zkgkotUKHtFhRBIeZwc"
+      ]
+    },
+    {
+      "day": "2024-02-18",
+      "level": 3.46,
+      "ids": [
+        "VRzFRPTSlbMaJCvwS796"
+      ]
+    },
+    {
+      "day": "2024-02-19",
+      "level": 3.42,
+      "ids": [
+        "iBQhgiv4mr5T2g0nJRAh"
+      ]
+    },
+    {
+      "day": "2024-02-20",
+      "level": 3.25,
+      "ids": [
+        "Y6oz6BRfillR3zEWCozC"
+      ]
+    },
+    {
+      "day": "2024-02-21",
+      "level": 3.28,
+      "ids": [
+        "O97cs3sYnPetiJ6eV2Hq"
+      ]
+    },
+    {
+      "day": "2024-02-22",
+      "level": 3.32,
+      "ids": [
+        "YYIk6uuSsUOwqwLX4pcM"
+      ]
+    },
+    {
+      "day": "2024-02-23",
+      "level": 3.31,
+      "ids": [
+        "p36Qqbz2JEN9noCsukYi"
+      ]
+    },
+    {
+      "day": "2024-02-24",
+      "level": 3.25,
+      "ids": [
+        "XM95JOAzTPbUZp874Ph3"
+      ]
+    },
+    {
+      "day": "2024-02-25",
+      "level": 3.24,
+      "ids": [
+        "ZdkFZkL1bmK6TCUU2XJP"
+      ]
+    },
+    {
+      "day": "2024-02-26",
+      "level": 3.22,
+      "ids": [
+        "aIFMMmhhLK65T5T7TptO"
+      ]
+    },
+    {
+      "day": "2024-02-27",
+      "level": 3.16,
+      "ids": [
+        "8vhkv0vBqWsq6YxyLFB8"
+      ]
+    },
+    {
+      "day": "2024-02-28",
+      "level": 3.2,
+      "ids": [
+        "R6TIv7U7c6NsuHbrA0pv"
+      ]
+    },
+    {
+      "day": "2024-02-29",
+      "level": 3.19,
+      "ids": [
+        "FQDQKmFE89mdWToWV8Gh"
+      ]
+    },
+    {
+      "day": "2024-03-01",
+      "level": 3.14,
+      "ids": [
+        "oZ2r2ofvCm0HgYlZ3yT4"
+      ]
+    },
+    {
+      "day": "2024-03-02",
+      "level": 3.22,
+      "ids": [
+        "UR1JnHmngSNCdaB30Lbj"
+      ]
+    },
+    {
+      "day": "2024-03-03",
+      "level": 3.36,
+      "ids": [
+        "eB6VRxd7HOQhWXYagrcm"
+      ]
+    },
+    {
+      "day": "2024-03-04",
+      "level": 3.55,
+      "ids": [
+        "0P57QAVovAXeuBvtJeB9"
+      ]
+    },
+    {
+      "day": "2024-03-05",
+      "level": 3.68,
+      "ids": [
+        "0qQJiMl14z3hqpe31wRG"
+      ]
+    },
+    {
+      "day": "2024-03-06",
+      "level": 3.78,
+      "ids": [
+        "T3k30zz87eR6pQwBccwT"
+      ]
+    },
+    {
+      "day": "2024-03-07",
+      "level": 3.71,
+      "ids": [
+        "2NZ5jAgFwT7FAEj12DRn"
+      ]
+    },
+    {
+      "day": "2024-03-08",
+      "level": 3.47,
+      "ids": [
+        "YnXqsAY8vp6ORjkf4vJ8"
+      ]
+    },
+    {
+      "day": "2024-03-09",
+      "level": 3.37,
+      "ids": [
+        "Wq2JfjngkPqq58OaDeE0"
+      ]
+    },
+    {
+      "day": "2024-03-10",
+      "level": 3.3,
+      "ids": [
+        "usbTVuXMrqRKJsdIpylv"
+      ]
+    },
+    {
+      "day": "2024-03-11",
+      "level": 3.17,
+      "ids": [
+        "IHjef2gnttI4mRAgaYfd"
+      ]
+    },
+    {
+      "day": "2024-03-12",
+      "level": 3.09,
+      "ids": [
+        "4yfQQbHj6VYtqCueUp8f"
+      ]
+    },
+    {
+      "day": "2024-03-13",
+      "level": 3.13,
+      "ids": [
+        "G9eJmia6oqgWOuPiUjzk"
+      ]
+    },
+    {
+      "day": "2024-03-14",
+      "level": 3.16,
+      "ids": [
+        "zyG4clspcUj3mEjr3AVa"
+      ]
+    },
+    {
+      "day": "2024-03-15",
+      "level": 3.16,
+      "ids": [
+        "uBi9wTDl5EeckD3DBxLE"
+      ]
+    },
+    {
+      "day": "2024-03-16",
+      "level": 3.14,
+      "ids": [
+        "c92YOIVG3F8IDvWcBYMk"
+      ]
+    },
+    {
+      "day": "2024-03-17",
+      "level": 3.13,
+      "ids": [
+        "VZSuvCtEBHPTWRJ8mp8P"
+      ]
+    },
+    {
+      "day": "2024-03-18",
+      "level": 3.03,
+      "ids": [
+        "QXPPuaMTnN88DlegP9QE"
+      ]
+    },
+    {
+      "day": "2024-03-19",
+      "level": 2.89,
+      "ids": [
+        "hFNMo2YiMAvwLiuPsGi9"
+      ]
+    },
+    {
+      "day": "2024-03-20",
+      "level": 3.03,
+      "ids": [
+        "2i0C6D49GlhQ8DshddOP"
+      ]
+    },
+    {
+      "day": "2024-03-21",
+      "level": 3.05,
+      "ids": [
+        "8sXXR9WmWFATk8UG2rvW"
+      ]
+    },
+    {
+      "day": "2024-03-22",
+      "level": 2.99,
+      "ids": [
+        "hVaqgSkCIzgS2bmD3vo9"
+      ]
+    },
+    {
+      "day": "2024-03-23",
+      "level": 2.95,
+      "ids": [
+        "eeO2t0tP1csd0HHrehT1"
+      ]
+    },
+    {
+      "day": "2024-03-24",
+      "level": 2.99,
+      "ids": [
+        "Vy2sXyKyx7ywfI9uKv3W"
+      ]
+    },
+    {
+      "day": "2024-03-25",
+      "level": 3.01,
+      "ids": [
+        "jo2gwc4orR8e6OzTfzyf"
+      ]
+    },
+    {
+      "day": "2024-03-26",
+      "level": 2.94,
+      "ids": [
+        "kI4Y29w1nwV65LMMYaQM"
+      ]
+    },
+    {
+      "day": "2024-03-27",
+      "level": 2.95,
+      "ids": [
+        "TFA5qiu2f1ZdPeQBVKtR"
+      ]
+    },
+    {
+      "day": "2024-03-28",
+      "level": 2.95,
+      "ids": [
+        "mWeXi9Qa0z0Y0v2t9cCv"
+      ]
+    },
+    {
+      "day": "2024-03-29",
+      "level": 2.96,
+      "ids": [
+        "6rr4r2H45ka9QQiI6RmW"
+      ]
+    },
+    {
+      "day": "2024-03-30",
+      "level": 2.97,
+      "ids": [
+        "203dkY0RhyxGKTfFXowV"
+      ]
+    },
+    {
+      "day": "2024-03-31",
+      "level": 3.02,
+      "ids": [
+        "2xdjHRybfU3gsepEtt7h"
+      ]
+    },
+    {
+      "day": "2024-04-01",
+      "level": 3.12,
+      "ids": [
+        "awIqh26TaQhaaX6RxMRe"
+      ]
+    },
+    {
+      "day": "2024-04-02",
+      "level": 3.12,
+      "ids": [
+        "CHBpw5SwRYjRYsUWweVZ"
+      ]
+    },
+    {
+      "day": "2024-04-03",
+      "level": 3.13,
+      "ids": [
+        "iVDFDqiIvNu1Hddw7IJC"
+      ]
+    },
+    {
+      "day": "2024-04-04",
+      "level": 3.07,
+      "ids": [
+        "Q6Z8N1lbnphOwYmDRqj9"
+      ]
+    },
+    {
+      "day": "2024-04-05",
+      "level": 3.05,
+      "ids": [
+        "N8dEbuqNScgpCpPVrIUV"
+      ]
+    },
+    {
+      "day": "2024-04-06",
+      "level": 3.15,
+      "ids": [
+        "YUOlu10y4iyWF5fu6td4"
+      ]
+    },
+    {
+      "day": "2024-04-07",
+      "level": 3.25,
+      "ids": [
+        "uGbYjGiZo8tmWtzkrnxH"
+      ]
+    },
+    {
+      "day": "2024-04-08",
+      "level": 3.21,
+      "ids": [
+        "vmgjPZi9SU2pLOGn6qt5"
+      ]
+    },
+    {
+      "day": "2024-04-09",
+      "level": 3.12,
+      "ids": [
+        "5zghDG5gkVBp7WWDJZMy"
+      ]
+    },
+    {
+      "day": "2024-04-10",
+      "level": 3.09,
+      "ids": [
+        "WQ3LYu4DCXkmd0TXbOuT"
+      ]
+    },
+    {
+      "day": "2024-04-11",
+      "level": 3.05,
+      "ids": [
+        "qBXoPBEJSkxGh78LHgke"
+      ]
+    },
+    {
+      "day": "2024-04-12",
+      "level": 3.02,
+      "ids": [
+        "5PNAvuwzg97JHzWlYlHt"
+      ]
+    },
+    {
+      "day": "2024-04-13",
+      "level": 3.11,
+      "ids": [
+        "NozhxVSb6R8hdanLqmlL"
+      ]
+    },
+    {
+      "day": "2024-04-14",
+      "level": 3.23,
+      "ids": [
+        "iA2lmLZYKitCuR8u6ty7"
+      ]
+    },
+    {
+      "day": "2024-04-15",
+      "level": 3.33,
+      "ids": [
+        "tnUlzigtPoya3By2LGeJ"
+      ]
+    },
+    {
+      "day": "2024-04-16",
+      "level": 3.33,
+      "ids": [
+        "Rv6fmnk9WhnesVmJpYVn"
+      ]
+    },
+    {
+      "day": "2024-04-17",
+      "level": 3.29,
+      "ids": [
+        "HCQvgxoYNJ2REsgXQvb8"
+      ]
+    },
+    {
+      "day": "2024-04-18",
+      "level": 3.21,
+      "ids": [
+        "ZoJhBvOcCJOp9SWncCa7"
+      ]
+    },
+    {
+      "day": "2024-04-19",
+      "level": 3.25,
+      "ids": [
+        "3YXknAS9oL7QMLkYFGWN"
+      ]
+    },
+    {
+      "day": "2024-04-20",
+      "level": 3.32,
+      "ids": [
+        "ybblZLklo5vhbJmSVVLV"
+      ]
+    },
+    {
+      "day": "2024-04-21",
+      "level": 3.38,
+      "ids": [
+        "EgWsXvoYrCN6hYyLUK96"
+      ]
+    },
+    {
+      "day": "2024-04-22",
+      "level": 3.45,
+      "ids": [
+        "Pwa0n7o188mcJevadPxd"
+      ]
+    },
+    {
+      "day": "2024-04-23",
+      "level": 3.32,
+      "ids": [
+        "APjpY6kuHptEu1vds9Ck"
+      ]
+    },
+    {
+      "day": "2024-04-24",
+      "level": 3.22,
+      "ids": [
+        "OwPUzCSWte0AzE9ge1Bj"
+      ]
+    },
+    {
+      "day": "2024-04-25",
+      "level": 3.18,
+      "ids": [
+        "UqDviHDU1kPT534wDon4"
+      ]
+    },
+    {
+      "day": "2024-04-26",
+      "level": 3.08,
+      "ids": [
+        "TDHuS5mX1QY9JiG1guxZ"
+      ]
+    },
+    {
+      "day": "2024-04-27",
+      "level": 3.04,
+      "ids": [
+        "nUdUPhmEMl8JOyNMiWkr"
+      ]
+    },
+    {
+      "day": "2024-04-28",
+      "level": 3.19,
+      "ids": [
+        "XPu878zp5XF0GiKbxYa1"
+      ]
+    },
+    {
+      "day": "2024-04-29",
+      "level": 3.44,
+      "ids": [
+        "OuAL369ql1o4gH0ZsOs7"
+      ]
+    },
+    {
+      "day": "2024-04-30",
+      "level": 3.82,
+      "ids": [
+        "tyV7iF59dJwydX18LCGk"
+      ]
+    },
+    {
+      "day": "2024-05-01",
+      "level": 3.99,
+      "ids": [
+        "IA6gGmDDnQHy8Wc6HC1N"
+      ]
+    },
+    {
+      "day": "2024-05-02",
+      "level": 3.72,
+      "ids": [
+        "aHWQwSPH6JrbpPiqqSem"
+      ]
+    },
+    {
+      "day": "2024-05-03",
+      "level": 3.42,
+      "ids": [
+        "Eec9OHMVt1QkwoxNfz68"
+      ]
+    },
+    {
+      "day": "2024-05-04",
+      "level": 3.25,
+      "ids": [
+        "DflntoiBD8gD174cMjuW"
+      ]
+    },
+    {
+      "day": "2024-05-05",
+      "level": 3.05,
+      "ids": [
+        "VMexzhCczCHcgMcgkevF"
+      ]
+    },
+    {
+      "day": "2024-05-06",
+      "level": 2.87,
+      "ids": [
+        "7ZBpFj66QCd7MSey5NJr"
+      ]
+    },
+    {
+      "day": "2024-05-07",
+      "level": 2.85,
+      "ids": [
+        "NeeMj8c8wcW2QTMB52la"
+      ]
+    },
+    {
+      "day": "2024-05-08",
+      "level": 2.89,
+      "ids": [
+        "SRi3403eA0T3JtRD835X"
+      ]
+    },
+    {
+      "day": "2024-05-09",
+      "level": 2.92,
+      "ids": [
+        "Ng2vFucTufvjktKFicor"
+      ]
+    },
+    {
+      "day": "2024-05-10",
+      "level": 3.03,
+      "ids": [
+        "PhbNmDmlSUTOWUs285C8"
+      ]
+    },
+    {
+      "day": "2024-05-11",
+      "level": 3.12,
+      "ids": [
+        "k74jAZkzY5vJGHwLiSrO"
+      ]
+    },
+    {
+      "day": "2024-05-12",
+      "level": 3.17,
+      "ids": [
+        "OLoXbWNQD4nhJ6So0lkb"
+      ]
+    },
+    {
+      "day": "2024-05-13",
+      "level": 3.17,
+      "ids": [
+        "lZIA6LT1naj7GCvWxxjj"
+      ]
+    },
+    {
+      "day": "2024-05-14",
+      "level": 3.13,
+      "ids": [
+        "4YUAsWGSyNqDECT7xPAo"
+      ]
+    },
+    {
+      "day": "2024-05-15",
+      "level": 3.26,
+      "ids": [
+        "qFHxmTKPfyCgDLvVmzoB"
+      ]
+    },
+    {
+      "day": "2024-05-16",
+      "level": 3.34,
+      "ids": [
+        "j5Z3ZLELoDlxcJvggrWb"
+      ]
+    },
+    {
+      "day": "2024-05-17",
+      "level": 3.28,
+      "ids": [
+        "WbSDvGsjHhZb39CUWpsD"
+      ]
+    },
+    {
+      "day": "2024-05-18",
+      "level": 3.46,
+      "ids": [
+        "fDZLugdKhWqGvJUMEcVM"
+      ]
+    },
+    {
+      "day": "2024-05-19",
+      "level": 3.82,
+      "ids": [
+        "2wlnDlbrtpkxhF07n3pB"
+      ]
+    },
+    {
+      "day": "2024-05-20",
+      "level": 3.97,
+      "ids": [
+        "6VJxPjj6Z37a5ZjKUsHx"
+      ]
+    },
+    {
+      "day": "2024-05-21",
+      "level": 3.85,
+      "ids": [
+        "k0VlaW9Ui6zasnRlkmv5"
+      ]
+    },
+    {
+      "day": "2024-05-22",
+      "level": 3.8,
+      "ids": [
+        "JnkFAUwPEB61WPa2B5fF"
+      ]
+    },
+    {
+      "day": "2024-05-23",
+      "level": 3.71,
+      "ids": [
+        "FJYvM63UXzC35M2WLKrR"
+      ]
+    },
+    {
+      "day": "2024-05-24",
+      "level": 3.88,
+      "ids": [
+        "Hx1PLd0lYnDWS6sf6j2z"
+      ]
+    },
+    {
+      "day": "2024-05-25",
+      "level": 4.37,
+      "ids": [
+        "00q5BuZqcemE1SvAO4eP"
+      ]
+    },
+    {
+      "day": "2024-05-26",
+      "level": 4.78,
+      "ids": [
+        "cT7o74QfLs7WO8eejMds"
+      ]
+    },
+    {
+      "day": "2024-05-27",
+      "level": 5.31,
+      "ids": [
+        "RODOVQ5FWeMQ2SOJpw57"
+      ]
+    },
+    {
+      "day": "2024-05-28",
+      "level": 5.47,
+      "ids": [
+        "FuCe8mOqIpjai6SqUxvv"
+      ]
+    },
+    {
+      "day": "2024-05-29",
+      "level": 5.45,
+      "ids": [
+        "pGaQgUUFXwvOG7QqzVmP"
+      ]
+    },
+    {
+      "day": "2024-05-30",
+      "level": 5.2,
+      "ids": [
+        "3BQTIJEtwCNCepf0WgBx"
+      ]
+    },
+    {
+      "day": "2024-05-31",
+      "level": 4.88,
+      "ids": [
+        "p93Qs88c0u5NE2anRlJ5"
+      ]
+    },
+    {
+      "day": "2024-06-01",
+      "level": 4.74,
+      "ids": [
+        "AxRtC9khFwBHdRZvQMyV"
+      ]
+    },
+    {
+      "day": "2024-06-02",
+      "level": 4.55,
+      "ids": [
+        "KtG54ah4FGjW7HfDOfUc"
+      ]
+    },
+    {
+      "day": "2024-06-03",
+      "level": 4.4,
+      "ids": [
+        "q3uA20Iw5BH2cnKlZby6"
+      ]
+    },
+    {
+      "day": "2024-06-04",
+      "level": 4.2,
+      "ids": [
+        "Mls5cnzlgstHjSIJc3c2"
+      ]
+    },
+    {
+      "day": "2024-06-05",
+      "level": 4.58,
+      "ids": [
+        "Kkn4zK0p3wCCNGKqVLtF"
+      ]
+    },
+    {
+      "day": "2024-06-06",
+      "level": 4.79,
+      "ids": [
+        "b1qYjcePvOqOU1wKM7zI"
+      ]
+    },
+    {
+      "day": "2024-06-07",
+      "level": 4.81,
+      "ids": [
+        "WJz0DEOOTP9yRrDcHuMn"
+      ]
+    },
+    {
+      "day": "2024-06-08",
+      "level": 4.82,
+      "ids": [
+        "EsV0XMnzRW1H5bXpz2Wu"
+      ]
+    },
+    {
+      "day": "2024-06-09",
+      "level": 4.98,
+      "ids": [
+        "vEzeN2zrqGcqwoLpKTdR"
+      ]
+    },
+    {
+      "day": "2024-06-10",
+      "level": 5.48,
+      "ids": [
+        "nIihM6ediFHx1H0EW2Jc"
+      ]
+    },
+    {
+      "day": "2024-06-11",
+      "level": 6.14,
+      "ids": [
+        "cehRGYwh2qTEdNaowPuG"
+      ]
+    },
+    {
+      "day": "2024-06-12",
+      "level": 6.7,
+      "ids": [
+        "fyRBZgcxl8Wa2Bcy58Z5"
+      ]
+    },
+    {
+      "day": "2024-06-13",
+      "level": 6.78,
+      "ids": [
+        "rVmUb1QT2UuiQs4ZioUc"
+      ]
+    },
+    {
+      "day": "2024-06-14",
+      "level": 6.91,
+      "ids": [
+        "IaSPt2qWIssP59pcyVxP"
+      ]
+    },
+    {
+      "day": "2024-06-15",
+      "level": 6.8,
+      "ids": [
+        "WNg2GpQkzOnz3kTGpltm"
+      ]
+    },
+    {
+      "day": "2024-06-16",
+      "level": 6.53,
+      "ids": [
+        "sY7djUfm98Z9iM4mkNIQ"
+      ]
+    },
+    {
+      "day": "2024-06-17",
+      "level": 6.23,
+      "ids": [
+        "h8kBNPpbnjyFZz4ljXRb"
+      ]
+    },
+    {
+      "day": "2024-06-18",
+      "level": 6.03,
+      "ids": [
+        "4OWG2MSgaeNiBVFngTNm"
+      ]
+    },
+    {
+      "day": "2024-06-19",
+      "level": 6.06,
+      "ids": [
+        "rX1LEVHM86p60kaz2cyQ"
+      ]
+    },
+    {
+      "day": "2024-06-20",
+      "level": 6.06,
+      "ids": [
+        "59O2hh49BAX22LxODZai"
+      ]
+    },
+    {
+      "day": "2024-06-21",
+      "level": 6.2,
+      "ids": [
+        "4mSyWKOJAjR8xphrh9xn"
+      ]
+    },
+    {
+      "day": "2024-06-22",
+      "level": 6.36,
+      "ids": [
+        "7mdgFM8R3iMleKeIM4Ki"
+      ]
+    },
+    {
+      "day": "2024-06-23",
+      "level": 6.45,
+      "ids": [
+        "mrXWdNGsTgT6v8czLKAz"
+      ]
+    },
+    {
+      "day": "2024-06-24",
+      "level": 6.45,
+      "ids": [
+        "hepjvG5EO2b3dZ4KyRIX"
+      ]
+    },
+    {
+      "day": "2024-06-25",
+      "level": 6.46,
+      "ids": [
+        "gFyK8B6SJ6xjuBoFlRA7"
+      ]
+    },
+    {
+      "day": "2024-06-26",
+      "level": 6.74,
+      "ids": [
+        "D6uDznmbdrcUy5ehQmQr"
+      ]
+    },
+    {
+      "day": "2024-06-27",
+      "level": 7.36,
+      "ids": [
+        "c15GofD0ESLWAnYtYasD"
+      ]
+    },
+    {
+      "day": "2024-06-28",
+      "level": 7.61,
+      "ids": [
+        "b78uRNWEiFyrmnDvYI1l"
+      ]
+    },
+    {
+      "day": "2024-06-29",
+      "level": 7.85,
+      "ids": [
+        "QX2j1EqRVOpgRRI0kRXX"
+      ]
+    },
+    {
+      "day": "2024-06-30",
+      "level": 7.9,
+      "ids": [
+        "jDPpFGdbQAPrtEIhF7rM"
+      ]
+    },
+    {
+      "day": "2024-07-01",
+      "level": 7.83,
+      "ids": [
+        "I4MMryyZz9vEJVyMJmNZ"
+      ]
+    },
+    {
+      "day": "2024-07-02",
+      "level": 7.56,
+      "ids": [
+        "RtkWEBfhkBzN8qEWJT5Z"
+      ]
+    },
+    {
+      "day": "2024-07-03",
+      "level": 7.23,
+      "ids": [
+        "I2wwXuGWBOncyAZPk0Wi"
+      ]
+    },
+    {
+      "day": "2024-07-04",
+      "level": 7.11,
+      "ids": [
+        "MpxVRQAt8HZaV4cPGsNA"
+      ]
+    },
+    {
+      "day": "2024-07-05",
+      "level": 6.86,
+      "ids": [
+        "ObBG6pYwA61xjKbIVtcG"
+      ]
+    },
+    {
+      "day": "2024-07-06",
+      "level": 6.41,
+      "ids": [
+        "ONlK54mu5EAWzasUcxcV"
+      ]
+    },
+    {
+      "day": "2024-07-07",
+      "level": 6.5,
+      "ids": [
+        "1blcMI8igXU4tU8GCoxa"
+      ]
+    },
+    {
+      "day": "2024-07-08",
+      "level": 6.81,
+      "ids": [
+        "h1nBhuNAzdU3ZTyUARi1"
+      ]
+    },
+    {
+      "day": "2024-07-09",
+      "level": 6.89,
+      "ids": [
+        "ecGiK6jNlvi9demCsGbD"
+      ]
+    },
+    {
+      "day": "2024-07-10",
+      "level": 7.17,
+      "ids": [
+        "REuo0CGWMu4T6N9oH49N"
+      ]
+    },
+    {
+      "day": "2024-07-11",
+      "level": 7.03,
+      "ids": [
+        "tkgp9Iy6dsgAeAHiVeos"
+      ]
+    },
+    {
+      "day": "2024-07-12",
+      "level": 6.8,
+      "ids": [
+        "uQ4rvISEucCQq5mjZQH1"
+      ]
+    },
+    {
+      "day": "2024-07-13",
+      "level": 6.63,
+      "ids": [
+        "TMFB6410seC1lxK9LYSS"
+      ]
+    },
+    {
+      "day": "2024-07-14",
+      "level": 6.43,
+      "ids": [
+        "tlw0FhAKRf0VbmFCI1VW"
+      ]
+    },
+    {
+      "day": "2024-07-15",
+      "level": 6.36,
+      "ids": [
+        "oGrcILrtR1uz0jDa06Q1"
+      ]
+    },
+    {
+      "day": "2024-07-16",
+      "level": 6.64,
+      "ids": [
+        "uD183BsQK9K8eliPy4mr"
+      ]
+    },
+    {
+      "day": "2024-07-17",
+      "level": 7.41,
+      "ids": [
+        "OWyB3XXHule2ZdOoSIQv"
+      ]
+    },
+    {
+      "day": "2024-07-18",
+      "level": 7.76,
+      "ids": [
+        "ZQSB1tpgYF6KCHzXVIw7"
+      ]
+    },
+    {
+      "day": "2024-07-19",
+      "level": 7.98,
+      "ids": [
+        "xDNPi6ms2JlWrmQDrdFT"
+      ]
+    },
+    {
+      "day": "2024-07-20",
+      "level": 7.85,
+      "ids": [
+        "0rKpfKCw6gWqucSOURLe"
+      ]
+    },
+    {
+      "day": "2024-07-21",
+      "level": 7.59,
+      "ids": [
+        "fAVP8mxWn1kvTBK1wNMZ"
+      ]
+    },
+    {
+      "day": "2024-07-22",
+      "level": 7.54,
+      "ids": [
+        "ZaPyjgirKhqedBqGrpyb"
+      ]
+    },
+    {
+      "day": "2024-07-23",
+      "level": 7.62,
+      "ids": [
+        "lWF6I5uLUxlGWGwPse9g"
+      ]
+    },
+    {
+      "day": "2024-07-24",
+      "level": 8.03,
+      "ids": [
+        "D2KwAzdDetK96WkgKxbC"
+      ]
+    },
+    {
+      "day": "2024-07-25",
+      "level": 8.32,
+      "ids": [
+        "ER6YkvI0pXwOEHyCFsWK"
+      ]
+    },
+    {
+      "day": "2024-07-26",
+      "level": 8.91,
+      "ids": [
+        "YUIiyymwMvmNlAoZdUOk"
+      ]
+    },
+    {
+      "day": "2024-07-27",
+      "level": 9.31,
+      "ids": [
+        "242VJabL5jzlmE2iZWNx"
+      ]
+    },
+    {
+      "day": "2024-07-28",
+      "level": 8.84,
+      "ids": [
+        "3UNSO3faq7y2Dk9iS7pP"
+      ]
+    },
+    {
+      "day": "2024-07-29",
+      "level": 8.23,
+      "ids": [
+        "HwqbC1SzKXITI7BX0MJs"
+      ]
+    },
+    {
+      "day": "2024-07-30",
+      "level": 8.11,
+      "ids": [
+        "hurjtxm7Pt6aw9oYXoPp"
+      ]
+    },
+    {
+      "day": "2024-07-31",
+      "level": 8.12,
+      "ids": [
+        "CKIgvFICJT50qbcvw9Wv"
+      ]
+    },
+    {
+      "day": "2024-08-01",
+      "level": 8.7,
+      "ids": [
+        "bZ9YcpQhDeiL6xMPS5U1"
+      ]
+    },
+    {
+      "day": "2024-08-02",
+      "level": 9.27,
+      "ids": [
+        "KIjeTMGcX3Jsvk7TRBK3"
+      ]
+    },
+    {
+      "day": "2024-08-03",
+      "level": 9.96,
+      "ids": [
+        "PBiS4sEDDKP4oFLu1XQu"
+      ]
+    },
+    {
+      "day": "2024-08-04",
+      "level": 12.13,
+      "ids": [
+        "pu2bHw0aJjw1nOJ5Rm4x"
+      ]
+    },
+    {
+      "day": "2024-08-05",
+      "level": 12.87,
+      "ids": [
+        "lq1rPRG7G31CJZp7ueuc"
+      ]
+    },
+    {
+      "day": "2024-08-06",
+      "level": 12.85,
+      "ids": [
+        "hGe5dZTGiCSKjqvION8A"
+      ]
+    },
+    {
+      "day": "2024-08-07",
+      "level": 12.19,
+      "ids": [
+        "YtnqH087vdbk1Hhaqsu1"
+      ]
+    },
+    {
+      "day": "2024-08-08",
+      "level": 12.05,
+      "ids": [
+        "ZsWQOIElvEuVaGTTOB74"
+      ]
+    },
+    {
+      "day": "2024-08-09",
+      "level": 11.66,
+      "ids": [
+        "wSsX0vfwHOsjcAih8hEy"
+      ]
+    },
+    {
+      "day": "2024-08-10",
+      "level": 11.17,
+      "ids": [
+        "XCYPr7U3pVWKuDrNPFe2"
+      ]
+    },
+    {
+      "day": "2024-08-11",
+      "level": 10.64,
+      "ids": [
+        "X63F3A8i6FkAx8DS20ga"
+      ]
+    },
+    {
+      "day": "2024-08-12",
+      "level": 10.2,
+      "ids": [
+        "IJBTHRCV2NWx1jFeBexP"
+      ]
+    },
+    {
+      "day": "2024-08-13",
+      "level": 9.99,
+      "ids": [
+        "l8w9k6YHu8KzynzoujIb"
+      ]
+    },
+    {
+      "day": "2024-08-14",
+      "level": 10.26,
+      "ids": [
+        "YV6x4Zp8eWkpze2XmOgs"
+      ]
+    },
+    {
+      "day": "2024-08-15",
+      "level": 10.57,
+      "ids": [
+        "DeJZIXVs8mrkQvLSMSva"
+      ]
+    },
+    {
+      "day": "2024-08-16",
+      "level": 10.88,
+      "ids": [
+        "Z1YkNEcwcJo4O9h1GlLs"
+      ]
+    },
+    {
+      "day": "2024-08-17",
+      "level": 11.43,
+      "ids": [
+        "GjvzwDemZulvXx1TazXG"
+      ]
+    },
+    {
+      "day": "2024-08-18",
+      "level": 12.21,
+      "ids": [
+        "cXDQhxi2u9QqvYpDehkv"
+      ]
+    },
+    {
+      "day": "2024-08-19",
+      "level": 12.5,
+      "ids": [
+        "XkHEEU0ONax9lzqLyXmS"
+      ]
+    },
+    {
+      "day": "2024-08-20",
+      "level": 12.57,
+      "ids": [
+        "rYeIxUR5yrmTdSaLw0yF"
+      ]
+    },
+    {
+      "day": "2024-08-21",
+      "level": 12.86,
+      "ids": [
+        "LKIUEmUmbBcxqQHlKt0d"
+      ]
+    },
+    {
+      "day": "2024-08-22",
+      "level": 13.53,
+      "ids": [
+        "ctyKrOmRRWNo9votpZnz"
+      ]
+    },
+    {
+      "day": "2024-08-23",
+      "level": 14.14,
+      "ids": [
+        "4DCK1t2Pm12r5r9oogpa"
+      ]
+    },
+    {
+      "day": "2024-08-24",
+      "level": 14.09,
+      "ids": [
+        "UhK6UZmVDCMdhzrugcKY"
+      ]
+    },
+    {
+      "day": "2024-08-25",
+      "level": 14.13,
+      "ids": [
+        "5Mu8lwH6VCTBF87XguQE"
+      ]
+    },
+    {
+      "day": "2024-08-26",
+      "level": 14.25,
+      "ids": [
+        "ASsWKZDyTlw2MeiybJlK"
+      ]
+    },
+    {
+      "day": "2024-08-27",
+      "level": 14.45,
+      "ids": [
+        "Nhe1JRolPhQWnmaBkopd"
+      ]
+    },
+    {
+      "day": "2024-08-28",
+      "level": 15.06,
+      "ids": [
+        "jy48g5BRUF00oVKZYNFW"
+      ]
+    },
+    {
+      "day": "2024-08-29",
+      "level": 14.87,
+      "ids": [
+        "IiZdPwY23ini29SIUu0p"
+      ]
+    },
+    {
+      "day": "2024-08-30",
+      "level": 14.04,
+      "ids": [
+        "uo2d7CRigewDDlTcOQbK"
+      ]
+    },
+    {
+      "day": "2024-08-31",
+      "level": 13.18,
+      "ids": [
+        "MJV30oTlzWZSl3pAoet9"
+      ]
+    },
+    {
+      "day": "2024-09-01",
+      "level": 12.48,
+      "ids": [
+        "TZTuuM5hiCWHhuGDdK4d"
+      ]
+    },
+    {
+      "day": "2024-09-02",
+      "level": 12.1,
+      "ids": [
+        "ZeThmXjqHXMGxgwCnfCs"
+      ]
+    },
+    {
+      "day": "2024-09-03",
+      "level": 11.86,
+      "ids": [
+        "MxnuOIsr5arIDJ71DIZc"
+      ]
+    },
+    {
+      "day": "2024-09-04",
+      "level": 11.53,
+      "ids": [
+        "gAC1RQlLIFWSqUh1wkIo"
+      ]
+    },
+    {
+      "day": "2024-09-05",
+      "level": 11.32,
+      "ids": [
+        "scfgQj40H3iKPsUu2lSk"
+      ]
+    },
+    {
+      "day": "2024-09-06",
+      "level": 11.04,
+      "ids": [
+        "4ZBhALBTvuppVoFhgo0I"
+      ]
+    },
+    {
+      "day": "2024-09-07",
+      "level": 10.95,
+      "ids": [
+        "VZ0jfPKnVAAWonUgy6vQ"
+      ]
+    },
+    {
+      "day": "2024-09-08",
+      "level": 10.94,
+      "ids": [
+        "ww8xGuiXXyB04Ah8zwFZ"
+      ]
+    },
+    {
+      "day": "2024-09-09",
+      "level": 11.6,
+      "ids": [
+        "uwVtVnUNvt7f9bmn9hQj"
+      ]
+    },
+    {
+      "day": "2024-09-10",
+      "level": 12.92,
+      "ids": [
+        "dHDEx64zmOUUae5iLJk5"
+      ]
+    },
+    {
+      "day": "2024-09-11",
+      "level": 14,
+      "ids": [
+        "MZNufZ3zAJUsCYzIO2jg"
+      ]
+    },
+    {
+      "day": "2024-09-12",
+      "level": 15.8,
+      "ids": [
+        "3Z8HDUmAwpizmWUtU0RY"
+      ]
+    },
+    {
+      "day": "2024-09-13",
+      "level": 16.27,
+      "ids": [
+        "937zXlz2S1C9eWH1WS2p"
+      ]
+    },
+    {
+      "day": "2024-09-14",
+      "level": 16.34,
+      "ids": [
+        "Bdvge2mD3kFtU2yv1mkf"
+      ]
+    },
+    {
+      "day": "2024-09-15",
+      "level": 15.8,
+      "ids": [
+        "nsZ8ZbaSp9EUy1JLWYhe"
+      ]
+    },
+    {
+      "day": "2024-09-16",
+      "level": 15.1,
+      "ids": [
+        "uSHQ7xIvSULTlurnyeQF"
+      ]
+    },
+    {
+      "day": "2024-09-17",
+      "level": 14.29,
+      "ids": [
+        "RtI1yXms3Fyf4Pu2YNht"
+      ]
+    },
+    {
+      "day": "2024-09-18",
+      "level": 13.16,
+      "ids": [
+        "6XJdco1igxumLbkzMy7K"
+      ]
+    },
+    {
+      "day": "2024-09-19",
+      "level": 12.22,
+      "ids": [
+        "bvGp9NgkXtDahkSDHlf2"
+      ]
+    },
+    {
+      "day": "2024-09-20",
+      "level": 11.52,
+      "ids": [
+        "wpSYgERCKPPbpDrCMpA2"
+      ]
+    },
+    {
+      "day": "2024-09-21",
+      "level": 11.1,
+      "ids": [
+        "gPebEcqR2aLTYryY6PjA"
+      ]
+    },
+    {
+      "day": "2024-09-22",
+      "level": 11.09,
+      "ids": [
+        "PnPfsIoXXMMZa4KtSi6p"
+      ]
+    },
+    {
+      "day": "2024-09-23",
+      "level": 10.94,
+      "ids": [
+        "9FPtrcvLPAGnsb2JfoIF"
+      ]
+    },
+    {
+      "day": "2024-09-24",
+      "level": 11.38,
+      "ids": [
+        "2gS2J6uuwJ89fOELHt0X"
+      ]
+    },
+    {
+      "day": "2024-09-25",
+      "level": 11.54,
+      "ids": [
+        "bxVvaXLoKTmRvX48puPI"
+      ]
+    },
+    {
+      "day": "2024-09-26",
+      "level": 11.13,
+      "ids": [
+        "QujcPgg4giOms2RMVr3G"
+      ]
+    },
+    {
+      "day": "2024-09-27",
+      "level": 10.64,
+      "ids": [
+        "PsCL1JQmVQZnFRbcgBjH"
+      ]
+    },
+    {
+      "day": "2024-09-28",
+      "level": 10.36,
+      "ids": [
+        "dX02RelOx7i6QeTnxMrX"
+      ]
+    },
+    {
+      "day": "2024-09-29",
+      "level": 9.94,
+      "ids": [
+        "8XioRFvyeVKsFrAsULBq"
+      ]
+    },
+    {
+      "day": "2024-09-30",
+      "level": 9.74,
+      "ids": [
+        "Sz60oMvpjrtY7jH62Fsj"
+      ]
+    },
+    {
+      "day": "2024-10-01",
+      "level": 9.77,
+      "ids": [
+        "EUDjxHVurcR80jFdkGjd"
+      ]
+    },
+    {
+      "day": "2024-10-02",
+      "level": 10.1,
+      "ids": [
+        "g8ZETADQc7ZnAreryBIr"
+      ]
+    },
+    {
+      "day": "2024-10-03",
+      "level": 10.56,
+      "ids": [
+        "xwsVvN5ahtBM5BApBtTA"
+      ]
+    },
+    {
+      "day": "2024-10-04",
+      "level": 10.99,
+      "ids": [
+        "EJAxlL33XW5VIcOTA5N7"
+      ]
+    },
+    {
+      "day": "2024-10-05",
+      "level": 10.62,
+      "ids": [
+        "gCunjUQnINLXPo60N52b"
+      ]
+    },
+    {
+      "day": "2024-10-06",
+      "level": 10.54,
+      "ids": [
+        "WSQ9J5sejHyjg2eaJtlg"
+      ]
+    },
+    {
+      "day": "2024-10-07",
+      "level": 10.32,
+      "ids": [
+        "vqDyulnxTk7l8RvDaOZP"
+      ]
+    },
+    {
+      "day": "2024-10-08",
+      "level": 10.01,
+      "ids": [
+        "EZSLzih6OjbJcKOUcXDT"
+      ]
+    },
+    {
+      "day": "2024-10-09",
+      "level": 9.65,
+      "ids": [
+        "pVhDBf3iG8DH08iVRTIo"
+      ]
+    },
+    {
+      "day": "2024-10-10",
+      "level": 9.43,
+      "ids": [
+        "pEQ3lmMH2sVY9Kj686my"
+      ]
+    },
+    {
+      "day": "2024-10-11",
+      "level": 9.1,
+      "ids": [
+        "eZEdT2AptmkmMz3heR4M"
+      ]
+    },
+    {
+      "day": "2024-10-12",
+      "level": 8.83,
+      "ids": [
+        "AaBgy0uejgS3OELkt4yG"
+      ]
+    },
+    {
+      "day": "2024-10-13",
+      "level": 8.67,
+      "ids": [
+        "foVareD5Uq4l3idYPlcN"
+      ]
+    },
+    {
+      "day": "2024-10-14",
+      "level": 8.53,
+      "ids": [
+        "jUrQH3T7shBBeIYJY2mC"
+      ]
+    },
+    {
+      "day": "2024-10-15",
+      "level": 8.4,
+      "ids": [
+        "2dkMgnzBtS0Dn5MjTUEb"
+      ]
+    },
+    {
+      "day": "2024-10-16",
+      "level": 8.3,
+      "ids": [
+        "kA2SMGeP8sV5D6JkPwGL"
+      ]
+    },
+    {
+      "day": "2024-10-17",
+      "level": 8.17,
+      "ids": [
+        "tRN43C77eipsBuRvZI58"
+      ]
+    },
+    {
+      "day": "2024-10-18",
+      "level": 8.1,
+      "ids": [
+        "NQnPaOIoERLctqDdSrql"
+      ]
+    },
+    {
+      "day": "2024-10-19",
+      "level": 8.13,
+      "ids": [
+        "hWq4di1WfHUcameon9pW"
+      ]
+    },
+    {
+      "day": "2024-10-20",
+      "level": 8.02,
+      "ids": [
+        "V5ZRgUSqyKJHeLCFGm1D"
+      ]
+    },
+    {
+      "day": "2024-10-21",
+      "level": 7.95,
+      "ids": [
+        "byx3OeHfsfTDpxaWJiK8"
+      ]
+    },
+    {
+      "day": "2024-10-22",
+      "level": 7.86,
+      "ids": [
+        "V7hjsWVYoRzDThsNyvLo"
+      ]
+    },
+    {
+      "day": "2024-10-23",
+      "level": 7.72,
+      "ids": [
+        "j9mpeApC6W61Ikt9ndLq"
+      ]
+    },
+    {
+      "day": "2024-10-24",
+      "level": 7.57,
+      "ids": [
+        "TScO1pymlolazSkNwlwz"
+      ]
+    },
+    {
+      "day": "2024-10-25",
+      "level": 7.52,
+      "ids": [
+        "yF3iybDjSsnnNXatbqGO"
+      ]
+    },
+    {
+      "day": "2024-10-26",
+      "level": 7.53,
+      "ids": [
+        "mA43Rd119XjpmOyWYbkt"
+      ]
+    },
+    {
+      "day": "2024-10-27",
+      "level": 7.38,
+      "ids": [
+        "7fV7LARidnWNwBgY3F9C"
+      ]
+    },
+    {
+      "day": "2024-10-28",
+      "level": 7.31,
+      "ids": [
+        "yVKTijsPPdF64Eizwzuv"
+      ]
+    },
+    {
+      "day": "2024-10-29",
+      "level": 7.2,
+      "ids": [
+        "Mlx9VPh9Fs62MyCm1uIm"
+      ]
+    },
+    {
+      "day": "2024-10-30",
+      "level": 7.25,
+      "ids": [
+        "hEjL0HFYfV15CoNyyGiK"
+      ]
+    },
+    {
+      "day": "2024-10-31",
+      "level": 7.17,
+      "ids": [
+        "k9KVAYJli5snsBPF8a5L"
+      ]
+    },
+    {
+      "day": "2024-11-01",
+      "level": 6.85,
+      "ids": [
+        "3KXtUgZ91I8aqs1jGJ0X"
+      ]
+    },
+    {
+      "day": "2024-11-02",
+      "level": 6.6,
+      "ids": [
+        "4mtcxuU2qXO9DkGtIqDh"
+      ]
+    },
+    {
+      "day": "2024-11-03",
+      "level": 6.56,
+      "ids": [
+        "59O2BDSLBtKVvl9mMDUu"
+      ]
+    },
+    {
+      "day": "2024-11-04",
+      "level": 6.48,
+      "ids": [
+        "2Kf8deCQtNqy9aLMLVJl"
+      ]
+    },
+    {
+      "day": "2024-11-05",
+      "level": 6.72,
+      "ids": [
+        "k3ZCNlccK64riUOvwbAD"
+      ]
+    },
+    {
+      "day": "2024-11-06",
+      "level": 6.81,
+      "ids": [
+        "zdAE1ANkkuHIsu2TcbnG"
+      ]
+    },
+    {
+      "day": "2024-11-07",
+      "level": 6.74,
+      "ids": [
+        "1pU3HTDhC7KfEKappr2k"
+      ]
+    },
+    {
+      "day": "2024-11-08",
+      "level": 6.57,
+      "ids": [
+        "gfRT5YDo1HOHzX1ICfFT"
+      ]
+    },
+    {
+      "day": "2024-11-09",
+      "level": 6.48,
+      "ids": [
+        "XZ0hTrls7hnuT32tnnhb"
+      ]
+    },
+    {
+      "day": "2024-11-10",
+      "level": 6.42,
+      "ids": [
+        "07QsZSnfXYKol4jyFpOI"
+      ]
+    },
+    {
+      "day": "2024-11-11",
+      "level": 6.61,
+      "ids": [
+        "JNL9bwj8FGT2zAhikGSg"
+      ]
+    },
+    {
+      "day": "2024-11-12",
+      "level": 6.66,
+      "ids": [
+        "k2MeWtkRp2uxSDcOOWiC"
+      ]
+    },
+    {
+      "day": "2024-11-13",
+      "level": 7.31,
+      "ids": [
+        "Tcwj2dxiFO7h2BxFDxaI"
+      ]
+    },
+    {
+      "day": "2024-11-14",
+      "level": 7.45,
+      "ids": [
+        "iGk0aja53i6GdzmKKin0"
+      ]
+    },
+    {
+      "day": "2024-11-15",
+      "level": 7.14,
+      "ids": [
+        "nwoanBurrOyjU8IzJavl"
+      ]
+    },
+    {
+      "day": "2024-11-16",
+      "level": 6.7,
+      "ids": [
+        "Kin0v0RozVphZ0TtOVoP"
+      ]
+    },
+    {
+      "day": "2024-11-17",
+      "level": 6.36,
+      "ids": [
+        "WeuTyNb5QB3gd6GNIT49"
+      ]
+    },
+    {
+      "day": "2024-11-18",
+      "level": 6.3,
+      "ids": [
+        "kH7q6xRW7xrYehWvIZK7"
+      ]
+    },
+    {
+      "day": "2024-11-19",
+      "level": 6.09,
+      "ids": [
+        "VFycJS5ON0yV3SOwfKUo"
+      ]
+    },
+    {
+      "day": "2024-11-20",
+      "level": 5.96,
+      "ids": [
+        "UINGjdhPs76qEQ4AQEoe"
+      ]
+    },
+    {
+      "day": "2024-11-21",
+      "level": 5.78,
+      "ids": [
+        "kZUD3nlcd4RWNhRhqTlb"
+      ]
+    },
+    {
+      "day": "2024-11-22",
+      "level": 5.75,
+      "ids": [
+        "fr915CbdSq2YyepGFeGo"
+      ]
+    },
+    {
+      "day": "2024-11-23",
+      "level": 5.89,
+      "ids": [
+        "Mo1LXbahxH5IgOQQdray"
+      ]
+    },
+    {
+      "day": "2024-11-24",
+      "level": 6.16,
+      "ids": [
+        "s9tG7qKRWZZI9k0eFjp5"
+      ]
+    },
+    {
+      "day": "2024-11-25",
+      "level": 6.25,
+      "ids": [
+        "kKPzmEMyMiOScK1vBKEM"
+      ]
+    },
+    {
+      "day": "2024-11-26",
+      "level": 6.15,
+      "ids": [
+        "tqj3deQWV8CZLaeN6zuC"
+      ]
+    },
+    {
+      "day": "2024-11-27",
+      "level": 5.95,
+      "ids": [
+        "CWtrsjsdXLdRR2LXxXtu"
+      ]
+    },
+    {
+      "day": "2024-11-28",
+      "level": 5.82,
+      "ids": [
+        "z3ujfH7fbIOyr85EUNcp"
+      ]
+    },
+    {
+      "day": "2024-11-29",
+      "level": 5.72,
+      "ids": [
+        "sWHSZNU2qeDNq9nXzu25"
+      ]
+    },
+    {
+      "day": "2024-11-30",
+      "level": 5.73,
+      "ids": [
+        "22fj9MX4xSRk7R1LwmmA"
+      ]
+    },
+    {
+      "day": "2024-12-01",
+      "level": 5.47,
+      "ids": [
+        "24CDEynEzdwUHSkgbwb8"
+      ]
+    },
+    {
+      "day": "2024-12-02",
+      "level": 5.32,
+      "ids": [
+        "DbaMgvYYeCKAeEfHAR1P"
+      ]
+    },
+    {
+      "day": "2024-12-03",
+      "level": 5.28,
+      "ids": [
+        "Vv1uymvZm7kZCoTCmzjP"
+      ]
+    },
+    {
+      "day": "2024-12-04",
+      "level": 5.33,
+      "ids": [
+        "nB5mHPmWxF5bHm7nIIF7"
+      ]
+    },
+    {
+      "day": "2024-12-05",
+      "level": 5.4,
+      "ids": [
+        "0L06mymAyDDg1xnGBE9T"
+      ]
+    },
+    {
+      "day": "2024-12-06",
+      "level": 5.34,
+      "ids": [
+        "tJCOtVojuyEKnszR3kUv"
+      ]
+    },
+    {
+      "day": "2024-12-07",
+      "level": 5.26,
+      "ids": [
+        "qCcHCwXkHhQDjyZRRjQT"
+      ]
+    },
+    {
+      "day": "2024-12-08",
+      "level": 5.17,
+      "ids": [
+        "QYcBi4POqGXQx4EHyLTi"
+      ]
+    },
+    {
+      "day": "2024-12-09",
+      "level": 5.16,
+      "ids": [
+        "m1qKOyXX8gKR8keNM9J9"
+      ]
+    },
+    {
+      "day": "2024-12-10",
+      "level": 5.2,
+      "ids": [
+        "XJLEGOuUxGGjVow2Ew9Z"
+      ]
+    },
+    {
+      "day": "2024-12-11",
+      "level": 5.38,
+      "ids": [
+        "wsWchaxrGKOplCdE9LY5"
+      ]
+    },
+    {
+      "day": "2024-12-12",
+      "level": 5.87,
+      "ids": [
+        "xMnQ3SSb3hPKevCN3jCD"
+      ]
+    },
+    {
+      "day": "2024-12-13",
+      "level": 6,
+      "ids": [
+        "Q8x1M8Wy88Wf7Xqbqx8V"
+      ]
+    },
+    {
+      "day": "2024-12-14",
+      "level": 5.86,
+      "ids": [
+        "uw2QSAdOZIjargVONAne"
+      ]
+    },
+    {
+      "day": "2024-12-15",
+      "level": 5.7,
+      "ids": [
+        "QZUk8dPN0tPB03O5nHcI"
+      ]
+    },
+    {
+      "day": "2024-12-16",
+      "level": 5.36,
+      "ids": [
+        "QKgrLNv9PuHMNAcLODQf"
+      ]
+    },
+    {
+      "day": "2024-12-17",
+      "level": 5.06,
+      "ids": [
+        "g4pOtTHatKdUDh34KKyR"
+      ]
+    },
+    {
+      "day": "2024-12-18",
+      "level": 5.15,
+      "ids": [
+        "gZiGFECO5y19hH5KNpwP"
+      ]
+    },
+    {
+      "day": "2024-12-19",
+      "level": 5.81,
+      "ids": [
+        "4Rtfh7Pgi4RZOmmFP1Ud"
+      ]
+    },
+    {
+      "day": "2024-12-20",
+      "level": 6.07,
+      "ids": [
+        "y9Orid2VmfNjlkfLjQAg"
+      ]
+    },
+    {
+      "day": "2024-12-21",
+      "level": 5.99,
+      "ids": [
+        "2YsWAjLH3mTin0t2JBvs"
+      ]
+    },
+    {
+      "day": "2024-12-22",
+      "level": 5.79,
+      "ids": [
+        "PxDY7WS0hD2wwZJCPZIQ"
+      ]
+    },
+    {
+      "day": "2024-12-23",
+      "level": 5.65,
+      "ids": [
+        "BK0Pt2KIlGxwGTBarIMN"
+      ]
+    },
+    {
+      "day": "2024-12-24",
+      "level": 5.58,
+      "ids": [
+        "J8qXfm5o9o8M2ZQjX56f"
+      ]
+    },
+    {
+      "day": "2024-12-25",
+      "level": 5.63,
+      "ids": [
+        "3RcoHMi0nJg0WlDFmZ1T"
+      ]
+    },
+    {
+      "day": "2024-12-26",
+      "level": 5.51,
+      "ids": [
+        "5UBynYmYT5fbB3eskL5O"
+      ]
+    },
+    {
+      "day": "2024-12-27",
+      "level": 5.37,
+      "ids": [
+        "wAEqG8YomfdKFQSFLkEt"
+      ]
+    },
+    {
+      "day": "2024-12-28",
+      "level": 5.32,
+      "ids": [
+        "Id9P3PRXuy8tKOm31YAa"
+      ]
+    },
+    {
+      "day": "2024-12-29",
+      "level": 5.37,
+      "ids": [
+        "dU5YnmGTWXKqnAlb9lGj"
+      ]
+    },
+    {
+      "day": "2024-12-30",
+      "level": 5.48,
+      "ids": [
+        "Q3rou7wniemYN6XnP4rV"
+      ]
+    },
+    {
+      "day": "2024-12-31",
+      "level": 5.46,
+      "ids": [
+        "saNY2RJIgVlrMsFQFHKe"
+      ]
+    },
+    {
+      "day": "2025-01-01",
+      "level": 5.36,
+      "ids": [
+        "K0Wz85JIYiTnZFGNRlX1"
+      ]
+    },
+    {
+      "day": "2025-01-02",
+      "level": 5.36,
+      "ids": [
+        "Tp3eHlMCvyKe3MsIvsXc"
+      ]
+    },
+    {
+      "day": "2025-01-03",
+      "level": 5.41,
+      "ids": [
+        "Q51HCHoyTZdvZHjorQo1"
+      ]
+    },
+    {
+      "day": "2025-01-04",
+      "level": 5.35,
+      "ids": [
+        "UitQhJz5gaPyYzQvKfTD"
+      ]
+    },
+    {
+      "day": "2025-01-05",
+      "level": 5.33,
+      "ids": [
+        "fm3koJ6n44Tv10aj75oa"
+      ]
+    },
+    {
+      "day": "2025-01-06",
+      "level": 5.24,
+      "ids": [
+        "KpLq9ItehrHWeR6okCLP"
+      ]
+    },
+    {
+      "day": "2025-01-07",
+      "level": 4.74,
+      "ids": [
+        "nbiIWsnpg8OehXJElL1b"
+      ]
+    },
+    {
+      "day": "2025-01-08",
+      "level": 4.42,
+      "ids": [
+        "gdmAqKEMOB5IPHKRTZKU"
+      ]
+    },
+    {
+      "day": "2025-01-09",
+      "level": 4.05,
+      "ids": [
+        "PwAQZvdUhrueSTqTtld6"
+      ]
+    },
+    {
+      "day": "2025-01-10",
+      "level": 4.24,
+      "ids": [
+        "dxEmxdM4tdPtvsWbSBvK"
+      ]
+    },
+    {
+      "day": "2025-01-11",
+      "level": 4.96,
+      "ids": [
+        "wagzos1MLutzPdlEdYYA"
+      ]
+    },
+    {
+      "day": "2025-01-12",
+      "level": 5.18,
+      "ids": [
+        "f1ENhoQZxr07LKpythEl"
+      ]
+    },
+    {
+      "day": "2025-01-13",
+      "level": 5.17,
+      "ids": [
+        "B3q1pau5weEZe18kz8j0"
+      ]
+    },
+    {
+      "day": "2025-01-14",
+      "level": 5.04,
+      "ids": [
+        "jppcokTALmefS6U9Zw0w"
+      ]
+    },
+    {
+      "day": "2025-01-15",
+      "level": 4.86,
+      "ids": [
+        "9sNB17ft2yf65c6deeC3"
+      ]
+    },
+    {
+      "day": "2025-01-16",
+      "level": 4.7,
+      "ids": [
+        "0Im3fmSmBHNfTkzLPOYV"
+      ]
+    },
+    {
+      "day": "2025-01-17",
+      "level": 4.62,
+      "ids": [
+        "PdlFTeArJ9UTAvmjvCkr"
+      ]
+    },
+    {
+      "day": "2025-01-18",
+      "level": 4.54,
+      "ids": [
+        "SiRL6TgpSKeT8ISM8Maw"
+      ]
+    },
+    {
+      "day": "2025-01-19",
+      "level": 4.54,
+      "ids": [
+        "oA606SuCuqamqIGoMLDG"
+      ]
+    },
+    {
+      "day": "2025-01-20",
+      "level": 4.57,
+      "ids": [
+        "qzR0PC4dNc8YUhzzeTY6"
+      ]
+    },
+    {
+      "day": "2025-01-21",
+      "level": 4.43,
+      "ids": [
+        "HScF4luKU3vNPfD8N0F5"
+      ]
+    },
+    {
+      "day": "2025-01-22",
+      "level": 4.36,
+      "ids": [
+        "QQ1OeKXmfjmi7FYrEhKc"
+      ]
+    },
+    {
+      "day": "2025-01-23",
+      "level": 4.28,
+      "ids": [
+        "mmHhrHPH4Qi0rkrJR8R4"
+      ]
+    },
+    {
+      "day": "2025-01-24",
+      "level": 4.29,
+      "ids": [
+        "TVaEqDE2rANK5d7w8wwz"
+      ]
+    },
+    {
+      "day": "2025-01-25",
+      "level": 4.43,
+      "ids": [
+        "CSSYpsfZmvk3A5ZkX7kj"
+      ]
+    },
+    {
+      "day": "2025-01-26",
+      "level": 4.56,
+      "ids": [
+        "EbctmOb7Mpy4mvOL9baI"
+      ]
+    },
+    {
+      "day": "2025-01-27",
+      "level": 4.71,
+      "ids": [
+        "vSHyVsHEXuDpE0FP0jw5"
+      ]
+    },
+    {
+      "day": "2025-01-28",
+      "level": 4.78,
+      "ids": [
+        "tUaLhf0zW7fz5yely4wa"
+      ]
+    },
+    {
+      "day": "2025-01-29",
+      "level": 4.57,
+      "ids": [
+        "FKEwwv1s8RcbhQCURzE5"
+      ]
+    },
+    {
+      "day": "2025-01-30",
+      "level": 4.45,
+      "ids": [
+        "ob4TrS7ARdYsdHFbh2jk"
+      ]
+    },
+    {
+      "day": "2025-01-31",
+      "level": 4.4,
+      "ids": [
+        "MhGHqFPX5FrboPJpnLa1"
+      ]
+    },
+    {
+      "day": "2025-02-01",
+      "level": 4.34,
+      "ids": [
+        "YI5zghVmwmTY9ktH8cpz"
+      ]
+    },
+    {
+      "day": "2025-02-02",
+      "level": 4.24,
+      "ids": [
+        "wY0stiW02cim1wk1rreY"
+      ]
+    },
+    {
+      "day": "2025-02-03",
+      "level": 4.13,
+      "ids": [
+        "cTiVdNWsdpIYh6lnEDYa"
+      ]
+    },
+    {
+      "day": "2025-02-04",
+      "level": 3.96,
+      "ids": [
+        "u6whjHGbSxTw8aAOFVqL"
+      ]
+    },
+    {
+      "day": "2025-02-05",
+      "level": 4.05,
+      "ids": [
+        "fIYhaA7PisR5JtuQ66VT"
+      ]
+    },
+    {
+      "day": "2025-02-06",
+      "level": 3.95,
+      "ids": [
+        "UyHlj88y2mQSoz3qGyfd"
+      ]
+    },
+    {
+      "day": "2025-02-07",
+      "level": 3.99,
+      "ids": [
+        "9sbTFEncmYNSGhblNF54"
+      ]
+    },
+    {
+      "day": "2025-02-08",
+      "level": 4.15,
+      "ids": [
+        "I9Y2mkYHPym5YtHn5vkj"
+      ]
+    },
+    {
+      "day": "2025-02-09",
+      "level": 4.25,
+      "ids": [
+        "ZkTLj7dxkdx9ys4UNPdm"
+      ]
+    },
+    {
+      "day": "2025-02-10",
+      "level": 4.41,
+      "ids": [
+        "qTalBmtxLUl3wt6XkyQN"
+      ]
+    },
+    {
+      "day": "2025-02-11",
+      "level": 4.75,
+      "ids": [
+        "XVLpMLM0nQPbbfodR2fk"
+      ]
+    },
+    {
+      "day": "2025-02-12",
+      "level": 4.6,
+      "ids": [
+        "ZTqCTVNIYnf5SOLdsWvz"
+      ]
+    },
+    {
+      "day": "2025-02-13",
+      "level": 4.4,
+      "ids": [
+        "9BOmgzffFtvD9zpP9onV"
+      ]
+    },
+    {
+      "day": "2025-02-14",
+      "level": 4.07,
+      "ids": [
+        "VDZ2hvTGpmqSnzH431Nz"
+      ]
+    },
+    {
+      "day": "2025-02-15",
+      "level": 3.72,
+      "ids": [
+        "X0azxW2Gw8GqVhTGKbaF"
+      ]
+    },
+    {
+      "day": "2025-02-16",
+      "level": 3.59,
+      "ids": [
+        "DyCFq45kTC8k2hPTt4lq"
+      ]
+    },
+    {
+      "day": "2025-02-17",
+      "level": 3.62,
+      "ids": [
+        "fi14Ii9M3TGJwSDY7Bem"
+      ]
+    },
+    {
+      "day": "2025-02-18",
+      "level": 3.53,
+      "ids": [
+        "LdIiMIAOxf8WLRhf3x6e"
+      ]
+    },
+    {
+      "day": "2025-02-19",
+      "level": 3.56,
+      "ids": [
+        "BD3PqOcoZNyOCybSxXy1"
+      ]
+    },
+    {
+      "day": "2025-02-20",
+      "level": 3.6,
+      "ids": [
+        "wquRZNRllTeyRELmsl1C"
+      ]
+    },
+    {
+      "day": "2025-02-21",
+      "level": 3.6,
+      "ids": [
+        "KmdOsCRlsGMxdRBBdhfl"
+      ]
+    },
+    {
+      "day": "2025-02-22",
+      "level": 3.62,
+      "ids": [
+        "FPvYWZJN0JDAjwUY7cdw"
+      ]
+    },
+    {
+      "day": "2025-02-23",
+      "level": 3.64,
+      "ids": [
+        "IjHOtpI37yIFDQWikqKK"
+      ]
+    },
+    {
+      "day": "2025-02-24",
+      "level": 3.6,
+      "ids": [
+        "yo4r2s8JdT7DNkWPzRPv"
+      ]
+    },
+    {
+      "day": "2025-02-25",
+      "level": 3.56,
+      "ids": [
+        "jjlk0eOPhcxQgXYeg8mK"
+      ]
+    },
+    {
+      "day": "2025-02-26",
+      "level": 3.62,
+      "ids": [
+        "WBZF85GBUHlPakU5DorP"
+      ]
+    },
+    {
+      "day": "2025-02-27",
+      "level": 3.8,
+      "ids": [
+        "RFxVHVQ72MakgDY2V5hT"
+      ]
+    },
+    {
+      "day": "2025-02-28",
+      "level": 4.09,
+      "ids": [
+        "xvtm3x0rXKLEu1cVd7jL"
+      ]
+    },
+    {
+      "day": "2025-03-01",
+      "level": 4.74,
+      "ids": [
+        "FLSmXCTEHlyL8RJtXcL1"
+      ]
+    },
+    {
+      "day": "2025-03-02",
+      "level": 5.21,
+      "ids": [
+        "YnDe3rxBJuCQKsTbAt7p"
+      ]
+    },
+    {
+      "day": "2025-03-03",
+      "level": 5.4,
+      "ids": [
+        "X08xT0ESvf1kyMLiBS9m"
+      ]
+    },
+    {
+      "day": "2025-03-04",
+      "level": 5.53,
+      "ids": [
+        "ubZUIpHKFD7wpimI0QzZ"
+      ]
+    },
+    {
+      "day": "2025-03-05",
+      "level": 5.5,
+      "ids": [
+        "v09rRVGHg6yPfE7rdLlN"
+      ]
+    },
+    {
+      "day": "2025-03-06",
+      "level": 5.39,
+      "ids": [
+        "BsmilqTGQ8C4Yk3qPNkq"
+      ]
+    },
+    {
+      "day": "2025-03-07",
+      "level": 5.4,
+      "ids": [
+        "ZL695dOya19kmw4AmFCi"
+      ]
+    },
+    {
+      "day": "2025-03-08",
+      "level": 5.36,
+      "ids": [
+        "vJc37RFdbWUpSYlWkinu"
+      ]
+    },
+    {
+      "day": "2025-03-09",
+      "level": 5.41,
+      "ids": [
+        "q7Tqmnt3fXhYEGfGKMO7"
+      ]
+    },
+    {
+      "day": "2025-03-10",
+      "level": 5.44,
+      "ids": [
+        "L3N10pbYyD0vqKGYDNQh"
+      ]
+    },
+    {
+      "day": "2025-03-11",
+      "level": 5.39,
+      "ids": [
+        "BwRc1bgumfizhI1ErGAO"
+      ]
+    },
+    {
+      "day": "2025-03-12",
+      "level": 5.37,
+      "ids": [
+        "UonwkIHPymsK788ORWWV"
+      ]
+    },
+    {
+      "day": "2025-03-13",
+      "level": 5.37,
+      "ids": [
+        "haOoPF8JNsZRpmASqHd0"
+      ]
+    },
+    {
+      "day": "2025-03-14",
+      "level": 5.36,
+      "ids": [
+        "NN8Tv6AepSM9MShz2t7p"
+      ]
+    },
+    {
+      "day": "2025-03-15",
+      "level": 5.3,
+      "ids": [
+        "jYycjBtUkpRyXfrtF6zK"
+      ]
+    },
+    {
+      "day": "2025-03-16",
+      "level": 5.32,
+      "ids": [
+        "4xFauLYQaBO6hBPMCpbX"
+      ]
+    },
+    {
+      "day": "2025-03-17",
+      "level": 5.44,
+      "ids": [
+        "lacZpFASMmbtYjF9ajmv"
+      ]
+    },
+    {
+      "day": "2025-03-18",
+      "level": 5.58,
+      "ids": [
+        "zK74hGKTU5oPjdqAbMsb"
+      ]
+    },
+    {
+      "day": "2025-03-19",
+      "level": 5.57,
+      "ids": [
+        "DlVjDsNL1i2Vz4WY3VUe"
+      ]
+    },
+    {
+      "day": "2025-03-20",
+      "level": 5.49,
+      "ids": [
+        "D46K5sIfE404kAMK5jxW"
+      ]
+    },
+    {
+      "day": "2025-03-21",
+      "level": 5.61,
+      "ids": [
+        "HE5THBF2IFxroKwiEvRE"
+      ]
+    },
+    {
+      "day": "2025-03-22",
+      "level": 5.84,
+      "ids": [
+        "wszo6NNe2mu2lvIC64ml"
+      ]
+    },
+    {
+      "day": "2025-03-23",
+      "level": 5.95,
+      "ids": [
+        "8m5B0Wny8jdLhNnZV0cP"
+      ]
+    },
+    {
+      "day": "2025-03-24",
+      "level": 5.74,
+      "ids": [
+        "wOVypZBYRME6QVhnpOmJ"
+      ]
+    },
+    {
+      "day": "2025-03-25",
+      "level": 5.43,
+      "ids": [
+        "FiAbXaP8hFkvCzZVtexS"
+      ]
+    },
+    {
+      "day": "2025-03-26",
+      "level": 5.31,
+      "ids": [
+        "KIg9rL9xT5KTQuP3tAni"
+      ]
+    },
+    {
+      "day": "2025-03-27",
+      "level": 5.18,
+      "ids": [
+        "TervvIGCe3RGKO2Ncrp9"
+      ]
+    },
+    {
+      "day": "2025-03-28",
+      "level": 5,
+      "ids": [
+        "vAjpUSvgejV9p06EorMc"
+      ]
+    },
+    {
+      "day": "2025-03-29",
+      "level": 4.82,
+      "ids": [
+        "4ooUPl8zmu8MBZijDW79"
+      ]
+    },
+    {
+      "day": "2025-03-30",
+      "level": 4.87,
+      "ids": [
+        "fTGJrbNzCNcLwsTazSbu"
+      ]
+    },
+    {
+      "day": "2025-03-31",
+      "level": 5.11,
+      "ids": [
+        "ANQoCJrKOXx932VEXRBG"
+      ]
+    },
+    {
+      "day": "2025-04-01",
+      "level": 5.26,
+      "ids": [
+        "AjYynCv4huJWlFoJta3B"
+      ]
+    },
+    {
+      "day": "2025-04-02",
+      "level": 5.45,
+      "ids": [
+        "mrfYqeEFcrXLXOwsIOPA"
+      ]
+    },
+    {
+      "day": "2025-04-03",
+      "level": 5.47,
+      "ids": [
+        "6mt6XmaS4sTWa2kWFaCf"
+      ]
+    },
+    {
+      "day": "2025-04-04",
+      "level": 5.36,
+      "ids": [
+        "bpA4F7MCCr9WsPU3ZSEZ"
+      ]
+    },
+    {
+      "day": "2025-04-05",
+      "level": 5.34,
+      "ids": [
+        "RcAu8YMzH3dneWxtEERO"
+      ]
+    },
+    {
+      "day": "2025-04-06",
+      "level": 5.46,
+      "ids": [
+        "G7m2m5t6XAcq0zk1rf1B"
+      ]
+    },
+    {
+      "day": "2025-04-07",
+      "level": 5.5,
+      "ids": [
+        "T3maCL0dVMxG0ExBuqJm"
+      ]
+    },
+    {
+      "day": "2025-04-08",
+      "level": 5.51,
+      "ids": [
+        "gkbYkpx5KrwjNdm7dOuC"
+      ]
+    },
+    {
+      "day": "2025-04-09",
+      "level": 5.62,
+      "ids": [
+        "f2YSaXOq7v4MNkRZB04R"
+      ]
+    },
+    {
+      "day": "2025-04-10",
+      "level": 5.53,
+      "ids": [
+        "4MCfGSIGMMWp7DiuvcuK"
+      ]
+    },
+    {
+      "day": "2025-04-11",
+      "level": 5.45,
+      "ids": [
+        "h2bhJ3SSDNQrCNGmOR4R"
+      ]
+    },
+    {
+      "day": "2025-04-12",
+      "level": 5.42,
+      "ids": [
+        "wQjVaLSQcxqY8F1vLVKW"
+      ]
+    },
+    {
+      "day": "2025-04-13",
+      "level": 5.25,
+      "ids": [
+        "oLFy6G6v83I5HaBLVu75"
+      ]
+    },
+    {
+      "day": "2025-04-14",
+      "level": 4.92,
+      "ids": [
+        "PYXeruz2xOI9QX533r3g"
+      ]
+    },
+    {
+      "day": "2025-04-15",
+      "level": 4.4,
+      "ids": [
+        "UeS9i53igOCzzaS2x1zG"
+      ]
+    },
+    {
+      "day": "2025-04-16",
+      "level": 4.45,
+      "ids": [
+        "3W5mt1kdvqj6sEFRd4i4"
+      ]
+    },
+    {
+      "day": "2025-04-17",
+      "level": 4.59,
+      "ids": [
+        "MY2wQbkwp5u4bLuuapSV"
+      ]
+    },
+    {
+      "day": "2025-04-18",
+      "level": 4.66,
+      "ids": [
+        "k3aFbHhxDfq5tb9COt4c"
+      ]
+    },
+    {
+      "day": "2025-04-19",
+      "level": 4.68,
+      "ids": [
+        "SZV7Lr5ogzR6EQ31DUIv"
+      ]
+    },
+    {
+      "day": "2025-04-20",
+      "level": 4.65,
+      "ids": [
+        "obs1bSIjqfWh1v3UQ48d"
+      ]
+    },
+    {
+      "day": "2025-04-21",
+      "level": 4.65,
+      "ids": [
+        "mUs6P4RArRTz6d5D7wXe"
+      ]
+    },
+    {
+      "day": "2025-04-22",
+      "level": 4.5,
+      "ids": [
+        "RnNpFMqmqnDPaOAPKa5C"
+      ]
+    },
+    {
+      "day": "2025-04-23",
+      "level": 4.56,
+      "ids": [
+        "eyEXaifE3NGWikm5gquo"
+      ]
+    },
+    {
+      "day": "2025-04-24",
+      "level": 4.61,
+      "ids": [
+        "mDOjw8o7xS3ClnfRLEqc"
+      ]
+    },
+    {
+      "day": "2025-04-25",
+      "level": 4.68,
+      "ids": [
+        "JhurfZ3TwaDkbVYMySFK"
+      ]
+    },
+    {
+      "day": "2025-04-26",
+      "level": 4.8,
+      "ids": [
+        "ekBcz56xcfTzVTxhahht"
+      ]
+    },
+    {
+      "day": "2025-04-27",
+      "level": 4.96,
+      "ids": [
+        "l7l32SyF56znFf5VsMuP"
+      ]
+    },
+    {
+      "day": "2025-04-28",
+      "level": 4.9,
+      "ids": [
+        "SdAiv6TbH21tJMABE3tt"
+      ]
+    },
+    {
+      "day": "2025-04-29",
+      "level": 4.95,
+      "ids": [
+        "L7jYVNzHPtfE0HlLMDn4"
+      ]
+    },
+    {
+      "day": "2025-04-30",
+      "level": 4.95,
+      "ids": [
+        "VZ2i7GVCDEQyT8rhHFLf"
+      ]
+    },
+    {
+      "day": "2025-05-01",
+      "level": 4.93,
+      "ids": [
+        "FP9Nm7AVNdz5fToqzTam"
+      ]
+    },
+    {
+      "day": "2025-05-02",
+      "level": 4.8,
+      "ids": [
+        "kLfWcWWRAceMXEcSoXcy"
+      ]
+    },
+    {
+      "day": "2025-05-03",
+      "level": 4.62,
+      "ids": [
+        "9n2c5UgOX1IYYk5jcpN8"
+      ]
+    },
+    {
+      "day": "2025-05-04",
+      "level": 4.53,
+      "ids": [
+        "9Jgm5VbcyHhtk0Vapd3R"
+      ]
+    },
+    {
+      "day": "2025-05-05",
+      "level": 4.58,
+      "ids": [
+        "EOklN0AutA1NMoY0VUgm"
+      ]
+    },
+    {
+      "day": "2025-05-06",
+      "level": 4.55,
+      "ids": [
+        "KPSQtxaBP7zoAFoVGYuB"
+      ]
+    },
+    {
+      "day": "2025-05-07",
+      "level": 4.63,
+      "ids": [
+        "Yv7Li8FNGLonItFlxbao"
+      ]
+    },
+    {
+      "day": "2025-05-08",
+      "level": 4.85,
+      "ids": [
+        "qQFxwP6M12dAfrzfdtEq"
+      ]
+    },
+    {
+      "day": "2025-05-09",
+      "level": 4.8,
+      "ids": [
+        "4kidcOv2QVwiuANIesLE"
+      ]
+    },
+    {
+      "day": "2025-05-10",
+      "level": 4.59,
+      "ids": [
+        "20OX4gHqddRcu3BDWSEq"
+      ]
+    },
+    {
+      "day": "2025-05-11",
+      "level": 4.53,
+      "ids": [
+        "79VqgbuPAT8A9w75R3rv"
+      ]
+    },
+    {
+      "day": "2025-05-12",
+      "level": 4.5,
+      "ids": [
+        "hDd9Hg0SGq2Q8iLg1Qri"
+      ]
+    },
+    {
+      "day": "2025-05-13",
+      "level": 4.36,
+      "ids": [
+        "2tYEWyHBhWP8T5H2V8me"
+      ]
+    },
+    {
+      "day": "2025-05-14",
+      "level": 4.5,
+      "ids": [
+        "lnCXdH3lgvZMfmjVo810"
+      ]
+    },
+    {
+      "day": "2025-05-15",
+      "level": 4.73,
+      "ids": [
+        "gaXKICxc2bjINjA546Rw"
+      ]
+    },
+    {
+      "day": "2025-05-16",
+      "level": 4.9,
+      "ids": [
+        "HGq9r2WmojnQ9IpDYWt2"
+      ]
+    },
+    {
+      "day": "2025-05-17",
+      "level": 4.86,
+      "ids": [
+        "KTpfliLyAdjBH4KO1aQd"
+      ]
+    },
+    {
+      "day": "2025-05-18",
+      "level": 4.81,
+      "ids": [
+        "wf4I7AVsGJC2Pes1MT5T"
+      ]
+    },
+    {
+      "day": "2025-05-19",
+      "level": 4.76,
+      "ids": [
+        "EjYVsX6m9wc2Xq8VQ1bw"
+      ]
+    },
+    {
+      "day": "2025-05-20",
+      "level": 4.98,
+      "ids": [
+        "FE0kddaCFzamVftsdGiV"
+      ]
+    },
+    {
+      "day": "2025-05-21",
+      "level": 5.11,
+      "ids": [
+        "QUrfak70LjBophPBQ1Qm"
+      ]
+    },
+    {
+      "day": "2025-05-22",
+      "level": 5.2,
+      "ids": [
+        "YnG1oWs0WNoIgQuHVl8g"
+      ]
+    },
+    {
+      "day": "2025-05-23",
+      "level": 5.26,
+      "ids": [
+        "kKpv8fFxInHvV9liGd9p"
+      ]
+    },
+    {
+      "day": "2025-05-24",
+      "level": 5.61,
+      "ids": [
+        "8FeD5FDBdrrDVcXwWiBM"
+      ]
+    },
+    {
+      "day": "2025-05-25",
+      "level": 6.08,
+      "ids": [
+        "V8WdkkEhZhOet6XlHydO"
+      ]
+    },
+    {
+      "day": "2025-05-26",
+      "level": 6.05,
+      "ids": [
+        "xWF8Hw0OYR3ZoTSrnJme"
+      ]
+    },
+    {
+      "day": "2025-05-27",
+      "level": 6.35,
+      "ids": [
+        "mtOCLthRWFKbGH5xI9tw"
+      ]
+    },
+    {
+      "day": "2025-05-28",
+      "level": 6.57,
+      "ids": [
+        "EQKaLNof1lGWhvQ0gGn8"
+      ]
+    },
+    {
+      "day": "2025-05-29",
+      "level": 6.41,
+      "ids": [
+        "CeDizEjOhLQnIC58OKXr"
+      ]
+    },
+    {
+      "day": "2025-05-30",
+      "level": 6.32,
+      "ids": [
+        "rvwVOAfoZ711xtU0qPFs"
+      ]
+    },
+    {
+      "day": "2025-05-31",
+      "level": 6.38,
+      "ids": [
+        "DMTJUmbKutSm7JjlRHm0"
+      ]
+    },
+    {
+      "day": "2025-06-01",
+      "level": 6.31,
+      "ids": [
+        "LXFrEOYbDBTh05s7letP"
+      ]
+    },
+    {
+      "day": "2025-06-02",
+      "level": 6.08,
+      "ids": [
+        "CEkS52YP44BiymwLgVR1"
+      ]
+    },
+    {
+      "day": "2025-06-03",
+      "level": 5.89,
+      "ids": [
+        "clRX3RCCTB6vc2IE15Hl"
+      ]
+    },
+    {
+      "day": "2025-06-04",
+      "level": 5.78,
+      "ids": [
+        "JZPMknqRRNIB0ka8qAK0"
+      ]
+    },
+    {
+      "day": "2025-06-05",
+      "level": 5.63,
+      "ids": [
+        "APV1gIW9QWsle1JXDOsq"
+      ]
+    },
+    {
+      "day": "2025-06-06",
+      "level": 5.42,
+      "ids": [
+        "MZlA4EW8SmVD0S9cIDWF"
+      ]
+    },
+    {
+      "day": "2025-06-07",
+      "level": 5.41,
+      "ids": [
+        "ZUtBFiZxrO751QwPllX3"
+      ]
+    },
+    {
+      "day": "2025-06-08",
+      "level": 5.32,
+      "ids": [
+        "NVW7EbuFl4sn1wzwosME"
+      ]
+    },
+    {
+      "day": "2025-06-09",
+      "level": 5.18,
+      "ids": [
+        "ciuwshW3M5vOxqFW7Ib5"
+      ]
+    },
+    {
+      "day": "2025-06-10",
+      "level": 5.08,
+      "ids": [
+        "XhnaBBjZzgQgXXp5xqlT"
+      ]
+    },
+    {
+      "day": "2025-06-11",
+      "level": 5.12,
+      "ids": [
+        "4RKxP9cJgnAXszdPCqVQ"
+      ]
+    },
+    {
+      "day": "2025-06-12",
+      "level": 5.08,
+      "ids": [
+        "l6CL4kQ1xSLOMexSNZGW"
+      ]
+    },
+    {
+      "day": "2025-06-13",
+      "level": 5.36,
+      "ids": [
+        "YhWPz1Dn6UhIGcpAqMGq"
+      ]
+    },
+    {
+      "day": "2025-06-14",
+      "level": 6.01,
+      "ids": [
+        "dVd3rZv3pfRdEiuOuAus"
+      ]
+    },
+    {
+      "day": "2025-06-15",
+      "level": 6.58,
+      "ids": [
+        "A5CjHsZDRVUpQptJh7tX"
+      ]
+    },
+    {
+      "day": "2025-06-16",
+      "level": 6.63,
+      "ids": [
+        "JQJlqkAUulNjNJijglg5"
+      ]
+    },
+    {
+      "day": "2025-06-17",
+      "level": 6.42,
+      "ids": [
+        "5KencR0j1hkGNAApheep"
+      ]
+    },
+    {
+      "day": "2025-06-18",
+      "level": 6.01,
+      "ids": [
+        "4eLkSFxRps7ChuwhGCjF"
+      ]
+    },
+    {
+      "day": "2025-06-19",
+      "level": 5.84,
+      "ids": [
+        "xDrQT602o7ZgYvOLACZ3"
+      ]
+    },
+    {
+      "day": "2025-06-20",
+      "level": 5.77,
+      "ids": [
+        "WGk9pjWltXtEcDYmrFFA"
+      ]
+    },
+    {
+      "day": "2025-06-21",
+      "level": 5.75,
+      "ids": [
+        "5QAL7qge5FJ6E5Rpb4Ra"
+      ]
+    },
+    {
+      "day": "2025-06-22",
+      "level": 5.92,
+      "ids": [
+        "a5Zj9SxFBpJ0jRAsM2B2"
+      ]
+    },
+    {
+      "day": "2025-06-23",
+      "level": 6.34,
+      "ids": [
+        "X1XHq2sH4GooidMoDo3N"
+      ]
+    },
+    {
+      "day": "2025-06-24",
+      "level": 6.88,
+      "ids": [
+        "DWq9H7Gna4giSk7V7JwN"
+      ]
+    },
+    {
+      "day": "2025-06-25",
+      "level": 7.04,
+      "ids": [
+        "wLWtRn2pl6rzyYlTjzuK"
+      ]
+    },
+    {
+      "day": "2025-06-26",
+      "level": 7.16,
+      "ids": [
+        "TqhiXVXSpzQckXtDbGRl"
+      ]
+    },
+    {
+      "day": "2025-06-27",
+      "level": 7.54,
+      "ids": [
+        "95nYVlzRQ5ZHzBtsTIDV"
+      ]
+    },
+    {
+      "day": "2025-06-28",
+      "level": 8.17,
+      "ids": [
+        "xaYUldmARQej9WuDR83B"
+      ]
+    },
+    {
+      "day": "2025-06-29",
+      "level": 8.18,
+      "ids": [
+        "9IbDHMcPka4nNNqItUwt"
+      ]
+    },
+    {
+      "day": "2025-06-30",
+      "level": 8.13,
+      "ids": [
+        "BCucOvXIZmJalz6jDPxk"
+      ]
+    },
+    {
+      "day": "2025-07-01",
+      "level": 8.27,
+      "ids": [
+        "ExcxAb63kLdd9KBVGM1Y"
+      ]
+    },
+    {
+      "day": "2025-07-02",
+      "level": 8.37,
+      "ids": [
+        "jekmcG83qz6992sNy72m"
+      ]
+    },
+    {
+      "day": "2025-07-03",
+      "level": 8.6,
+      "ids": [
+        "VE5MG5bXzdxr04ItKPeO"
+      ]
+    },
+    {
+      "day": "2025-07-04",
+      "level": 9.17,
+      "ids": [
+        "9xvh6riWoAh7EBDxpXfN"
+      ]
+    },
+    {
+      "day": "2025-07-05",
+      "level": 9.26,
+      "ids": [
+        "w0TBVO8OQ3oSW04ilFpJ"
+      ]
+    },
+    {
+      "day": "2025-07-06",
+      "level": 8.89,
+      "ids": [
+        "1yzG9aneeVi08jgfWjhw"
+      ]
+    },
+    {
+      "day": "2025-07-07",
+      "level": 8.82,
+      "ids": [
+        "tOaXHcGkJKzjpEJaTafm"
+      ]
+    },
+    {
+      "day": "2025-07-08",
+      "level": 9.12,
+      "ids": [
+        "epNbBFnBohNwj2QQH0jx"
+      ]
+    },
+    {
+      "day": "2025-07-09",
+      "level": 9.16,
+      "ids": [
+        "eGS0QwZPorNTXbwfHfff"
+      ]
+    },
+    {
+      "day": "2025-07-10",
+      "level": 9.08,
+      "ids": [
+        "mrKefk3d0KLdJBPkPlFO"
+      ]
+    },
+    {
+      "day": "2025-07-11",
+      "level": 9.11,
+      "ids": [
+        "XE2M4A9CBSSlBMbD5jFg"
+      ]
+    },
+    {
+      "day": "2025-07-12",
+      "level": 9.38,
+      "ids": [
+        "FgO7f8aE4Vuvr6DT7WJq"
+      ]
+    },
+    {
+      "day": "2025-07-13",
+      "level": 9.46,
+      "ids": [
+        "1LgtcmCMN9FQledrwk6F"
+      ]
+    },
+    {
+      "day": "2025-07-14",
+      "level": 9.27,
+      "ids": [
+        "LgpeaTtblAMJrT6kw0Gq"
+      ]
+    },
+    {
+      "day": "2025-07-15",
+      "level": 9.14,
+      "ids": [
+        "cOKkIFvFqcV8rquUVhuV"
+      ]
+    },
+    {
+      "day": "2025-07-16",
+      "level": 9.4,
+      "ids": [
+        "PgxFUQPTA2YZbhLAPKpo"
+      ]
+    },
+    {
+      "day": "2025-07-17",
+      "level": 9.97,
+      "ids": [
+        "iCTi2tRSKAiPf84pm1dI"
+      ]
+    },
+    {
+      "day": "2025-07-18",
+      "level": 10.8,
+      "ids": [
+        "7kVX90tSqrD5Iecm4raE"
+      ]
+    },
+    {
+      "day": "2025-07-19",
+      "level": 11.02,
+      "ids": [
+        "WfUV4RlvmJxeglaGbDyq"
+      ]
+    },
+    {
+      "day": "2025-07-20",
+      "level": 10.84,
+      "ids": [
+        "hsJJakHbpToMkBunSmJ3"
+      ]
+    },
+    {
+      "day": "2025-07-21",
+      "level": 10.81,
+      "ids": [
+        "Z32uQNhmPMgYRZmIupj2"
+      ]
+    },
+    {
+      "day": "2025-07-22",
+      "level": 11,
+      "ids": [
+        "1Xg7xpS90mHpHKEMvhtA"
+      ]
+    },
+    {
+      "day": "2025-07-23",
+      "level": 11.8,
+      "ids": [
+        "Y6rv5jl1vnkk1ecAGgQt"
+      ]
+    },
+    {
+      "day": "2025-07-24",
+      "level": 15.04,
+      "ids": [
+        "J0dUG0kKAHllZlnYAioq"
+      ]
+    },
+    {
+      "day": "2025-07-25",
+      "level": 13.88,
+      "ids": [
+        "Rji0ncW6JdUgHkxLh01a"
+      ]
+    },
+    {
+      "day": "2025-07-26",
+      "level": 12.38,
+      "ids": [
+        "fRfwNKGYt0517uCOS2w5"
+      ]
+    },
+    {
+      "day": "2025-07-27",
+      "level": 12.28,
+      "ids": [
+        "jP1gKQZN9kjQnissgfHR"
+      ]
+    },
+    {
+      "day": "2025-07-28",
+      "level": 13.71,
+      "ids": [
+        "4T810HvVxWYkt98GnP6b"
+      ]
+    },
+    {
+      "day": "2025-07-29",
+      "level": 14.34,
+      "ids": [
+        "6iH1cuDRnq5YuAsZrdHP"
+      ]
+    },
+    {
+      "day": "2025-07-30",
+      "level": 14.31,
+      "ids": [
+        "4JAmavzPIs5oW7YXLb13"
+      ]
+    },
+    {
+      "day": "2025-07-31",
+      "level": 13.98,
+      "ids": [
+        "rllNKoQEC2v3lxAyPKGc"
+      ]
+    },
+    {
+      "day": "2025-08-01",
+      "level": 13.36,
+      "ids": [
+        "OilVKTGY9tQd22DvnnWj"
+      ]
+    },
+    {
+      "day": "2025-08-02",
+      "level": 12.9,
+      "ids": [
+        "HyuAgWq6AitQQvWKgHLr"
+      ]
+    },
+    {
+      "day": "2025-08-03",
+      "level": 13,
+      "ids": [
+        "OIkzZr4vax1yU1rKpvT6"
+      ]
+    },
+    {
+      "day": "2025-08-04",
+      "level": 12.17,
+      "ids": [
+        "IMEmbvSAqioReZdhRYki"
+      ]
+    },
+    {
+      "day": "2025-08-05",
+      "level": 11.42,
+      "ids": [
+        "fnxzo005X7LuxRdwXad9"
+      ]
+    },
+    {
+      "day": "2025-08-06",
+      "level": 10.98,
+      "ids": [
+        "ltHJy1Qo9MNa9pYzialu"
+      ]
+    },
+    {
+      "day": "2025-08-07",
+      "level": 10.78,
+      "ids": [
+        "0x1aq4PrrPqjqaeUAqej"
+      ]
+    },
+    {
+      "day": "2025-08-08",
+      "level": 10.79,
+      "ids": [
+        "xy596IU5vOD1QxKhHWGT"
+      ]
+    },
+    {
+      "day": "2025-08-09",
+      "level": 10.94,
+      "ids": [
+        "nPiL6IB7MxhCxAjDYn6a"
+      ]
+    },
+    {
+      "day": "2025-08-10",
+      "level": 11.15,
+      "ids": [
+        "BOIUzoISEuR9b8vzmroU"
+      ]
+    },
+    {
+      "day": "2025-08-11",
+      "level": 11.29,
+      "ids": [
+        "8vQExYKvOPnJrTuqTH7K"
+      ]
+    },
+    {
+      "day": "2025-08-12",
+      "level": 11.22,
+      "ids": [
+        "m50KziGbSCAUkjdf5uz0"
+      ]
+    },
+    {
+      "day": "2025-08-13",
+      "level": 11.11,
+      "ids": [
+        "1rulduZnQLHZAzYVa3q3"
+      ]
+    },
+    {
+      "day": "2025-08-14",
+      "level": 11.11,
+      "ids": [
+        "moQj63WUAP9vlu8W04iv"
+      ]
+    },
+    {
+      "day": "2025-08-15",
+      "level": 10.87,
+      "ids": [
+        "LelWZwOY3KzsR7VaRW7C"
+      ]
+    },
+    {
+      "day": "2025-08-16",
+      "level": 10.81,
+      "ids": [
+        "hpUMytFGmondZIIFXoxb"
+      ]
+    },
+    {
+      "day": "2025-08-17",
+      "level": 11.18,
+      "ids": [
+        "qATRysugQsfeZehpt23J"
+      ]
+    },
+    {
+      "day": "2025-08-18",
+      "level": 11.01,
+      "ids": [
+        "SF64o24LQmAh2fUWeqbj"
+      ]
+    },
+    {
+      "day": "2025-08-19",
+      "level": 10.35,
+      "ids": [
+        "GFZ5fX90JxUHiXwtRAcL"
+      ]
+    },
+    {
+      "day": "2025-08-20",
+      "level": 10.25,
+      "ids": [
+        "UR4wzRcKUViZhkZsjzam"
+      ]
+    },
+    {
+      "day": "2025-08-21",
+      "level": 10.36,
+      "ids": [
+        "y9brFl40Ktj1wI3Gi0L9"
+      ]
+    },
+    {
+      "day": "2025-08-22",
+      "level": 10.4,
+      "ids": [
+        "JkjnYM7O7HrcgwnTMF1h"
+      ]
+    },
+    {
+      "day": "2025-08-23",
+      "level": 10.4,
+      "ids": [
+        "1Nwp6H0LksgEiveSog5N"
+      ]
+    },
+    {
+      "day": "2025-08-24",
+      "level": 10.42,
+      "ids": [
+        "zL1LG6kv3MvxXCgf4hYL"
+      ]
+    },
+    {
+      "day": "2025-08-25",
+      "level": 10.84,
+      "ids": [
+        "Jv1Kl3ZiDbwKc0huMHA2"
+      ]
+    },
+    {
+      "day": "2025-08-26",
+      "level": 11.15,
+      "ids": [
+        "wzkmHWBfijUdfEBvCa5L"
+      ]
+    },
+    {
+      "day": "2025-08-27",
+      "level": 11.36,
+      "ids": [
+        "3aVGAKnuBPL1XkpAorKP"
+      ]
+    },
+    {
+      "day": "2025-08-28",
+      "level": 11.27,
+      "ids": [
+        "qVOp5mjrJJPbR6rXKh9W"
+      ]
+    },
+    {
+      "day": "2025-08-29",
+      "level": 11.4,
+      "ids": [
+        "hyeFxAt7kI64raHNDPoT"
+      ]
+    },
+    {
+      "day": "2025-08-30",
+      "level": 11.13,
+      "ids": [
+        "9NKpOPNu6ZSNmKoR8NkV"
+      ]
+    },
+    {
+      "day": "2025-08-31",
+      "level": 10.99,
+      "ids": [
+        "uFdwV6LfShNkytpua6v0"
+      ]
+    },
+    {
+      "day": "2025-09-01",
+      "level": 11.16,
+      "ids": [
+        "FloOYiOABDJ4vHdWVG47"
+      ]
+    },
+    {
+      "day": "2025-09-02",
+      "level": 11.16,
+      "ids": [
+        "sYQgUK6qjSDSMVd66jZY"
+      ]
+    },
+    {
+      "day": "2025-09-03",
+      "level": 11,
+      "ids": [
+        "3ojxw1wXrkoIAze2yLxU"
+      ]
+    },
+    {
+      "day": "2025-09-04",
+      "level": 10.61,
+      "ids": [
+        "JgOhL7mjVKjkyhNIMw8c"
+      ]
+    },
+    {
+      "day": "2025-09-05",
+      "level": 10.28,
+      "ids": [
+        "MrHcJ4SFwe4DSnZSZVGr"
+      ]
+    },
+    {
+      "day": "2025-09-06",
+      "level": 9.96,
+      "ids": [
+        "5VGvg2HPtC5SazeTUwRV"
+      ]
+    },
+    {
+      "day": "2025-09-07",
+      "level": 9.71,
+      "ids": [
+        "RUBpeDrPrCFsF43g20m3"
+      ]
+    },
+    {
+      "day": "2025-09-08",
+      "level": 9.35,
+      "ids": [
+        "xrlpqdBSRQsr0sInYzW5"
+      ]
+    },
+    {
+      "day": "2025-09-09",
+      "level": 9.17,
+      "ids": [
+        "D1r44oJDjCgJ4Wqgvo8H"
+      ]
+    },
+    {
+      "day": "2025-09-10",
+      "level": 9.3,
+      "ids": [
+        "H3axsMa17DX7xllfEgfT"
+      ]
+    },
+    {
+      "day": "2025-09-11",
+      "level": 9.27,
+      "ids": [
+        "P5gOxTQQgGt4kVvTkJwe"
+      ]
+    },
+    {
+      "day": "2025-09-12",
+      "level": 9.1,
+      "ids": [
+        "VSg4WFsTV85DdKaj4tNP"
+      ]
+    },
+    {
+      "day": "2025-09-13",
+      "level": 8.94,
+      "ids": [
+        "U9DvR1DfCs6hr6paJ46e"
+      ]
+    },
+    {
+      "day": "2025-09-14",
+      "level": 9.08,
+      "ids": [
+        "v1nydNPMyjWqyZT0eWcK"
+      ]
+    },
+    {
+      "day": "2025-09-15",
+      "level": 9.13,
+      "ids": [
+        "MMbzAQbgxnzsNC2U5I2x"
+      ]
+    },
+    {
+      "day": "2025-09-16",
+      "level": 9.3,
+      "ids": [
+        "63OmROhhumjlW69Frm5f"
+      ]
+    },
+    {
+      "day": "2025-09-17",
+      "level": 9.71,
+      "ids": [
+        "uInHpsYj4wPtaMukfYd0"
+      ]
+    },
+    {
+      "day": "2025-09-18",
+      "level": 10.02,
+      "ids": [
+        "Iut3JCUWd6j7qhxkdR8y"
+      ]
+    },
+    {
+      "day": "2025-09-19",
+      "level": 10.36,
+      "ids": [
+        "pyWxQGwvn8qpzUS0gce3"
+      ]
+    },
+    {
+      "day": "2025-09-20",
+      "level": 10.2,
+      "ids": [
+        "IWxXO4p0j8tqrkq02Xn2"
+      ]
+    },
+    {
+      "day": "2025-09-21",
+      "level": 10.11,
+      "ids": [
+        "YCYMAncvNDgHbP1755B2"
+      ]
+    },
+    {
+      "day": "2025-09-22",
+      "level": 9.83,
+      "ids": [
+        "dJl17HsfbDG6y4lGcdo8"
+      ]
+    },
+    {
+      "day": "2025-09-23",
+      "level": 9.68,
+      "ids": [
+        "gqXRwGTB6XY2AFfoI5Z4"
+      ]
+    },
+    {
+      "day": "2025-09-24",
+      "level": 9.71,
+      "ids": [
+        "RwNT0TkRDLA6CbBeptRX"
+      ]
+    },
+    {
+      "day": "2025-09-25",
+      "level": 10,
+      "ids": [
+        "UONvTaGlUOFc7HfG8nbp"
+      ]
+    },
+    {
+      "day": "2025-09-26",
+      "level": 10.11,
+      "ids": [
+        "n3YDkDu9GHfgeZRqrpef"
+      ]
+    },
+    {
+      "day": "2025-09-27",
+      "level": 10.28,
+      "ids": [
+        "w9BbgkU1VQcAMIrjCXvg"
+      ]
+    },
+    {
+      "day": "2025-09-28",
+      "level": 10.36,
+      "ids": [
+        "qhfv5uumx5k1r68TQSOg"
+      ]
+    },
+    {
+      "day": "2025-09-29",
+      "level": 10.04,
+      "ids": [
+        "5tkhGFX39wtPK1xYoQD1"
+      ]
+    },
+    {
+      "day": "2025-09-30",
+      "level": 9.67,
+      "ids": [
+        "N8oOQwMvT7FijrioBGkc"
+      ]
+    },
+    {
+      "day": "2025-10-01",
+      "level": 11.05,
+      "ids": [
+        "B4p1mX1yWrzVIGt5XHG4"
+      ]
+    },
+    {
+      "day": "2025-10-02",
+      "level": 11.58,
+      "ids": [
+        "xGwUnYQAo1x6bEGGyFEg"
+      ]
+    },
+    {
+      "day": "2025-10-03",
+      "level": 10.75,
+      "ids": [
+        "7WSi2mVUK1CbiRDfZykG"
+      ]
+    },
+    {
+      "day": "2025-10-04",
+      "level": 10.51,
+      "ids": [
+        "ejIUBy1gAHGjCjZFCDYn"
+      ]
+    },
+    {
+      "day": "2025-10-05",
+      "level": 10.66,
+      "ids": [
+        "GwW7IpSm90knzesy0vT0"
+      ]
+    },
+    {
+      "day": "2025-10-06",
+      "level": 10.6,
+      "ids": [
+        "Z4MKbO2qqgfSRzC6gaQG"
+      ]
+    },
+    {
+      "day": "2025-10-07",
+      "level": 10.21,
+      "ids": [
+        "7cO89but40pITx7Vya0T"
+      ]
+    },
+    {
+      "day": "2025-10-08",
+      "level": 10.17,
+      "ids": [
+        "JsYM3m169AeOgx57nraH"
+      ]
+    },
+    {
+      "day": "2025-10-09",
+      "level": 10.48,
+      "ids": [
+        "LWU6ysy7vqa3hOd0dvmo"
+      ]
+    },
+    {
+      "day": "2025-10-10",
+      "level": 10.6,
+      "ids": [
+        "0vssdIpdsuqeenRx7zGF"
+      ]
+    },
+    {
+      "day": "2025-10-11",
+      "level": 10.56,
+      "ids": [
+        "UKYCkCLcPhdGIt7eeIT5"
+      ]
+    },
+    {
+      "day": "2025-10-12",
+      "level": 10.32,
+      "ids": [
+        "bge7nDOn1Akde78IW2Bi"
+      ]
+    },
+    {
+      "day": "2025-10-13",
+      "level": 9.85,
+      "ids": [
+        "DIQdTeVS1a2hugoMMFNd"
+      ]
+    },
+    {
+      "day": "2025-10-14",
+      "level": 9.76,
+      "ids": [
+        "0gOSoRArXB1a7QswTYrd"
+      ]
+    },
+    {
+      "day": "2025-10-15",
+      "level": 9.7,
+      "ids": [
+        "cAeY7ohUAn8T9hl4JHUp"
+      ]
+    },
+    {
+      "day": "2025-10-16",
+      "level": 9.71,
+      "ids": [
+        "nWzKt1aXxMzfbJXyFdMu"
+      ]
+    },
+    {
+      "day": "2025-10-17",
+      "level": 9.52,
+      "ids": [
+        "JIq7f7pzvNxfz2zI0Sjs"
+      ]
+    },
+    {
+      "day": "2025-10-18",
+      "level": 9.32,
+      "ids": [
+        "iP3NSnp4uyPK8Mt4ltfZ"
+      ]
+    },
+    {
+      "day": "2025-10-19",
+      "level": 9.34,
+      "ids": [
+        "wQ5GR1UegDhWQB3ChToT"
+      ]
+    },
+    {
+      "day": "2025-10-20",
+      "level": 9.5,
+      "ids": [
+        "PYw0WeevsGUC49qgXkXM"
+      ]
+    },
+    {
+      "day": "2025-10-21",
+      "level": 9.56,
+      "ids": [
+        "otumEBmd07zYlQLPHhUc"
+      ]
+    },
+    {
+      "day": "2025-10-22",
+      "level": 9.4,
+      "ids": [
+        "nRWRXSh79EMz0p4YC0CI"
+      ]
+    },
+    {
+      "day": "2025-10-23",
+      "level": 9.03,
+      "ids": [
+        "41IOzR2pm3wbieeyUNil"
+      ]
+    },
+    {
+      "day": "2025-10-24",
+      "level": 8.93,
+      "ids": [
+        "ViQG0RhxDiwWqy5t1QQc"
+      ]
+    },
+    {
+      "day": "2025-10-25",
+      "level": 8.94,
+      "ids": [
+        "7DibsLGZgQiy0WLUKUm9"
+      ]
+    },
+    {
+      "day": "2025-10-26",
+      "level": 8.83,
+      "ids": [
+        "4PPSmeb48PumILrhUdQZ"
+      ]
+    },
+    {
+      "day": "2025-10-27",
+      "level": 8.68,
+      "ids": [
+        "xrXoY7JDG0SRQ1K48brR"
+      ]
+    },
+    {
+      "day": "2025-10-28",
+      "level": 8.47,
+      "ids": [
+        "Ycb6pvEd1YbYzmT9XwMe"
+      ]
+    },
+    {
+      "day": "2025-10-29",
+      "level": 8.45,
+      "ids": [
+        "yIobdet1QhKhM0T9KVFn"
+      ]
+    },
+    {
+      "day": "2025-10-30",
+      "level": 8.3,
+      "ids": [
+        "TvsWxcTn1kB87nDIIqEN"
+      ]
+    },
+    {
+      "day": "2025-10-31",
+      "level": 8.21,
+      "ids": [
+        "eYXxbAOySoN7bAvWmDdb"
+      ]
+    },
+    {
+      "day": "2025-11-01",
+      "level": 8.08,
+      "ids": [
+        "xilDdMMIQmcGW8KCSmAX"
+      ]
+    },
+    {
+      "day": "2025-11-02",
+      "level": 8.03,
+      "ids": [
+        "UtfOPJd0F6Qv2SXUcnoW"
+      ]
+    },
+    {
+      "day": "2025-11-03",
+      "level": 8.09,
+      "ids": [
+        "rcp2HeOSNdhLgjea2AQY"
+      ]
+    },
+    {
+      "day": "2025-11-04",
+      "level": 8.05,
+      "ids": [
+        "VWfOdAoAR9JIINjM9ifo"
+      ]
+    },
+    {
+      "day": "2025-11-05",
+      "level": 8.18,
+      "ids": [
+        "SeOGcUT149YCPOkYG3Yp"
+      ]
+    },
+    {
+      "day": "2025-11-06",
+      "level": 8.32,
+      "ids": [
+        "JPxulVlMWYrI3FIN4cZf"
+      ]
+    },
+    {
+      "day": "2025-11-07",
+      "level": 8.27,
+      "ids": [
+        "1j1op5tZKGZDfWD92VoV"
+      ]
+    },
+    {
+      "day": "2025-11-08",
+      "level": 8.13,
+      "ids": [
+        "7PbAtwJx4L9l1FPbIg88"
+      ]
+    },
+    {
+      "day": "2025-11-09",
+      "level": 8.09,
+      "ids": [
+        "vGkh2bGohPlaolrJVSUm"
+      ]
+    },
+    {
+      "day": "2025-11-10",
+      "level": 8.27,
+      "ids": [
+        "RIr6rtBKPC1YrxdbdTUS"
+      ]
+    },
+    {
+      "day": "2025-11-11",
+      "level": 8.34,
+      "ids": [
+        "vl6sGnspzwcQKfBWi0L4"
+      ]
+    },
+    {
+      "day": "2025-11-12",
+      "level": 8.29,
+      "ids": [
+        "oLOjgQIlr9pX8UUFM7tg"
+      ]
+    },
+    {
+      "day": "2025-11-13",
+      "level": 8.24,
+      "ids": [
+        "MWnfasnDgpksr5mCZl8D"
+      ]
+    },
+    {
+      "day": "2025-11-14",
+      "level": 8.35,
+      "ids": [
+        "c915topMs9ZYDCWWYFe6"
+      ]
+    },
+    {
+      "day": "2025-11-15",
+      "level": 8.55,
+      "ids": [
+        "sA64vcglevWqX2OwjzsK"
+      ]
+    },
+    {
+      "day": "2025-11-16",
+      "level": 8.28,
+      "ids": [
+        "cc1mRov9Z3Jw2XER5QIc"
+      ]
+    },
+    {
+      "day": "2025-11-17",
+      "level": 8.03,
+      "ids": [
+        "9KRQvqTA1CZvDsgIVkju"
+      ]
+    },
+    {
+      "day": "2025-11-18",
+      "level": 7.86,
+      "ids": [
+        "BphxXk3JuJl6hTiBaxgK"
+      ]
+    },
+    {
+      "day": "2025-11-19",
+      "level": 7.8,
+      "ids": [
+        "yVQa3FjYdxztBmbOv8Y0"
+      ]
+    },
+    {
+      "day": "2025-11-20",
+      "level": 7.76,
+      "ids": [
+        "pmz2OZK6kn7iZbi9JmMz"
+      ]
+    },
+    {
+      "day": "2025-11-21",
+      "level": 7.74,
+      "ids": [
+        "uzHN0BzjiURp0XOrLh2u"
+      ]
+    },
+    {
+      "day": "2025-11-22",
+      "level": 7.8,
+      "ids": [
+        "Uk78e0P0b0nNw4op8oif"
+      ]
+    },
+    {
+      "day": "2025-11-23",
+      "level": 7.7,
+      "ids": [
+        "sPyVQGIOHo2wa9f6l2kC"
+      ]
+    },
+    {
+      "day": "2025-11-24",
+      "level": 7.44,
+      "ids": [
+        "FlZ3dIozVNKZInP2rSvq"
+      ]
+    },
+    {
+      "day": "2025-11-25",
+      "level": 7.08,
+      "ids": [
+        "eXikhPMIebtw8vqOz3XZ"
+      ]
+    },
+    {
+      "day": "2025-11-26",
+      "level": 6.76,
+      "ids": [
+        "4fNrPJXSHakrh6l53zks"
+      ]
+    },
+    {
+      "day": "2025-11-27",
+      "level": 6.48,
+      "ids": [
+        "PCJlTKvWRIrcVmcHh3cw"
+      ]
+    },
+    {
+      "day": "2025-11-28",
+      "level": 6.2,
+      "ids": [
+        "PjKWSxd0WToxN5LJLPll"
+      ]
+    },
+    {
+      "day": "2025-11-29",
+      "level": 6.04,
+      "ids": [
+        "s93NtlejUlcC9p6sxPV5"
+      ]
+    },
+    {
+      "day": "2025-11-30",
+      "level": 6.34,
+      "ids": [
+        "244Ukkz9CEbCUp5sBrHl"
+      ]
+    },
+    {
+      "day": "2025-12-01",
+      "level": 6.11,
+      "ids": [
+        "58agaUhRnNvWB2CGT9kS"
+      ]
+    },
+    {
+      "day": "2025-12-02",
+      "level": 5.9,
+      "ids": [
+        "99Fiw32b7zPnH6WihcX8"
+      ]
+    },
+    {
+      "day": "2025-12-03",
+      "level": 5.97,
+      "ids": [
+        "mz2ubmQnzQQdt75IAcxt"
+      ]
+    },
+    {
+      "day": "2025-12-04",
+      "level": 5.88,
+      "ids": [
+        "KYsj9bf2JZWn2MZJq0NO"
+      ]
+    },
+    {
+      "day": "2025-12-05",
+      "level": 5.8,
+      "ids": [
+        "v8yFX0zcXqnd0Ab4MAwE"
+      ]
+    },
+    {
+      "day": "2025-12-06",
+      "level": 5.72,
+      "ids": [
+        "fuin7v6rxWrLetvjQ4xG"
+      ]
+    },
+    {
+      "day": "2025-12-07",
+      "level": 5.61,
+      "ids": [
+        "lDrPlwewqZgLohHSKK9b"
+      ]
+    },
+    {
+      "day": "2025-12-08",
+      "level": 5.56,
+      "ids": [
+        "qikmG5ASVebGbyavpieS"
+      ]
+    },
+    {
+      "day": "2025-12-09",
+      "level": 5.48,
+      "ids": [
+        "fDp0ORVrlIpE9QdnFEqG"
+      ]
+    },
+    {
+      "day": "2025-12-10",
+      "level": 5.31,
+      "ids": [
+        "O5UPXFe65MB3fK8hlgDF"
+      ]
+    },
+    {
+      "day": "2025-12-11",
+      "level": 5.64,
+      "ids": [
+        "c5sRzxhd4pE1jjnOK1kC"
+      ]
+    },
+    {
+      "day": "2025-12-12",
+      "level": 6.22,
+      "ids": [
+        "tSAg9nGIqs3xFaIixc1c"
+      ]
+    },
+    {
+      "day": "2025-12-13",
+      "level": 6.57,
+      "ids": [
+        "pSjNcYjX3Fn5nxSGlxWY"
+      ]
+    },
+    {
+      "day": "2025-12-14",
+      "level": 6.78,
+      "ids": [
+        "0jlDNnFtaKps2QfhOymO"
+      ]
+    },
+    {
+      "day": "2025-12-15",
+      "level": 6.61,
+      "ids": [
+        "dOjVHFrfrs0qBjU1T0T5"
+      ]
+    },
+    {
+      "day": "2025-12-16",
+      "level": 6.59,
+      "ids": [
+        "jJIDfjXu8YlBNGYTGRN1"
+      ]
+    },
+    {
+      "day": "2025-12-17",
+      "level": 6.7,
+      "ids": [
+        "21gkqoVzq9UYO1v5gSpH"
+      ]
+    },
+    {
+      "day": "2025-12-18",
+      "level": 6.55,
+      "ids": [
+        "TLiPRk7fi1dSyGcSdmYg"
+      ]
+    },
+    {
+      "day": "2025-12-19",
+      "level": 6.29,
+      "ids": [
+        "TUTj4w2qnPgVh6U62jPw"
+      ]
+    },
+    {
+      "day": "2025-12-20",
+      "level": 5.98,
+      "ids": [
+        "knYIt0Yz09M9QvyJUtOc"
+      ]
+    },
+    {
+      "day": "2025-12-21",
+      "level": 5.66,
+      "ids": [
+        "ZeZiuwYj3vHLWHKmruZM"
+      ]
+    },
+    {
+      "day": "2025-12-22",
+      "level": 5.32,
+      "ids": [
+        "4L8XhwDSmvOR6qpGFCAx"
+      ]
+    },
+    {
+      "day": "2025-12-23",
+      "level": 4.97,
+      "ids": [
+        "sXtDpo4zv46YKXbZzupC"
+      ]
+    },
+    {
+      "day": "2025-12-24",
+      "level": 5.15,
+      "ids": [
+        "BjLT7G06MVYgiCllWp2I"
+      ]
+    },
+    {
+      "day": "2025-12-25",
+      "level": 5.19,
+      "ids": [
+        "BFL9D2jAejbyEJJbBftg"
+      ]
+    },
+    {
+      "day": "2025-12-26",
+      "level": 5.09,
+      "ids": [
+        "ZJnFhvLwBpYs2RBifbRF"
+      ]
+    },
+    {
+      "day": "2025-12-27",
+      "level": 4.98,
+      "ids": [
+        "ieUni2ZxT9mFk4BhMlFy"
+      ]
+    },
+    {
+      "day": "2025-12-28",
+      "level": 5.06,
+      "ids": [
+        "awDspMbGTkknsvQ1R3qR"
+      ]
+    },
+    {
+      "day": "2025-12-29",
+      "level": 5.2,
+      "ids": [
+        "nRTJe1pCCGFBvxyY9zXB"
+      ]
+    },
+    {
+      "day": "2025-12-30",
+      "level": 5.28,
+      "ids": [
+        "YL0IjUq0zLQ2EjlPNhSb"
+      ]
+    },
+    {
+      "day": "2025-12-31",
+      "level": 5.22,
+      "ids": [
+        "rWUdDA7XqAJvpxeILunO"
+      ]
+    },
+    {
+      "day": "2026-01-01",
+      "level": 5.42,
+      "ids": [
+        "S7uKME3DvsNXifviSRnK"
+      ]
+    },
+    {
+      "day": "2026-01-02",
+      "level": 5.4,
+      "ids": [
+        "ziogKUAZX585nAgUurRp"
+      ]
+    },
+    {
+      "day": "2026-01-03",
+      "level": 5.273333333333333,
+      "ids": [
+        "yqhkb9xrOTbcQPTI3pUl",
+        "ZE9fvgO9SSEYUC58aDZj",
+        "ZgZ5SrCRe1xEdks0yES6"
+      ]
+    },
+    {
+      "day": "2026-01-04",
+      "level": 5.206666666666667,
+      "ids": [
+        "L8z3x8A8OdG6M9JS2NfH",
+        "roJFn1f8DWLDw9XnAJhG",
+        "U75BEzb5eqhpUIBQEO4a"
+      ]
+    },
+    {
+      "day": "2026-01-05",
+      "level": 5.466666666666668,
+      "ids": [
+        "4MzRSJ99MxWyOrnkk7fG",
+        "807BCuSWvArzALLJnHTu",
+        "pr7ehsIKqo3YZ81Cpv0Q"
+      ]
+    },
+    {
+      "day": "2026-01-06",
+      "level": 5.526666666666667,
+      "ids": [
+        "79pCRHHlzMpUkFMWZ0mH",
+        "d3y7UGXoww5Dr4pVURnF",
+        "nV0zMgH6OF4y2Xpsfsx3"
+      ]
+    },
+    {
+      "day": "2026-01-07",
+      "level": 5.453333333333333,
+      "ids": [
+        "7KCoKtWHgWDlNDw5TANu",
+        "EQU2azQi3zViGGjt2fto",
+        "thXvago6eqrdv5Ce5Oxo"
+      ]
+    },
+    {
+      "day": "2026-01-08",
+      "level": 5.47,
+      "ids": [
+        "d3ozKIA9H0sEPeqS9kW3",
+        "H52CJui3fYP1G6F86AAV",
+        "OrYnvyVwMLbcnDLVjphb"
+      ]
+    },
+    {
+      "day": "2026-01-09",
+      "level": 5.59,
+      "ids": [
+        "N2MwzCGtmXc9jh8B1YiA"
+      ]
+    },
+    {
+      "day": "2026-01-10",
+      "level": 5.666666666666667,
+      "ids": [
+        "6LJSWF8uTwmqQF08m06X",
+        "8LcdeSrl93zx5wZLjynE",
+        "oC39UXQ8eH1JHu9ZwxI3"
+      ]
+    },
+    {
+      "day": "2026-01-11",
+      "level": 5.744999999999999,
+      "ids": [
+        "Pk8vVqqWHMed8npA2loe",
+        "tifaPkpML0kz9Xrstmu8"
+      ]
+    },
+    {
+      "day": "2026-01-12",
+      "level": 5.95,
+      "ids": [
+        "BLd4KIKzN2TlF6XWqgii",
+        "cVeruu3Zmx9mMkwmbSTj"
+      ]
+    },
+    {
+      "day": "2026-01-13",
+      "level": 5.970000000000001,
+      "ids": [
+        "sziYYrroZ73N2GKnvZE3",
+        "xIXjPOrCQhURLuyDsC0u"
+      ]
+    },
+    {
+      "day": "2026-01-14",
+      "level": 6.09,
+      "ids": [
+        "3VaJlN2UmkJ80B3EE5ko"
+      ]
+    },
+    {
+      "day": "2026-01-15",
+      "level": 5.98,
+      "ids": [
+        "WneLiUrLJT5iE6spQnwx"
+      ]
+    },
+    {
+      "day": "2026-01-16",
+      "level": 5.76,
+      "ids": [
+        "JI6mbaH18F2RpGJVle41"
+      ]
+    },
+    {
+      "day": "2026-01-17",
+      "level": 5.66,
+      "ids": [
+        "BNYuxM7l7DmKw5WeYdEH"
+      ]
+    },
+    {
+      "day": "2026-01-18",
+      "level": 5.58,
+      "ids": [
+        "gowxRC53wkEutMtwQZuT"
+      ]
+    },
+    {
+      "day": "2026-01-19",
+      "level": 5.5,
+      "ids": [
+        "1MVDCILSGWe0yVDaft7C"
+      ]
+    },
+    {
+      "day": "2026-01-20",
+      "level": 5.35,
+      "ids": [
+        "eKtaPqi8cw6zDielrNr3"
+      ]
+    },
+    {
+      "day": "2026-01-21",
+      "level": 5.45,
+      "ids": [
+        "z1CpbJ4W88a4iGEpwinH"
+      ]
+    },
+    {
+      "day": "2026-01-22",
+      "level": 5.4,
+      "ids": [
+        "nKEK4H5meCRXGbSjGuo0"
+      ]
+    },
+    {
+      "day": "2026-01-23",
+      "level": 5.05,
+      "ids": [
+        "2ZuBsYiQSkzbdXe0mgcX"
+      ]
+    },
+    {
+      "day": "2026-01-24",
+      "level": 4.83,
+      "ids": [
+        "9ThFrX0N5GBTu7iaM1vJ"
+      ]
+    },
+    {
+      "day": "2026-01-25",
+      "level": 4.61,
+      "ids": [
+        "dwigA9TeUKSjOspmulKL"
+      ]
+    },
+    {
+      "day": "2026-01-26",
+      "level": 4.55,
+      "ids": [
+        "fSqjFQX94sPJdKpwRNph"
+      ]
+    },
+    {
+      "day": "2026-01-27",
+      "level": 4.41,
+      "ids": [
+        "ANRWSddOfMq4JGctrN4v"
+      ]
+    },
+    {
+      "day": "2026-01-28",
+      "level": 4.59,
+      "ids": [
+        "29E4PVDnTcSp4z4puqCZ"
+      ]
+    },
+    {
+      "day": "2026-01-29",
+      "level": 4.65,
+      "ids": [
+        "ogBB2c56XajVIPhQcSeG"
+      ]
+    },
+    {
+      "day": "2026-01-30",
+      "level": 4.68,
+      "ids": [
+        "CdiWJ0gXeMtFGEefYnQR"
+      ]
+    },
+    {
+      "day": "2026-01-31",
+      "level": 4.74,
+      "ids": [
+        "pchkPyHmKGON1zA5eJiI"
+      ]
+    },
+    {
+      "day": "2026-02-01",
+      "level": 4.75,
+      "ids": [
+        "GM4phhxbz6Ber8KhkeoP"
+      ]
+    },
+    {
+      "day": "2026-02-02",
+      "level": 4.74,
+      "ids": [
+        "FDB8WyJDws23sgWr5xQK"
+      ]
+    },
+    {
+      "day": "2026-02-03",
+      "level": 4.65,
+      "ids": [
+        "ctZ3LBTGS02iZvozCGLn"
+      ]
+    },
+    {
+      "day": "2026-02-04",
+      "level": 4.6,
+      "ids": [
+        "qdaml4Hh8RoiNPfL30nn"
+      ]
+    },
+    {
+      "day": "2026-02-05",
+      "level": 4.53,
+      "ids": [
+        "uRyVYnJnsLF528ct7VFh"
+      ]
+    },
+    {
+      "day": "2026-02-06",
+      "level": 4.45,
+      "ids": [
+        "WYZ0lHNQCSjlv15RR7pg"
+      ]
+    },
+    {
+      "day": "2026-02-07",
+      "level": 4.48,
+      "ids": [
+        "359jtC74v7muYf1MT0pE"
+      ]
+    },
+    {
+      "day": "2026-02-08",
+      "level": 4.5,
+      "ids": [
+        "YXFfTNChBCrY4dKs6wpx"
+      ]
+    },
+    {
+      "day": "2026-02-09",
+      "level": 4.25,
+      "ids": [
+        "EaRz830JFa7k7PxeUanl"
+      ]
+    },
+    {
+      "day": "2026-02-10",
+      "level": 3.88,
+      "ids": [
+        "GzwHnaYb47SYDfvHBtoc"
+      ]
+    },
+    {
+      "day": "2026-02-11",
+      "level": 3.93,
+      "ids": [
+        "V4Y7Wb7TpYuVw3oQ0Lcj"
+      ]
+    },
+    {
+      "day": "2026-02-12",
+      "level": 4.03,
+      "ids": [
+        "Txe5bodGBtiFeiFyQZHz"
+      ]
+    },
+    {
+      "day": "2026-02-13",
+      "level": 4.14,
+      "ids": [
+        "b7ERn4zEhLCwqyDV4OSK"
+      ]
+    },
+    {
+      "day": "2026-02-14",
+      "level": 4.23,
+      "ids": [
+        "CbS5x1h7qRoTpskP2Gwz"
+      ]
+    },
+    {
+      "day": "2026-02-15",
+      "level": 4.43,
+      "ids": [
+        "x3O95SAr6JMXDJB6NSio"
+      ]
+    },
+    {
+      "day": "2026-02-16",
+      "level": 4.72,
+      "ids": [
+        "1Tw6GUcy1vAuQt6pl4mG"
+      ]
+    },
+    {
+      "day": "2026-02-17",
+      "level": 4.71,
+      "ids": [
+        "M1mqNX0oBhQ9t3D8vBXY"
+      ]
+    },
+    {
+      "day": "2026-02-18",
+      "level": 4.58,
+      "ids": [
+        "Likha0TNwnFfZ2xozeKF"
+      ]
+    },
+    {
+      "day": "2026-02-19",
+      "level": 4.51,
+      "ids": [
+        "C8isQlIraPLBCyLAHGw0"
+      ]
+    },
+    {
+      "day": "2026-02-20",
+      "level": 4.39,
+      "ids": [
+        "Ec0Hyy4fc0zcYNiduwxr"
+      ]
+    },
+    {
+      "day": "2026-02-21",
+      "level": 4.38,
+      "ids": [
+        "hiCaHAKYuNLREj0k5Wh5"
+      ]
+    },
+    {
+      "day": "2026-02-22",
+      "level": 4.6,
+      "ids": [
+        "Q111pJ3Ou85unJprdSta"
+      ]
+    },
+    {
+      "day": "2026-02-23",
+      "level": 4.88,
+      "ids": [
+        "2lTPMLC9WYhpl1c5p0dg"
+      ]
+    },
+    {
+      "day": "2026-02-24",
+      "level": 5.01,
+      "ids": [
+        "8YiN0RLyC7yRjJKU4qUY"
+      ]
+    },
+    {
+      "day": "2026-02-25",
+      "level": 5.19,
+      "ids": [
+        "pjb6uoSXchrHW7RMCVhU"
+      ]
+    },
+    {
+      "day": "2026-02-26",
+      "level": 5.14,
+      "ids": [
+        "Fz6kCvfMRVsoBUXBXogJ"
+      ]
+    },
+    {
+      "day": "2026-02-27",
+      "level": 5.04,
+      "ids": [
+        "uC8OMrQMLeiZJK2ubkmB"
+      ]
+    },
+    {
+      "day": "2026-02-28",
+      "level": 4.9,
+      "ids": [
+        "pTSrsUdRDbfk0j0MnsrW"
+      ]
+    },
+    {
+      "day": "2026-03-01",
+      "level": 4.8,
+      "ids": [
+        "HbsmNxRf7PfDIECZDI7k"
+      ]
+    },
+    {
+      "day": "2026-03-02",
+      "level": 4.67,
+      "ids": [
+        "jKQjdZrLETB21MYCeCd3"
+      ]
+    },
+    {
+      "day": "2026-03-03",
+      "level": 4.59,
+      "ids": [
+        "7DxhzTXxQIBsDCRO1Zkh"
+      ]
+    },
+    {
+      "day": "2026-03-04",
+      "level": 4.72,
+      "ids": [
+        "7RH3RKondHJ3rG5dGJRD"
+      ]
+    },
+    {
+      "day": "2026-03-05",
+      "level": 5.04,
+      "ids": [
+        "dQt0vOWvpFtrva01fo2K"
+      ]
+    },
+    {
+      "day": "2026-03-06",
+      "level": 5.09,
+      "ids": [
+        "nAdVJkZppBpSJOXBh5Cq"
+      ]
+    },
+    {
+      "day": "2026-03-07",
+      "level": 4.99,
+      "ids": [
+        "A0fyHCzZhSr3iOXsx9Uq"
+      ]
+    },
+    {
+      "day": "2026-03-08",
+      "level": 5.21,
+      "ids": [
+        "yKu1tOTF8A36jX8XtAoH"
+      ]
+    },
+    {
+      "day": "2026-03-09",
+      "level": 5.35,
+      "ids": [
+        "XNly7h2gCWjNKNKW3CF0"
+      ]
+    },
+    {
+      "day": "2026-03-10",
+      "level": 5.57,
+      "ids": [
+        "tub7ul6rdK1eK4vVrVGj"
+      ]
+    },
+    {
+      "day": "2026-03-11",
+      "level": 5.8,
+      "ids": [
+        "iGp4Wg9p60iDRoT80ePd"
+      ]
+    },
+    {
+      "day": "2026-03-12",
+      "level": 5.85,
+      "ids": [
+        "cr6sJw2DN3Y3Fe9TETeg"
+      ]
+    },
+    {
+      "day": "2026-03-13",
+      "level": 5.86,
+      "ids": [
+        "KG3JJ6qqQM9N6YdmZ2OH"
+      ]
+    },
+    {
+      "day": "2026-03-14",
+      "level": 5.94,
+      "ids": [
+        "GBPcj4FCQngoRxp7S9mc"
+      ]
+    },
+    {
+      "day": "2026-03-15",
+      "level": 5.96,
+      "ids": [
+        "K790mcG8zQUiCQbtqVCI"
+      ]
+    },
+    {
+      "day": "2026-03-16",
+      "level": 6.04,
+      "ids": [
+        "pRDigOhECuziShVwoE9p"
+      ]
+    },
+    {
+      "day": "2026-03-17",
+      "level": 6.17,
+      "ids": [
+        "yPX1wmXPGQIbaky4qpBn"
+      ]
+    },
+    {
+      "day": "2026-03-18",
+      "level": 6.25,
+      "ids": [
+        "EEQxK9SB6m7lli0XcsoY"
+      ]
+    },
+    {
+      "day": "2026-03-19",
+      "level": 6.24,
+      "ids": [
+        "jBMZfo6PfLIvmokvZYGW"
+      ]
+    },
+    {
+      "day": "2026-03-20",
+      "level": 6.09,
+      "ids": [
+        "4xzsZ36WVAwtyIiyNphS"
+      ]
+    },
+    {
+      "day": "2026-03-21",
+      "level": 5.97,
+      "ids": [
+        "pVCzao6xJpKleGv6YYSV"
+      ]
+    },
+    {
+      "day": "2026-03-22",
+      "level": 5.83,
+      "ids": [
+        "Lh4eZg2eaM6tRrt3EfeO"
+      ]
+    },
+    {
+      "day": "2026-03-23",
+      "level": 5.61,
+      "ids": [
+        "kbFlSLmb3MUuVI0eB4VY"
+      ]
+    },
+    {
+      "day": "2026-03-24",
+      "level": 5.51,
+      "ids": [
+        "7RhVQQJ5ZoMFOggTEMQ5"
+      ]
+    },
+    {
+      "day": "2026-03-25",
+      "level": 5.81,
+      "ids": [
+        "Jvww2tRz1j3P9ob0EXiu"
+      ]
+    },
+    {
+      "day": "2026-03-26",
+      "level": 5.82,
+      "ids": [
+        "VsdNOP1jif7Sh7wH0mOn"
+      ]
+    },
+    {
+      "day": "2026-03-27",
+      "level": 5.74,
+      "ids": [
+        "zq6n5c8J1hZrsLCll982"
+      ]
+    },
+    {
+      "day": "2026-03-28",
+      "level": 5.69,
+      "ids": [
+        "4SQAleIKgvfH0Y7wryOa"
+      ]
+    },
+    {
+      "day": "2026-03-29",
+      "level": 5.89,
+      "ids": [
+        "kGhxz22fawxrKD73vMbD"
+      ]
+    },
+    {
+      "day": "2026-03-30",
+      "level": 5.98,
+      "ids": [
+        "j8pINYmbunCgEcMMWDIN"
+      ]
+    },
+    {
+      "day": "2026-03-31",
+      "level": 5.93,
+      "ids": [
+        "DkFPztcw3KRYQao7pPcj"
+      ]
+    },
+    {
+      "day": "2026-04-01",
+      "level": 5.77,
+      "ids": [
+        "S2vSuybTxETziP9qNjBo"
+      ]
+    },
+    {
+      "day": "2026-04-02",
+      "level": 5.5,
+      "ids": [
+        "NaJMCKM6calmBCscuwF0"
+      ]
+    },
+    {
+      "day": "2026-04-03",
+      "level": 5.14,
+      "ids": [
+        "51RF8VMe0zM2torSV7xf"
+      ]
+    },
+    {
+      "day": "2026-04-04",
+      "level": 4.69,
+      "ids": [
+        "ry9TvZ2BznebfswbN6Nv"
+      ]
+    },
+    {
+      "day": "2026-04-05",
+      "level": 4.57,
+      "ids": [
+        "Hwivy0ljZQixPCzzEMtX"
+      ]
+    },
+    {
+      "day": "2026-04-06",
+      "level": 4.65,
+      "ids": [
+        "EMY0uWKCT8iVUrSJYoZO"
+      ]
+    },
+    {
+      "day": "2026-04-07",
+      "level": 4.43,
+      "ids": [
+        "0iyaxWLEh86jTIcvaTv7"
+      ]
+    },
+    {
+      "day": "2026-04-08",
+      "level": 4.44,
+      "ids": [
+        "YR5WKDaZggk2Yl5ac59v"
+      ]
+    },
+    {
+      "day": "2026-04-09",
+      "level": 4.44,
+      "ids": [
+        "5HG7E11XBRugJPG2fG6h"
+      ]
+    },
+    {
+      "day": "2026-04-10",
+      "level": 4.42,
+      "ids": [
+        "kXsEgWs857lTpc1vCje0"
+      ]
+    },
+    {
+      "day": "2026-04-11",
+      "level": 4.41,
+      "ids": [
+        "qjJ42Gb8F5E0ImV7bDOv"
+      ]
+    },
+    {
+      "day": "2026-04-12",
+      "level": 4.38,
+      "ids": [
+        "nB2OjigcH38V2eqLkgfb"
+      ]
+    },
+    {
+      "day": "2026-04-13",
+      "level": 4.42,
+      "ids": [
+        "OQHMVqlB0GsqjQSvLohl"
+      ]
+    },
+    {
+      "day": "2026-04-14",
+      "level": 4.19,
+      "ids": [
+        "h1Zbm97dYg8raHVYQCMV"
+      ]
+    },
+    {
+      "day": "2026-04-15",
+      "level": 4.15,
+      "ids": [
+        "K4fwJANDM8jYOTV8tYhq"
+      ]
+    },
+    {
+      "day": "2026-04-16",
+      "level": 4.15,
+      "ids": [
+        "LflTyiToMx5EFX6nZ6w7"
+      ]
+    },
+    {
+      "day": "2026-04-17",
+      "level": 4.17,
+      "ids": [
+        "mgLry2AyM8qdYaph9SvE"
+      ]
+    },
+    {
+      "day": "2026-04-18",
+      "level": 4.18,
+      "ids": [
+        "40jXYpH1Gs8v37YZ2JfN"
+      ]
+    },
+    {
+      "day": "2026-04-19",
+      "level": 4.16,
+      "ids": [
+        "S4K7yBpUjGvIzw0lUxpr"
+      ]
+    },
+    {
+      "day": "2026-04-20",
+      "level": 4.15,
+      "ids": [
+        "9prs1Hikd2uZTjU7mmmp"
+      ]
+    },
+    {
+      "day": "2026-04-21",
+      "level": 4.1,
+      "ids": [
+        "5h1QWxq6E6Tar8dTiDG3"
+      ]
+    },
+    {
+      "day": "2026-04-22",
+      "level": 4.15,
+      "ids": [
+        "s30aSVg9nxFgU34pYmfE"
+      ]
+    },
+    {
+      "day": "2026-04-23",
+      "level": 4.29,
+      "ids": [
+        "OXasVDTWpgWZmmGC0JQL"
+      ]
+    },
+    {
+      "day": "2026-04-24",
+      "level": 4.68,
+      "ids": [
+        "RbWy83Ej3itFFr8au5Zz"
+      ]
+    },
+    {
+      "day": "2026-04-25",
+      "level": 5.25,
+      "ids": [
+        "pn9dmXpO0RrPcbNVI0IC"
+      ]
+    },
+    {
+      "day": "2026-04-26",
+      "level": 5.4,
+      "ids": [
+        "bivVyCHYnYW7dIY3D8e7"
+      ]
+    },
+    {
+      "day": "2026-04-27",
+      "level": 5.5,
+      "ids": [
+        "drpmYM3LcEkM6lSDrUhZ"
+      ]
+    },
+    {
+      "day": "2026-04-28",
+      "level": 5.35,
+      "ids": [
+        "c756UrNkjnuxOfseCuyl"
+      ]
+    },
+    {
+      "day": "2026-04-29",
+      "level": 5.07,
+      "ids": [
+        "AL1V4vbtgj24fs3b8M5T"
+      ]
+    },
+    {
+      "day": "2026-04-30",
+      "level": 5.1,
+      "ids": [
+        "VG9M1peiA9BZ63G2aXM1"
+      ]
+    },
+    {
+      "day": "2026-05-01",
+      "level": 5.37,
+      "ids": [
+        "QdCyixS20hOOU9dykgeZ"
+      ]
+    },
+    {
+      "day": "2026-05-02",
+      "level": 5.58,
+      "ids": [
+        "mnkVpfgWIC9s2eiy4WJi"
+      ]
+    },
+    {
+      "day": "2026-05-03",
+      "level": 5.58,
+      "ids": [
+        "PLnCY4frse0wG6fhli52"
+      ]
+    },
+    {
+      "day": "2026-05-04",
+      "level": 5.52,
+      "ids": [
+        "7LHXwoCt3xEuxVXxOlDp"
+      ]
+    },
+    {
+      "day": "2026-05-05",
+      "level": 5.79,
+      "ids": [
+        "9v5Vt52x66wQk4A7rpLB"
+      ]
+    },
+    {
+      "day": "2026-05-06",
+      "level": 6.05,
+      "ids": [
+        "A1xQI0LY1BlDf3DCC9sv"
+      ]
+    },
+    {
+      "day": "2026-05-07",
+      "level": 6.1,
+      "ids": [
+        "eVt0ip8F5qbUuCoJV3PS"
+      ]
+    },
+    {
+      "day": "2026-05-08",
+      "level": 6.1,
+      "ids": [
+        "rgEYKB2DCjz48bBlXpDR"
+      ]
+    },
+    {
+      "day": "2026-05-09",
+      "level": 6.17,
+      "ids": [
+        "WwIYPWu7ZkgpE5W5oF8W"
+      ]
+    },
+    {
+      "day": "2026-05-10",
+      "level": 6.25,
+      "ids": [
+        "aZgBVPDrKEv3k5I5qTOo"
+      ]
+    },
+    {
+      "day": "2026-05-11",
+      "level": 6.54,
+      "ids": [
+        "CRAligTkTHQbvQOpleXw"
+      ]
+    },
+    {
+      "day": "2026-05-12",
+      "level": 6.7,
+      "ids": [
+        "x0vvDkro5NU30mnfRFg7"
+      ]
+    },
+    {
+      "day": "2026-05-13",
+      "level": 6.6,
+      "ids": [
+        "C6i4X0veIGELNYp0JFwo"
+      ]
+    },
+    {
+      "day": "2026-05-14",
+      "level": 6.8,
+      "ids": [
+        "BTGLT7S1ISYAZ0t7hbG0"
+      ]
+    },
+    {
+      "day": "2026-05-15",
+      "level": 7.22,
+      "ids": [
+        "Rl5ytdmlydqc6IJPtavY"
+      ]
+    },
+    {
+      "day": "2026-05-16",
+      "level": 7.42,
+      "ids": [
+        "txf9heFVxrTPnxYUdMVu"
+      ]
+    },
+    {
+      "day": "2026-05-17",
+      "level": 7.22,
+      "ids": [
+        "vsFFN6G6NHshqi1eYkXX"
+      ]
+    },
+    {
+      "day": "2026-05-18",
+      "level": 7.01,
+      "ids": [
+        "Q5MvDMeBFFyRMRokBUof"
+      ]
+    },
+    {
+      "day": "2026-05-19",
+      "level": 6.83,
+      "ids": [
+        "vwGPk2Y5GXc0vcqg8Kef"
+      ]
+    },
+    {
+      "day": "2026-05-20",
+      "level": 6.62,
+      "ids": [
+        "louM2ViSFjBJDDnjVcxE"
+      ]
+    },
+    {
+      "day": "2026-05-21",
+      "level": 6.44,
+      "ids": [
+        "2ZieZ7NSttj2G26MUMNy"
+      ]
+    },
+    {
+      "day": "2026-05-22",
+      "level": 6.41,
+      "ids": [
+        "IFRljmUERpQPf1DR6Z6y"
+      ]
+    },
+    {
+      "day": "2026-05-23",
+      "level": 6.33,
+      "ids": [
+        "FlRaXjFxyV9rRDcBBtKm"
+      ]
+    },
+    {
+      "day": "2026-05-24",
+      "level": 5.94,
+      "ids": [
+        "NlkDFQVdErBolUZYXEce"
+      ]
+    },
+    {
+      "day": "2026-05-25",
+      "level": 5.53,
+      "ids": [
+        "tyVQ8Z9hD9siDJclD0lz"
+      ]
+    },
+    {
+      "day": "2026-05-26",
+      "level": 5.33,
+      "ids": [
+        "xXjysgAHjXDgEZhr6vgU"
+      ]
+    },
+    {
+      "day": "2026-05-27",
+      "level": 5.33,
+      "ids": [
+        "yjnax4tZ9JMKnzZ7jplY"
+      ]
+    },
+    {
+      "day": "2026-05-28",
+      "level": 5.2,
+      "ids": [
+        "8GnzTrBrIDF0K2GfpziM"
+      ]
+    },
+    {
+      "day": "2026-05-29",
+      "level": 5.21,
+      "ids": [
+        "CNWZJNgF1I88TQMA1Evb"
+      ]
+    },
+    {
+      "day": "2026-05-30",
+      "level": 5.26,
+      "ids": [
+        "hqINZzdJ3qST348Aah5M"
+      ]
+    },
+    {
+      "day": "2026-05-31",
+      "level": 5.22,
+      "ids": [
+        "1BflJttyzzUauraxHQdv"
+      ]
+    },
+    {
+      "day": "2026-06-01",
+      "level": 5.55,
+      "ids": [
+        "JBPt9ApCZKQgoxl3dyoJ"
+      ]
+    },
+    {
+      "day": "2026-06-02",
+      "level": 5.82,
+      "ids": [
+        "r5Sd7mTZbxDJaqRbxqv2"
+      ]
+    },
+    {
+      "day": "2026-06-03",
+      "level": 6.05,
+      "ids": [
+        "lmslkCyz5HFviXmz1v9n"
+      ]
+    },
+    {
+      "day": "2026-06-04",
+      "level": 6.32,
+      "ids": [
+        "pmdNlG6IfRFNxXusbc0u"
+      ]
+    },
+    {
+      "day": "2026-06-05",
+      "level": 6.49,
+      "ids": [
+        "fO8hWRQb8El55sGzNRk1"
+      ]
+    },
+    {
+      "day": "2026-06-06",
+      "level": 6.63,
+      "ids": [
+        "UAfUen2uYSrRinFvyPJN"
+      ]
+    },
+    {
+      "day": "2026-06-07",
+      "level": 6.76,
+      "ids": [
+        "ix8cqevxt0KJL5et0r7Z"
+      ]
+    },
+    {
+      "day": "2026-06-08",
+      "level": 6.61,
+      "ids": [
+        "PsjcHv7ME7pXq8zNX0OC"
+      ]
+    },
+    {
+      "day": "2026-06-09",
+      "level": 6.47,
+      "ids": [
+        "DBhtA7WAdWY9fOtLqqlt"
+      ]
+    },
+    {
+      "day": "2026-06-10",
+      "level": 6.67,
+      "ids": [
+        "kYrdFh3gZ559zJTo9agQ"
+      ]
+    },
+    {
+      "day": "2026-06-11",
+      "level": 6.9,
+      "ids": [
+        "JJLmX7IaDAa2ygA07E3O"
+      ]
+    },
+    {
+      "day": "2026-06-12",
+      "level": 7.38,
+      "ids": [
+        "KYXMmsdI11vVdXpfv7Dn"
+      ]
+    },
+    {
+      "day": "2026-06-13",
+      "level": 7.76,
+      "ids": [
+        "eJRsKBh7Tm1vY7iVGDSp"
+      ]
+    },
+    {
+      "day": "2026-06-14",
+      "level": 7.79,
+      "ids": [
+        "5kdgPxO4QfPZxVxHbtmM"
+      ]
+    },
+    {
+      "day": "2026-06-15",
+      "level": 7.4,
+      "ids": [
+        "WqK3VySnn5tzXfhs6iuh"
+      ]
+    },
+    {
+      "day": "2026-06-16",
+      "level": 7.45,
+      "ids": [
+        "xyh9P30q7hKG3AsrWiwK"
+      ]
+    },
+    {
+      "day": "2026-06-17",
+      "level": 7.45,
+      "ids": [
+        "gwExD3iIAaQcjJvhAlZt"
+      ]
+    },
+    {
+      "day": "2026-06-18",
+      "level": 7.45,
+      "ids": [
+        "ddFyruyn9QwEyd8Z5l1D"
+      ]
+    },
+    {
+      "day": "2026-06-19",
+      "level": 7.24,
+      "ids": [
+        "jlK5i9PL3TC9TZccMBxu"
+      ]
+    },
+    {
+      "day": "2026-06-20",
+      "level": 6.92,
+      "ids": [
+        "FIloCLkzssOO5Cwqz0wj"
+      ]
+    },
+    {
+      "day": "2026-06-21",
+      "level": 6.56,
+      "ids": [
+        "KUwXe7yvdy8KQq8sMjXl"
+      ]
+    },
+    {
+      "day": "2026-06-22",
+      "level": 6.22,
+      "ids": [
+        "AYt94jAsiUmyNwQ8MtNv"
+      ]
+    },
+    {
+      "day": "2026-06-23",
+      "level": 6.05,
+      "ids": [
+        "fzlpWqrSCbEbNP8z3EVl"
+      ]
+    },
+    {
+      "day": "2026-06-24",
+      "level": 6.14,
+      "ids": [
+        "ZoZevI9HWmPIqE1xrK73"
+      ]
+    },
+    {
+      "day": "2026-06-25",
+      "level": 6.06,
+      "ids": [
+        "xuREAED8iLncVF2hTNFi"
+      ]
+    },
+    {
+      "day": "2026-06-26",
+      "level": 5.86,
+      "ids": [
+        "d9a0GY7Xt1ACjNTtGfsX"
+      ]
+    },
+    {
+      "day": "2026-06-27",
+      "level": 5.6,
+      "ids": [
+        "rIFq2FN1PRz4x5Bgz5Rq"
+      ]
+    },
+    {
+      "day": "2026-06-28",
+      "level": 5.51,
+      "ids": [
+        "kv1vqS8mhTS3NKq9s79O"
+      ]
+    },
+    {
+      "day": "2026-06-29",
+      "level": 5.71,
+      "ids": [
+        "pzajJs06IU5TfFUvZuuM"
+      ]
+    },
+    {
+      "day": "2026-06-30",
+      "level": 6.09,
+      "ids": [
+        "GkAAgIaeHm2EHjgXztBk"
+      ]
+    },
+    {
+      "day": "2026-07-03",
+      "level": 7.56,
+      "ids": [
+        "smJipTDTPb8IScfcpxUV"
+      ]
+    },
+    {
+      "day": "2026-07-04",
+      "level": 7.92,
+      "ids": [
+        "KROElMyeMjFnJgRNwu4L"
+      ]
+    },
+    {
+      "day": "2026-07-05",
+      "level": 7.98,
+      "ids": [
+        "v24WW19I2E89Gk3AkgQ9"
+      ]
+    },
+    {
+      "day": "2026-07-06",
+      "level": 8.22,
+      "ids": [
+        "LxYFuHY5CTygSja2W1Da"
+      ]
+    },
+    {
+      "day": "2026-07-07",
+      "level": 8.01,
+      "ids": [
+        "igcvSHYz1x9sFpjIuDrq"
+      ]
+    },
+    {
+      "day": "2026-07-08",
+      "level": 7.82,
+      "ids": [
+        "uqD3zhFz6PrA8tQ4cKEj"
+      ]
+    },
+    {
+      "day": "2026-07-09",
+      "level": 7.6,
+      "ids": [
+        "podWbDZJLH4sMSABurdu"
+      ]
+    },
+    {
+      "day": "2026-07-10",
+      "level": 7.33,
+      "ids": [
+        "PgRG1LzyKR8n0dHB6R4F"
+      ]
+    },
+    {
+      "day": "2026-07-12",
+      "level": 7.12,
+      "ids": [
+        "L52wgNdUGZzmlcVYMOXC"
+      ]
+    },
+    {
+      "day": "2026-07-13",
+      "level": 7.07,
+      "ids": [
+        "L2aiJ56ZkEzF1rVId4v1"
+      ]
+    },
+    {
+      "day": "2026-07-14",
+      "level": 6.94,
+      "ids": [
+        "QTCLkW3cx3BL2hdShNNg"
+      ]
+    },
+    {
+      "day": "2026-07-15",
+      "level": 7.57,
+      "ids": [
+        "4zcvj4fdbsnZdgJhbBTz"
+      ]
+    },
+    {
+      "day": "2026-07-16",
+      "level": 7.96,
+      "ids": [
+        "Uyj0xU8KsC2AHAhWZrbQ"
+      ]
+    },
+    {
+      "day": "2026-07-17",
+      "level": 7.94,
+      "ids": [
+        "WEyP76w01FzCAeCnhQDY"
+      ]
+    },
+    {
+      "day": "2026-07-18",
+      "level": 7.86,
+      "ids": [
+        "CdNXPuUgtdEeXKxvi7NK"
+      ]
+    },
+    {
+      "day": "2026-07-19",
+      "level": 8,
+      "ids": [
+        "tltBAeUUK4nWAdbGvrVo"
+      ]
+    },
+    {
+      "day": "2026-07-21",
+      "level": 8.45,
+      "ids": [
+        "rzsgbaTrlkdkIkqdBkgW"
+      ]
+    },
+    {
+      "day": "2026-07-22",
+      "level": 8.15,
+      "ids": [
+        "q0y9y2X8rHmhWVB3q346"
+      ]
+    },
+    {
+      "day": "2026-07-23",
+      "level": 8.07,
+      "ids": [
+        "6WmLnEdemZM0lOP6uerq"
+      ]
+    },
+    {
+      "day": "2026-07-24",
+      "level": 8.15,
+      "ids": [
+        "7bJPY7dFWlvZ77If9Fzg"
+      ]
+    },
+    {
+      "day": "2026-07-25",
+      "level": 8.22,
+      "ids": [
+        "Lo5wcP6yCbdeCz3wSAnS"
+      ]
+    },
+    {
+      "day": "2026-07-26",
+      "level": 8.3,
+      "ids": [
+        "keAu5e6WuFHQ2uVaUWYn"
+      ]
+    },
+    {
+      "day": "2026-07-27",
+      "level": 8.32,
+      "ids": [
+        "tRIujCH7iK8LQLJztqju"
+      ]
+    },
+    {
+      "day": "2026-07-28",
+      "level": 8.3,
+      "ids": [
+        "f7vtXQhWOv15lufctvo7"
+      ]
+    },
+    {
+      "day": "2026-07-30",
+      "level": 8.85,
+      "ids": [
+        "AUqjCW1OurqTueR9YMBG"
+      ]
+    },
+    {
+      "day": "2026-07-31",
+      "level": 9.16,
+      "ids": [
+        "3TizVyvmJR4LmAONtB8b"
+      ]
+    },
+    {
+      "day": "2026-08-02",
+      "level": 9.45,
+      "ids": [
+        "HdDxJN4pSWhxfDj3v5gD"
+      ]
+    },
+    {
+      "day": "2026-08-03",
+      "level": 9.7,
+      "ids": [
+        "EMlyuetOwEkkLtbiOe0e"
+      ]
+    },
+    {
+      "day": "2026-08-04",
+      "level": 9.95,
+      "ids": [
+        "mcJHouuwaU6yntClvqxF"
+      ]
+    },
+    {
+      "day": "2026-08-06",
+      "level": 10.25,
+      "ids": [
+        "geTr3uDkEq5M78i1eWGe"
+      ]
+    },
+    {
+      "day": "2026-08-07",
+      "level": 11.07,
+      "ids": [
+        "KMYVQB2tQvxNJkujSbAa"
+      ]
+    },
+    {
+      "day": "2026-08-08",
+      "level": 11.67,
+      "ids": [
+        "DzlXYf3Y4m5TUZT2zWv9"
+      ]
+    },
+    {
+      "day": "2026-08-09",
+      "level": 13.24,
+      "ids": [
+        "HaCJtpDBE4FKCCKYHT1g"
+      ]
+    },
+    {
+      "day": "2026-08-10",
+      "level": 13.92,
+      "ids": [
+        "yEMuiS68AgisbCXpNFOT"
+      ]
+    },
+    {
+      "day": "2026-08-11",
+      "level": 13.55,
+      "ids": [
+        "awiQs32c1SftRp5OegMi"
+      ]
+    },
+    {
+      "day": "2026-08-12",
+      "level": 13.4,
+      "ids": [
+        "AooEkoyGYMAnUWxonIJv"
+      ]
+    },
+    {
+      "day": "2026-08-13",
+      "level": 13.42,
+      "ids": [
+        "dVCzrIAxmaLJ78CCP2fD"
+      ]
+    },
+    {
+      "day": "2026-08-14",
+      "level": 12.91,
+      "ids": [
+        "6AFoGSentnuUJELFHocU"
+      ]
+    },
+    {
+      "day": "2026-08-15",
+      "level": 12.26,
+      "ids": [
+        "ulF1FGwTfXbqgHHmjOcf"
+      ]
+    },
+    {
+      "day": "2026-08-16",
+      "level": 11.66,
+      "ids": [
+        "7qV379fDIR16zbKGM0eg"
+      ]
+    },
+    {
+      "day": "2026-08-17",
+      "level": 11.36,
+      "ids": [
+        "cmXbsDJAtE6H76TDtc76"
+      ]
+    },
+    {
+      "day": "2026-08-18",
+      "level": 11.12,
+      "ids": [
+        "bZmdaGA5DPm6AWVxLZ3p"
+      ]
+    },
+    {
+      "day": "2026-08-19",
+      "level": 10.87,
+      "ids": [
+        "n7MrBuXLg1a7nICdZlmR"
+      ]
+    },
+    {
+      "day": "2026-08-20",
+      "level": 11.21,
+      "ids": [
+        "EWmOSpRZyIeEQfz4BpdS"
+      ]
+    },
+    {
+      "day": "2026-08-21",
+      "level": 11.26,
+      "ids": [
+        "p1dJ9RtIGC2q1tLArOUy"
+      ]
+    },
+    {
+      "day": "2026-08-22",
+      "level": 11.06,
+      "ids": [
+        "pFv68p9FHrPSbbpzGvjD"
+      ]
+    },
+    {
+      "day": "2026-08-23",
+      "level": 10.76,
+      "ids": [
+        "NKsZEfYdvcjWdwKI3bdY"
+      ]
+    },
+    {
+      "day": "2026-08-24",
+      "level": 10.7,
+      "ids": [
+        "Nxf1Etqwo7OSQvQQSMrx"
+      ]
+    },
+    {
+      "day": "2026-08-25",
+      "level": 10.38,
+      "ids": [
+        "UXXkoW42IVo3Avq1t4Ig"
+      ]
+    },
+    {
+      "day": "2026-08-26",
+      "level": 10.2,
+      "ids": [
+        "epwJSkLQ3kPCHPAf8qlZ"
+      ]
+    },
+    {
+      "day": "2026-08-27",
+      "level": 10.2,
+      "ids": [
+        "af8CcnSd7qJNwrEPtKHT"
+      ]
+    },
+    {
+      "day": "2026-08-28",
+      "level": 10.08,
+      "ids": [
+        "A9xlR5DjpC9QjdH9H8sr"
+      ]
+    },
+    {
+      "day": "2026-08-29",
+      "level": 10.14,
+      "ids": [
+        "ew7N20VZDeW8CMJmg2eR"
+      ]
+    },
+    {
+      "day": "2026-08-30",
+      "level": 10.26,
+      "ids": [
+        "kZoY5h0u2Es4ehceQxi0"
+      ]
+    },
+    {
+      "day": "2026-08-31",
+      "level": 11.06,
+      "ids": [
+        "QgIoqb22PRTO3BklArl4"
+      ]
+    },
+    {
+      "day": "2026-09-02",
+      "level": 12.62,
+      "ids": [
+        "5i6yNvVdTChi2GnJdDCx"
+      ]
+    },
+    {
+      "day": "2026-09-03",
+      "level": 12.48,
+      "ids": [
+        "INE5i1DDrM6RqSec0RQk"
+      ]
+    },
+    {
+      "day": "2026-09-04",
+      "level": 12.07,
+      "ids": [
+        "xwCYH6HjAfSkF9CkWW3k"
+      ]
+    },
+    {
+      "day": "2026-09-05",
+      "level": 11.12,
+      "ids": [
+        "utPfAi5UdRyIhQCGrkmQ"
+      ]
+    },
+    {
+      "day": "2026-09-06",
+      "level": 10.32,
+      "ids": [
+        "9XzouMe9sdBm1tXqAlD5"
+      ]
+    },
+    {
+      "day": "2026-09-07",
+      "level": 9.9,
+      "ids": [
+        "6TtRv0e7Shn5HbcDvqh6"
+      ]
+    },
+    {
+      "day": "2026-09-08",
+      "level": 9.77,
+      "ids": [
+        "BaaZEYAHGTdQksl0eI66"
+      ]
+    },
+    {
+      "day": "2026-09-09",
+      "level": 9.46,
+      "ids": [
+        "VhPvTQGR98X0z8W0ZuDD"
+      ]
+    },
+    {
+      "day": "2026-09-10",
+      "level": 9.76,
+      "ids": [
+        "Kmp2MbuiL02j6DJzqioX"
+      ]
+    },
+    {
+      "day": "2026-09-11",
+      "level": 10.35,
+      "ids": [
+        "Ap3ZZnbpYJUZDK3ltjIx"
+      ]
+    },
+    {
+      "day": "2026-09-12",
+      "level": 10.32,
+      "ids": [
+        "WUdsmf4lf3oT1mRKg1Cl"
+      ]
+    },
+    {
+      "day": "2026-09-13",
+      "level": 9.96,
+      "ids": [
+        "iL80bcQDn70x9UIZ4uzK"
+      ]
+    },
+    {
+      "day": "2026-09-14",
+      "level": 9.62,
+      "ids": [
+        "WMkMbZXux1ltruj9YCIa"
+      ]
+    },
+    {
+      "day": "2026-09-15",
+      "level": 9.09,
+      "ids": [
+        "UG8R1iQQaiBMSqq9EJLE"
+      ]
+    },
+    {
+      "day": "2026-09-16",
+      "level": 8.76,
+      "ids": [
+        "o21997YXX3tjSKdIISil"
+      ]
+    },
+    {
+      "day": "2026-09-17",
+      "level": 8.45,
+      "ids": [
+        "FYP9onuBPKrYpO6dPfAP"
+      ]
+    },
+    {
+      "day": "2026-09-18",
+      "level": 8.33,
+      "ids": [
+        "jZn3lhrqZ6cPTIPqftJ0"
+      ]
+    },
+    {
+      "day": "2026-09-19",
+      "level": 8.46,
+      "ids": [
+        "XASmtLKRRC0OqlnGlhMp"
+      ]
+    },
+    {
+      "day": "2026-09-20",
+      "level": 8.51,
+      "ids": [
+        "udKgsvrUPIG7W9kZynX4"
+      ]
+    },
+    {
+      "day": "2026-09-21",
+      "level": 8.32,
+      "ids": [
+        "LYVSTtwYEIL25XsiTbhR"
+      ]
+    },
+    {
+      "day": "2026-09-22",
+      "level": 8.3,
+      "ids": [
+        "QAJQZvJVKk6YA2Eu1hDT"
+      ]
+    },
+    {
+      "day": "2026-09-23",
+      "level": 8.05,
+      "ids": [
+        "J75He9AgriQvLnzfzfC4"
+      ]
+    },
+    {
+      "day": "2026-09-24",
+      "level": 7.88,
+      "ids": [
+        "NxLdQC7llhV1KiLCQ6tv"
+      ]
+    },
+    {
+      "day": "2026-09-26",
+      "level": 8.02,
+      "ids": [
+        "InRWryZLsyQIuFHQ2Zlj"
+      ]
+    },
+    {
+      "day": "2026-09-27",
+      "level": 8.15,
+      "ids": [
+        "iBQzEUvrZPW7KwGyJ16U"
+      ]
+    },
+    {
+      "day": "2026-09-28",
+      "level": 8.08,
+      "ids": [
+        "QL0zP2QqHZ1tfJKZ041W"
+      ]
+    },
+    {
+      "day": "2026-09-29",
+      "level": 7.92,
+      "ids": [
+        "tYxawuPIrXwsncxGrbcy"
+      ]
+    },
+    {
+      "day": "2026-09-30",
+      "level": 7.77,
+      "ids": [
+        "wt04WQBJ7hi7aC6oTbIT"
+      ]
+    },
+    {
+      "day": "2026-10-01",
+      "level": 7.49,
+      "ids": [
+        "WIiOZBjmEqC7z6cB00R9"
+      ]
+    },
+    {
+      "day": "2026-10-02",
+      "level": 7.16,
+      "ids": [
+        "Y3y4tXsA8uWTmBL3OIiE"
+      ]
+    },
+    {
+      "day": "2026-10-03",
+      "level": 6.92,
+      "ids": [
+        "cORl4fffZQf5rO5vZ4NS"
+      ]
+    },
+    {
+      "day": "2026-10-04",
+      "level": 7.24,
+      "ids": [
+        "9iIncG7jlWMx2JKe2SNU"
+      ]
+    },
+    {
+      "day": "2026-10-05",
+      "level": 7.39,
+      "ids": [
+        "J4twvWJeddp83t6VsU95"
+      ]
+    },
+    {
+      "day": "2026-10-07",
+      "level": 7.22,
+      "ids": [
+        "F50PbJ9lalNzxNugvrYB"
+      ]
+    },
+    {
+      "day": "2026-10-08",
+      "level": 7.25,
+      "ids": [
+        "f7LvGDqvHnM8HzrMrX5i"
+      ]
+    },
+    {
+      "day": "2026-10-09",
+      "level": 7.12,
+      "ids": [
+        "YWMIiMRzmtUSUqfQXIRJ"
+      ]
+    },
+    {
+      "day": "2026-10-10",
+      "level": 6.66,
+      "ids": [
+        "Pqu3RdNz5IzbAMiRxPpp"
+      ]
+    },
+    {
+      "day": "2026-10-11",
+      "level": 6.47,
+      "ids": [
+        "7eRuOGflNUzNHukHjOO1"
+      ]
+    },
+    {
+      "day": "2026-10-12",
+      "level": 6.4,
+      "ids": [
+        "YH8Gn9eVDywat7JUtFEP"
+      ]
+    },
+    {
+      "day": "2026-10-13",
+      "level": 6.14,
+      "ids": [
+        "GnyTWeJXQV8dejaPIOwB"
+      ]
+    },
+    {
+      "day": "2026-10-14",
+      "level": 6.11,
+      "ids": [
+        "umLtZIxf7xc7MwxtV6jf"
+      ]
+    },
+    {
+      "day": "2026-10-15",
+      "level": 6.23,
+      "ids": [
+        "orOun5QrjfQVqVryjFby"
+      ]
+    },
+    {
+      "day": "2026-10-16",
+      "level": 5.96,
+      "ids": [
+        "OAfMXptR7Wm8Ytl6jo8E"
+      ]
+    },
+    {
+      "day": "2026-10-17",
+      "level": 5.7,
+      "ids": [
+        "voCss7oJUEyZasYnWjNe"
+      ]
+    },
+    {
+      "day": "2026-10-18",
+      "level": 5.68,
+      "ids": [
+        "YQuunicyCwpQZjHnM4oJ"
+      ]
+    },
+    {
+      "day": "2026-10-19",
+      "level": 5.58,
+      "ids": [
+        "Pm38MX5MXRzsmErlxT4U"
+      ]
+    },
+    {
+      "day": "2026-10-20",
+      "level": 5.44,
+      "ids": [
+        "SG2H2ETypGZQSCB687cR"
+      ]
+    },
+    {
+      "day": "2026-10-21",
+      "level": 5.65,
+      "ids": [
+        "EBzLx3pssvdtZc5e7Th4"
+      ]
+    },
+    {
+      "day": "2026-10-22",
+      "level": 5.73,
+      "ids": [
+        "a5CZB65lYZwBfshAP8Uj"
+      ]
+    },
+    {
+      "day": "2026-10-23",
+      "level": 5.71,
+      "ids": [
+        "VlIVzlYfjsJS7HXM8mYM"
+      ]
+    },
+    {
+      "day": "2026-10-24",
+      "level": 5.75,
+      "ids": [
+        "XXT5ikOpMS4DlGZZ7dTZ"
+      ]
+    },
+    {
+      "day": "2026-10-25",
+      "level": 5.86,
+      "ids": [
+        "LfaLjmi9kDt0w5FxYhke"
+      ]
+    },
+    {
+      "day": "2026-10-26",
+      "level": 6.05,
+      "ids": [
+        "3le6jQxaanMHZbNuxi8H"
+      ]
+    },
+    {
+      "day": "2026-10-27",
+      "level": 5.96,
+      "ids": [
+        "6GuzF4fTyOBRMHXOWj9u"
+      ]
+    },
+    {
+      "day": "2026-10-28",
+      "level": 5.96,
+      "ids": [
+        "zDVNhqkHG3UebNvc5euE"
+      ]
+    },
+    {
+      "day": "2026-10-30",
+      "level": 5.52,
+      "ids": [
+        "j28bjtG4izBgga7aJSlO"
+      ]
+    },
+    {
+      "day": "2026-11-01",
+      "level": 5.46,
+      "ids": [
+        "IystNHAtNA4n7ubCkgzh"
+      ]
+    },
+    {
+      "day": "2026-11-02",
+      "level": 5.67,
+      "ids": [
+        "zJIRWjpPojPwr5LHgblo"
+      ]
+    },
+    {
+      "day": "2026-11-03",
+      "level": 5.26,
+      "ids": [
+        "76MxfX4RT0H5qayI8zQW"
+      ]
+    },
+    {
+      "day": "2026-11-04",
+      "level": 5.21,
+      "ids": [
+        "VtErieH0CmAS1thZmzT1"
+      ]
+    },
+    {
+      "day": "2026-11-05",
+      "level": 5.3,
+      "ids": [
+        "NQ46gCfkyLMWqiCGRXds"
+      ]
+    },
+    {
+      "day": "2026-11-06",
+      "level": 5.48,
+      "ids": [
+        "5nRzlPV2YROygKSPlSdK"
+      ]
+    },
+    {
+      "day": "2026-11-08",
+      "level": 6.04,
+      "ids": [
+        "nTaTZNAKORfvZycXorut"
+      ]
+    },
+    {
+      "day": "2026-11-09",
+      "level": 6.08,
+      "ids": [
+        "46IEKWHubGEg16c2re04"
+      ]
+    },
+    {
+      "day": "2026-11-10",
+      "level": 5.81,
+      "ids": [
+        "w61eecQR8Xqj0Au9QNP8"
+      ]
+    },
+    {
+      "day": "2026-11-12",
+      "level": 5.76,
+      "ids": [
+        "GgpweNk7TNwC4lYB4iRh"
+      ]
+    },
+    {
+      "day": "2026-11-13",
+      "level": 5.92,
+      "ids": [
+        "E3BQBQsWeNBbOYiD2eIz"
+      ]
+    },
+    {
+      "day": "2026-11-14",
+      "level": 5.88,
+      "ids": [
+        "GELI7FOnap9mBwlRvdTW"
+      ]
+    },
+    {
+      "day": "2026-11-15",
+      "level": 5.91,
+      "ids": [
+        "y5oJ5nvIn9LhBTyl0K3L"
+      ]
+    },
+    {
+      "day": "2026-11-16",
+      "level": 6.41,
+      "ids": [
+        "UVSHSNWFoRZaYjd8MsN5"
+      ]
+    },
+    {
+      "day": "2026-11-17",
+      "level": 6.74,
+      "ids": [
+        "B3kS21S0n535gxjN4pgy"
+      ]
+    },
+    {
+      "day": "2026-11-18",
+      "level": 7.02,
+      "ids": [
+        "WUFfSXhzm90hh837UUgs"
+      ]
+    },
+    {
+      "day": "2026-11-19",
+      "level": 6.87,
+      "ids": [
+        "giW3iyzalJjiovZXio8f"
+      ]
+    },
+    {
+      "day": "2026-11-20",
+      "level": 6.43,
+      "ids": [
+        "0Yej03wgmUklMG2EL9jq"
+      ]
+    },
+    {
+      "day": "2026-11-21",
+      "level": 5.74,
+      "ids": [
+        "wPu4jlgc62k3JSh1rQsQ"
+      ]
+    },
+    {
+      "day": "2026-11-22",
+      "level": 5.62,
+      "ids": [
+        "DSIFrSYD4HDcuxTsmsFU"
+      ]
+    },
+    {
+      "day": "2026-11-23",
+      "level": 5.75,
+      "ids": [
+        "1eC7isOUYUOEi0C0asRx"
+      ]
+    },
+    {
+      "day": "2026-11-25",
+      "level": 6.32,
+      "ids": [
+        "sTncKwSv7POHdVSZ5zey"
+      ]
+    }
+  ],
+  "proposedGold": {
+    "C01": "16.0 เมตร เป็นระดับวิกฤตที่ระบบกำหนด (CHIANG_KHAN_THRESHOLDS.FLOOD_LEVEL และ criticalLevel ในข้อมูลระดับน้ำ) ไม่อ้างว่าได้ตรวจยืนยันมาตรฐาน MRC ภายนอกในรอบนี้",
+    "C02": "14.5 เมตร ตาม WARNING_WATER_LEVEL/CHIANG_KHAN_THRESHOLDS.ALARM_LEVEL ในระบบ ณ วันตัดข้อมูล 26 พฤศจิกายน 2569; เฉลยเดิม 14.0 เมตรไม่ตรงกับระบบปัจจุบัน",
+    "C03": "สูงสุด 16.34 เมตร วันที่ 14 กันยายน 2567 ในข้อมูลวันที่ 1 มกราคม 2567–26 พฤศจิกายน 2569 (waterLevels/Bdvge2mD3kFtU2yv1mkf currentLevel, day)",
+    "C04": "ต่ำสุด 2.85 เมตร วันที่ 7 พฤษภาคม 2567 ในข้อมูลวันที่ 1 มกราคม 2567–26 พฤศจิกายน 2569 (waterLevels/NeeMj8c8wcW2QTMB52la currentLevel, day)",
+    "C05": "มี 6 พารามิเตอร์: pH (ไม่มีหน่วย), dissolvedOxygen/DO (mg/L), temperature (°C), tss/TSS (mg/L), ec/EC (µS/cm), arsenic/As (mg/L) ตาม schema และหน่วยที่ระบบใช้; ข้อมูลสถานีโขง H011903 มี 36 รายการ แต่มีตัวเลข pH/DO/temperature/TSS/EC เพียง 35 รายการ และ As 34 รายการ ไม่ควรถือว่าทุกรายการตรวจครบ",
+    "C06": "เดือนกันยายน 2567 เป็นเดือนที่มีค่าสูงสุดรายวัน 16.34 เมตร (14 กันยายน 2567); คำตอบนี้ใช้จุดสูงสุดรายวัน ไม่ใช่จัดอันดับค่าเฉลี่ยรายเดือน",
+    "C07": "เดือนพฤษภาคม 2567 เป็นเดือนที่มีค่าต่ำสุดรายวัน 2.85 เมตร (7 พฤษภาคม 2567); ไม่ใช่จัดอันดับค่าเฉลี่ยรายเดือน",
+    "C08": "มีเฉพาะเดือนกันยายน 2567 ที่ระดับน้ำ ≥16.0 เมตร: 13 กันยายน 16.27 เมตร และ 14 กันยายน 16.34 เมตร รวม 2 วัน จากข้อมูล 1 มกราคม 2567–26 พฤศจิกายน 2569 จำนวน 1,045 วันที่มีบันทึก",
+    "C09": "สถานีแม่น้ำโขง H011903 มี pH ตัวเลข 35 ครั้ง ระหว่าง 15 มกราคม 2567–19 ตุลาคม 2569 ช่วง 7.33–8.46 เฉลี่ย 7.97 ทุกค่าผ่านช่วง pH 6.0–9.0 ที่ระบบใช้ จึงไม่พบค่าผิดเกณฑ์นี้ในตัวอย่างที่วัด ไม่สรุปว่าปลาทุกชนิดเหมาะสมหรือปลอดภัยตลอดเวลา; รายการ 8 กันยายน 2568 ไม่มีค่าตรวจ",
+    "C10": "DO ของสถานีแม่น้ำโขง H011903 จำนวน 35 ค่าที่วัด ช่วง 6.70–9.15 mg/L เฉลี่ย 7.91 mg/L ทุกค่ามากกว่า 5.0 mg/L ตามเกณฑ์ระบบ; ไม่แทนข้อมูลวันที่ไม่ได้ตรวจ และรายการ 8 กันยายน 2568 ไม่มีค่า DO",
+    "C11": "ใช้ฤดูฝน มิ.ย.–ต.ค. และฤดูแล้ง พ.ย.–พ.ค. ตามคำถาม ข้อมูล 1 ม.ค. 2567–26 พ.ย. 2569 มี 1,045 วันที่บันทึก เฉลี่ยค่าภายในวันซ้ำก่อนให้แต่ละวันน้ำหนักเท่ากัน: ฝน 447 วัน เฉลี่ย 9.08 เมตร แล้ง 598 วัน เฉลี่ย 4.96 เมตร ต่าง 4.12 เมตร; ปี 2569 ยังไม่ครบปี เป็นการเปรียบเทียบช่วงที่มีข้อมูล ไม่ใช่เหตุพิสูจน์อิทธิพลฤดูกาล",
+    "C12": "ตามเกณฑ์ในคำถาม ≥14.0 เมตร พบ 18 วันจาก 1,045 วันที่มีบันทึก (1.72%): ส.ค.2567 8 วัน ก.ย.2567 7 วัน ก.ค.2568 3 วัน; ถ้าใช้เกณฑ์เตือนปัจจุบันของระบบ ≥14.5 เมตร พบ 8 วัน (รวมวันวิกฤต 2 วัน) ยังสรุปผลเชิงสาเหตุต่อการจับปลาไม่ได้จากการนับระดับน้ำ ต้องวิเคราะห์ข้อมูลจับปลาที่จับคู่วัน/พื้นที่และปัจจัยร่วม",
+    "C13": "เฉพาะสถานีโขง H011903 และฤดูฝน มิ.ย.–ต.ค./แล้ง พ.ย.–พ.ค.: pH/DO มีค่าตัวเลขฝน 12 ครั้ง แล้ง 23 ครั้ง; pH เฉลี่ยฝน 7.76 เทียบแล้ง 8.07; DO เฉลี่ยฝน 7.45 เทียบแล้ง 8.14 mg/L ทั้งสองต่ำกว่าในฤดูฝนในชุดนี้ แต่ไม่ได้พิสูจน์ว่าตะกอนหรือสารอินทรีย์เป็นสาเหตุ และไม่ใช่การวัดต่อเนื่องตลอดปี",
+    "C14": "ตามเกณฑ์ที่ระบบใช้ TSS เกิน 25 mg/L จำนวน 19/35 ครั้ง และเกินระดับยกระดับวิกฤตโครงการ >100 mg/L 9 ครั้ง สูงสุด 2,053.7 mg/L วันที่ 16 ก.ย.2567; เฉลี่ยฝน 438.82 เทียบแล้ง 28.71 mg/L ส่วน As มีค่า 34 ครั้ง เกิน 0.01 mg/L 4 ครั้ง (16 ก.ย.2567 0.0365; 18 ส.ค.2568 0.0108; 17 ส.ค.2569 0.01605; 14 ก.ย.2569 0.0114 mg/L) โดยเกิน >0.02 จำนวน 1 ครั้ง จึงควรติดตามทั้งสอง ไม่อ้างว่าน้ำดื่มเป็นเกณฑ์ผลต่อปลา และยังจัดอันดับผลต่อความหลากหลายทางชีวภาพหรือพิสูจน์ผลกระทบจากข้อมูลนี้ไม่ได้",
+    "C15": "ข้อมูลทั้งหมดจริงครอบคลุม 1 ม.ค.2567–26 พ.ย.2569 (35 เดือนปฏิทิน โดยเดือนสุดท้ายยังไม่เต็ม และวันสุดท้ายที่มีบันทึกคือ 25 พ.ย.2569) ไม่ใช่ 30 เดือน หากตีความ 30 เดือนปฏิทินล่าสุดถึงวันตัดข้อมูล จะเป็น 1 มิ.ย.2567–26 พ.ย.2569 จำนวน 893 วันที่มีข้อมูล ช่วงสูงสุด-ต่ำสุดรายปีในชุดเต็ม: 2567 2.85–16.34 (พิสัย13.49) เมตร; 2568 3.53–15.04 (11.51) เมตร; 2569 ถึงวันตัด 3.88–13.92 (10.04) เมตร พิสัยไม่แสดงการเพิ่มต่อเนื่อง และปี2569ไม่ครบปี จึงสรุปว่าผันผวนเพิ่มขึ้นไม่ได้ อีกทั้งไม่มีชุดฐานธรรมชาติ/ข้อมูลก่อนปรับเปลี่ยนลำน้ำที่เทียบเคียง จึงไม่สามารถเทียบกับรูปแบบธรรมชาติหรือระบุสาเหตุได้"
+  },
+  "criticalRecords": [
+    {
+      "id": "937zXlz2S1C9eWH1WS2p",
+      "day": "2024-09-13",
+      "currentLevel": 16.27,
+      "rainfall": 16,
+      "province": "เลย",
+      "criticalLevel": 16
+    },
+    {
+      "id": "Bdvge2mD3kFtU2yv1mkf",
+      "day": "2024-09-14",
+      "currentLevel": 16.34,
+      "rainfall": 11.4,
+      "province": "เลย",
+      "criticalLevel": 16
+    }
+  ],
+  "warning14Records": [
+    {
+      "id": "4DCK1t2Pm12r5r9oogpa",
+      "day": "2024-08-23",
+      "currentLevel": 14.14,
+      "rainfall": 0,
+      "province": "เลย",
+      "criticalLevel": 16
+    },
+    {
+      "id": "UhK6UZmVDCMdhzrugcKY",
+      "day": "2024-08-24",
+      "currentLevel": 14.09,
+      "rainfall": 0,
+      "province": "เลย",
+      "criticalLevel": 16
+    },
+    {
+      "id": "5Mu8lwH6VCTBF87XguQE",
+      "day": "2024-08-25",
+      "currentLevel": 14.13,
+      "rainfall": 0,
+      "province": "เลย",
+      "criticalLevel": 16
+    },
+    {
+      "id": "ASsWKZDyTlw2MeiybJlK",
+      "day": "2024-08-26",
+      "currentLevel": 14.25,
+      "rainfall": 0,
+      "province": "เลย",
+      "criticalLevel": 16
+    },
+    {
+      "id": "Nhe1JRolPhQWnmaBkopd",
+      "day": "2024-08-27",
+      "currentLevel": 14.45,
+      "rainfall": 0,
+      "province": "เลย",
+      "criticalLevel": 16
+    },
+    {
+      "id": "jy48g5BRUF00oVKZYNFW",
+      "day": "2024-08-28",
+      "currentLevel": 15.06,
+      "rainfall": 0,
+      "province": "เลย",
+      "criticalLevel": 16
+    },
+    {
+      "id": "IiZdPwY23ini29SIUu0p",
+      "day": "2024-08-29",
+      "currentLevel": 14.87,
+      "rainfall": 0,
+      "province": "เลย",
+      "criticalLevel": 16
+    },
+    {
+      "id": "uo2d7CRigewDDlTcOQbK",
+      "day": "2024-08-30",
+      "currentLevel": 14.04,
+      "rainfall": 0,
+      "province": "เลย",
+      "criticalLevel": 16
+    },
+    {
+      "id": "MZNufZ3zAJUsCYzIO2jg",
+      "day": "2024-09-11",
+      "currentLevel": 14,
+      "rainfall": 21,
+      "province": "เลย",
+      "criticalLevel": 16
+    },
+    {
+      "id": "3Z8HDUmAwpizmWUtU0RY",
+      "day": "2024-09-12",
+      "currentLevel": 15.8,
+      "rainfall": 0,
+      "province": "เลย",
+      "criticalLevel": 16
+    },
+    {
+      "id": "937zXlz2S1C9eWH1WS2p",
+      "day": "2024-09-13",
+      "currentLevel": 16.27,
+      "rainfall": 16,
+      "province": "เลย",
+      "criticalLevel": 16
+    },
+    {
+      "id": "Bdvge2mD3kFtU2yv1mkf",
+      "day": "2024-09-14",
+      "currentLevel": 16.34,
+      "rainfall": 11.4,
+      "province": "เลย",
+      "criticalLevel": 16
+    },
+    {
+      "id": "nsZ8ZbaSp9EUy1JLWYhe",
+      "day": "2024-09-15",
+      "currentLevel": 15.8,
+      "rainfall": 0.8,
+      "province": "เลย",
+      "criticalLevel": 16
+    },
+    {
+      "id": "uSHQ7xIvSULTlurnyeQF",
+      "day": "2024-09-16",
+      "currentLevel": 15.1,
+      "rainfall": 25.4,
+      "province": "เลย",
+      "criticalLevel": 16
+    },
+    {
+      "id": "RtI1yXms3Fyf4Pu2YNht",
+      "day": "2024-09-17",
+      "currentLevel": 14.29,
+      "rainfall": 6.5,
+      "province": "เลย",
+      "criticalLevel": 16
+    },
+    {
+      "id": "J0dUG0kKAHllZlnYAioq",
+      "day": "2025-07-24",
+      "currentLevel": 15.04,
+      "rainfall": 3.1,
+      "province": "เลย",
+      "criticalLevel": 16
+    },
+    {
+      "id": "6iH1cuDRnq5YuAsZrdHP",
+      "day": "2025-07-29",
+      "currentLevel": 14.34,
+      "rainfall": 1.2,
+      "province": "เลย",
+      "criticalLevel": 16
+    },
+    {
+      "id": "4JAmavzPIs5oW7YXLb13",
+      "day": "2025-07-30",
+      "currentLevel": 14.31,
+      "rainfall": 11.8,
+      "province": "เลย",
+      "criticalLevel": 16
+    }
+  ],
+  "qualityRecords": [
+    {
+      "id": "0HMTcPSpLYosAChZbhn4",
+      "day": "2025-12-15",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 8.12,
+      "dissolvedOxygen": 8.16,
+      "temperature": 24,
+      "tss": 41.2,
+      "ec": 227.8,
+      "arsenic": 0.0056,
+      "status": "fair"
+    },
+    {
+      "id": "6dSvT0aIaFAsTjKczp1E",
+      "day": "2025-02-17",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 7.74,
+      "dissolvedOxygen": 8.35,
+      "temperature": 24,
+      "tss": 25,
+      "ec": 266.2,
+      "arsenic": 0.0077,
+      "status": "excellent"
+    },
+    {
+      "id": "8GLF6QIg6hddorZjvjih",
+      "day": "2026-08-17",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 7.99,
+      "dissolvedOxygen": 7.79,
+      "temperature": 27,
+      "tss": 448.85,
+      "ec": 163.4,
+      "arsenic": 0.01605,
+      "status": "poor"
+    },
+    {
+      "id": "8zMclRPGTv2Jeirfs5Qa",
+      "day": "2025-07-21",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 7.45,
+      "dissolvedOxygen": 6.7,
+      "temperature": 27,
+      "tss": 1339.2,
+      "ec": 184,
+      "status": "poor"
+    },
+    {
+      "id": "900wjYuOMCJAIU0tTPcj",
+      "day": "2026-09-14",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 8.11,
+      "dissolvedOxygen": 7.54,
+      "temperature": 27,
+      "tss": 302.2,
+      "ec": 180.2,
+      "arsenic": 0.0114,
+      "status": "poor"
+    },
+    {
+      "id": "98gbVrpppEYoEse77F1P",
+      "day": "2024-12-16",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 7.76,
+      "dissolvedOxygen": 8.92,
+      "temperature": 22,
+      "tss": 27.3,
+      "ec": 239.2,
+      "arsenic": 0.0045,
+      "status": "fair"
+    },
+    {
+      "id": "Bg4MqdL2Jl5mGfOFR9uY",
+      "day": "2025-01-13",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 7.62,
+      "dissolvedOxygen": 8.45,
+      "temperature": 19,
+      "tss": 18.2,
+      "ec": 273.7,
+      "arsenic": 0.0033,
+      "status": "fair"
+    },
+    {
+      "id": "btKbTyVyUBKXL03u1Gaa",
+      "day": "2026-05-05",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 7.77,
+      "dissolvedOxygen": 7.55,
+      "temperature": 26,
+      "tss": 19.7,
+      "ec": 306.1,
+      "arsenic": 0.0035,
+      "status": "excellent"
+    },
+    {
+      "id": "cJ26GGqcImq1m4DX3qZq",
+      "day": "2026-05-18",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 8.15,
+      "dissolvedOxygen": 7.53,
+      "temperature": 27,
+      "tss": 59.8,
+      "ec": 280,
+      "arsenic": 0.0085,
+      "status": "fair"
+    },
+    {
+      "id": "cormeRVMKntPs998MTDD",
+      "day": "2024-03-18",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 8.28,
+      "dissolvedOxygen": 7.85,
+      "temperature": 26,
+      "tss": 10.3,
+      "ec": 306.5,
+      "arsenic": 0.0031,
+      "status": "excellent"
+    },
+    {
+      "id": "CQfNHIO5MNCIQaGKhPtl",
+      "day": "2026-01-12",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 8.2,
+      "dissolvedOxygen": 8.36,
+      "temperature": 21,
+      "tss": 17.5,
+      "ec": 276.4,
+      "arsenic": 0.0068,
+      "status": "excellent"
+    },
+    {
+      "id": "CTYTfs5AmfgHxgHZfnqb",
+      "day": "2025-06-16",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 7.68,
+      "dissolvedOxygen": 6.98,
+      "temperature": 29,
+      "tss": 89.8,
+      "ec": 242.4,
+      "arsenic": 0.0059,
+      "status": "fair"
+    },
+    {
+      "id": "cVrTPv2IavLO6MtJ4euD",
+      "day": "2025-04-21",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 7.87,
+      "dissolvedOxygen": 7.74,
+      "temperature": 28,
+      "tss": 18.3,
+      "ec": 282.9,
+      "arsenic": 0.0073,
+      "status": "excellent"
+    },
+    {
+      "id": "E3WA0uknE3DrSMOsyaTh",
+      "day": "2024-07-15",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 7.82,
+      "dissolvedOxygen": 7.51,
+      "temperature": 29,
+      "tss": 51.9,
+      "ec": 261.5,
+      "arsenic": 0.0024,
+      "status": "fair"
+    },
+    {
+      "id": "eYWTX99F1GMCVNOia94a",
+      "day": "2024-09-16",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 7.62,
+      "dissolvedOxygen": 7.35,
+      "temperature": 25,
+      "tss": 2053.7,
+      "ec": 135.1,
+      "arsenic": 0.0365,
+      "status": "poor"
+    },
+    {
+      "id": "FGcHbIxtOV2PvbpOipzV",
+      "day": "2026-10-19",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 8.15,
+      "dissolvedOxygen": 7.36,
+      "temperature": 29,
+      "tss": 27,
+      "ec": 172.9,
+      "arsenic": 0.0076,
+      "status": "fair"
+    },
+    {
+      "id": "HbJtnXcdc2hjhu8ZdJ4o",
+      "day": "2024-11-18",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 7.79,
+      "dissolvedOxygen": 8.42,
+      "temperature": 23,
+      "tss": 33,
+      "ec": 231.2,
+      "arsenic": 0.0023,
+      "status": "fair"
+    },
+    {
+      "id": "Hkgtd58Q2SqG04py0yH5",
+      "day": "2025-08-18",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 7.35,
+      "dissolvedOxygen": 7.3,
+      "temperature": 27,
+      "tss": 294.8,
+      "ec": 191.7,
+      "arsenic": 0.0108,
+      "status": "poor"
+    },
+    {
+      "id": "J6Osued2jEUmbUpzMrwo",
+      "day": "2025-09-08",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "status": "unknown"
+    },
+    {
+      "id": "Jb8Ke8nLpFn6SmWg9Xhb",
+      "day": "2024-01-15",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 8.28,
+      "dissolvedOxygen": 7.6,
+      "temperature": 24,
+      "tss": 7,
+      "ec": 278,
+      "arsenic": 0.0012,
+      "status": "excellent"
+    },
+    {
+      "id": "o6GuW2ApwEQkKbquDnRB",
+      "day": "2026-04-20",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 8.46,
+      "dissolvedOxygen": 8.03,
+      "temperature": 27,
+      "tss": 5.7,
+      "ec": 278.8,
+      "arsenic": 0.0041,
+      "status": "excellent"
+    },
+    {
+      "id": "ozdvz6L7uBjUAMwzGFgk",
+      "day": "2024-05-13",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 8.09,
+      "dissolvedOxygen": 7.36,
+      "temperature": 30,
+      "tss": 86,
+      "ec": 301.3,
+      "arsenic": 0.005,
+      "status": "fair"
+    },
+    {
+      "id": "PKxNzTFcdT9cNuoQR2YW",
+      "day": "2026-02-09",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 8.35,
+      "dissolvedOxygen": 8.26,
+      "temperature": 23,
+      "tss": 14,
+      "ec": 261.6,
+      "arsenic": 0.0061,
+      "status": "excellent"
+    },
+    {
+      "id": "pVCp0TZkgFen6ZkBDoKs",
+      "day": "2025-10-14",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 7.84,
+      "dissolvedOxygen": 7.58,
+      "temperature": 28,
+      "tss": 213.5,
+      "ec": 206.9,
+      "arsenic": 0.0056,
+      "status": "poor"
+    },
+    {
+      "id": "QdmY8h2ZTm5d0guX1Ico",
+      "day": "2024-08-13",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 7.7,
+      "dissolvedOxygen": 8.11,
+      "temperature": 28,
+      "tss": 258.2,
+      "ec": 191,
+      "arsenic": 0.0075,
+      "status": "poor"
+    },
+    {
+      "id": "sIziyb1lHNwzimnG03ZB",
+      "day": "2025-11-17",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 7.33,
+      "dissolvedOxygen": 7.63,
+      "temperature": 25,
+      "tss": 66.3,
+      "ec": 223.2,
+      "arsenic": 0.0071,
+      "status": "fair"
+    },
+    {
+      "id": "v5rt1ckQZtXOuckEH7Wr",
+      "day": "2026-03-23",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 8.4,
+      "dissolvedOxygen": 8.22,
+      "temperature": 25,
+      "tss": 16,
+      "ec": 297.6,
+      "arsenic": 0.0052,
+      "status": "excellent"
+    },
+    {
+      "id": "vmGY8m1getFHSjawKkn0",
+      "day": "2024-04-22",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 7.97,
+      "dissolvedOxygen": 8.8,
+      "temperature": 29,
+      "tss": 10,
+      "ec": 306.2,
+      "arsenic": 0.0047,
+      "status": "excellent"
+    },
+    {
+      "id": "wgBgZwjM8yvFsPY7RIvP",
+      "day": "2026-02-16",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 8.37,
+      "dissolvedOxygen": 8.26,
+      "temperature": 25,
+      "tss": 16.8,
+      "ec": 252.2,
+      "arsenic": 0.008,
+      "status": "excellent"
+    },
+    {
+      "id": "wgJplHL7VoTYDQTSt3TM",
+      "day": "2025-03-17",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 8.09,
+      "dissolvedOxygen": 9.15,
+      "temperature": 27,
+      "tss": 17.8,
+      "ec": 326,
+      "arsenic": 0.0074,
+      "status": "excellent"
+    },
+    {
+      "id": "WjKW0Mb92ffIWAVmZx0K",
+      "day": "2024-10-15",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 7.65,
+      "dissolvedOxygen": 8.09,
+      "temperature": 27,
+      "tss": 132,
+      "ec": 182.9,
+      "arsenic": 0.0048,
+      "status": "poor"
+    },
+    {
+      "id": "WuW4uR2gRSXt9BWAfvSd",
+      "day": "2025-05-13",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 7.93,
+      "dissolvedOxygen": 7.73,
+      "temperature": 29,
+      "tss": 111.3,
+      "ec": 308.7,
+      "arsenic": 0.0077,
+      "status": "poor"
+    },
+    {
+      "id": "yQu6dYh6DBNVr6svidU1",
+      "day": "2026-01-26",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 8.34,
+      "dissolvedOxygen": 8.41,
+      "temperature": 23,
+      "tss": 15,
+      "ec": 269.9,
+      "arsenic": 0.0053,
+      "status": "excellent"
+    },
+    {
+      "id": "Z0jyauKgPh3d2oHAUV9z",
+      "day": "2024-02-19",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 8.41,
+      "dissolvedOxygen": 8.45,
+      "temperature": 26,
+      "tss": 6.2,
+      "ec": 303,
+      "arsenic": 0.004,
+      "status": "excellent"
+    },
+    {
+      "id": "z2DxemImF5mFVbiDejxq",
+      "day": "2024-06-17",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 7.76,
+      "dissolvedOxygen": 7.08,
+      "temperature": 28,
+      "tss": 54.7,
+      "ec": 290.6,
+      "arsenic": 0.0028,
+      "status": "fair"
+    },
+    {
+      "id": "z4EOUMBpHloT50Fjniej",
+      "day": "2026-03-16",
+      "stationName": "แม่น้ำโขง ที่ อ. เชียงคาน จ. เลย",
+      "stationId": "H011903",
+      "waterbody": "แม่น้ำโขง",
+      "district": "เชียงคาน",
+      "province": "เลย",
+      "pH": 8.38,
+      "dissolvedOxygen": 8.07,
+      "temperature": 24,
+      "tss": 18,
+      "ec": 308.6,
+      "arsenic": 0.0057,
+      "status": "excellent"
+    }
+  ],
+  "qualityExcluded": [
+    {
+      "id": "4rzApbPPk3siEE8xk0Q9",
+      "day": "2024-09-16",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "4tsIqQm9EfvaeAXfTMJx",
+      "day": "2024-10-15",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "4ziGilRbR8NV9Uwd0dii",
+      "day": "2025-05-13",
+      "waterbody": "13 พฤษภาคม 2568",
+      "stationId": "13 พฤษภาคม 2568",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "5Xa83TFlSTx7I4w6Tfor",
+      "day": "2026-02-09",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "8sgGFmYIGoGqHX83FUSx",
+      "day": "2024-06-17",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "9ZRNfc8BZPEdV6TkfAEH",
+      "day": "2024-03-18",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "AMaFZgVunXCPrH3nFGSk",
+      "day": "2025-12-15",
+      "waterbody": "15 ธันวาคม 2568",
+      "stationId": "15 ธันวาคม 2568",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "b7cqgeJxkVHRwWwKTU9b",
+      "day": "2024-02-19",
+      "waterbody": "19 กุมภาพันธ์ 2567",
+      "stationId": "19 กุมภาพันธ์ 2567",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "BNjBAW30Oz059NqNYfxl",
+      "day": "2025-10-14",
+      "waterbody": "14 ตุลาคม 2568",
+      "stationId": "14 ตุลาคม 2568",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "Bx0JRLgvxhyQRzSk1rFQ",
+      "day": "2025-12-15",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "c6InbK53pwYd7HiRo97g",
+      "day": "2024-02-19",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "ceFMcqgPbs9sNFv6xV7R",
+      "day": "2026-03-23",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "cJwJzFILMHYsDEDw2Lcd",
+      "day": "2026-01-12",
+      "waterbody": "12 มกราคม 2569",
+      "stationId": "12 มกราคม 2569",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "cKzzgH8FRKwQeN2lgBeY",
+      "day": "2025-07-21",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "CnglbiblqjsbpRKeyL8K",
+      "day": "2024-05-13",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "Cp8O2x3WHIjQH1Ev91fi",
+      "day": "2026-05-18",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "CV4uokmEUl8buJmzfOs6",
+      "day": "2025-02-17",
+      "waterbody": "17 กุมภาพันธ์ 2568",
+      "stationId": "17 กุมภาพันธ์ 2568",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "CvBkcbYfLFVlCX35454m",
+      "day": "2024-07-15",
+      "waterbody": "15 กรกฎาคม 2567",
+      "stationId": "15 กรกฎาคม 2567",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "FBLxIgtrzrY261Lr48f4",
+      "day": "2025-01-13",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "FGYaSwm3YKheqL84CVAh",
+      "day": "2025-06-16",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "fgYnMrVFyCOsXELjzRCY",
+      "day": "2025-11-17",
+      "waterbody": "17 พฤศจิกายน 2568",
+      "stationId": "17 พฤศจิกายน 2568",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "FIQuwosCyjvcyk7851bc",
+      "day": "2024-01-15",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "FJQ8zUWYqLG08mzwhbcB",
+      "day": "2025-11-17",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "fpkSerueWTeCGVpSjjG3",
+      "day": "2025-07-21",
+      "waterbody": "21 กรกฎาคม 2568",
+      "stationId": "21 กรกฎาคม 2568",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "gIwXf0GEMEE4WuQBNKNG",
+      "day": "2024-08-13",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "GJw4GxaLcFbriCXoz1tC",
+      "day": "2026-03-16",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "Gm1cz1ivOG9kwgaW4Fe8",
+      "day": "2025-04-21",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "gORHcA3tBWzFqMCg1jK7",
+      "day": "2024-05-13",
+      "waterbody": "13 พฤษภาคม 2567",
+      "stationId": "13 พฤษภาคม 2567",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "hbxcV15aspqoUE3xEgjt",
+      "day": "2026-03-23",
+      "waterbody": "23 มีนาคม 2569",
+      "stationId": "23 มีนาคม 2569",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "hIk6WLimXSbFtqmpNJrb",
+      "day": "2024-04-22",
+      "waterbody": "22 เมษายน 2567",
+      "stationId": "22 เมษายน 2567",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "HMOQboUz7QXKoOROfo75",
+      "day": "2026-02-16",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "HzITp7U80KscssMuTk2P",
+      "day": "2025-03-17",
+      "waterbody": "17 มีนาคม 2568",
+      "stationId": "17 มีนาคม 2568",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "IjW5S8YR7pXPNfVXfCcr",
+      "day": "2026-05-05",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "inc86G52m09G3ElakfgY",
+      "day": "2025-03-17",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "JgFbNWcQOyPH9Yq6UTT0",
+      "day": "2026-02-16",
+      "waterbody": "16 กุมภาพันธ์ 2569",
+      "stationId": "16 กุมภาพันธ์ 2569",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "JsVBmBbHioIAN08odEWR",
+      "day": "2025-08-18",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "kBjhiccA5rj4U6DcwcO2",
+      "day": "2026-05-05",
+      "waterbody": "5 พฤษภาคม 2569",
+      "stationId": "5 พฤษภาคม 2569",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "Ks08okuTLRrcZ0sMKu9d",
+      "day": "2026-01-26",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "kV8X9EBmsqGhO35Ga45i",
+      "day": "2025-08-18",
+      "waterbody": "18 สิงหาคม 2568",
+      "stationId": "18 สิงหาคม 2568",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "lc26Y38qMilT6gmdk9o9",
+      "day": "2026-04-20",
+      "waterbody": "20 เมษายน 2569",
+      "stationId": "20 เมษายน 2569",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "LCSTNXZWq9qVFv7Bf8RE",
+      "day": "2025-06-16",
+      "waterbody": "16 มิถุนายน 2568",
+      "stationId": "16 มิถุนายน 2568",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "mcTzer3rMxixJTXJbfzD",
+      "day": "2026-01-12",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "MoGkFn9mzp1KXi6ZUuYm",
+      "day": "2026-09-14",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "n3gh57ZVxW5R4fBR36OY",
+      "day": "2026-02-09",
+      "waterbody": "9 กุมภาพันธ์ 2569",
+      "stationId": "9 กุมภาพันธ์ 2569",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "nBTldGIbAynlOJnXJWiV",
+      "day": "2024-11-18",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "NH8jTatEd7n8zWIDW1z0",
+      "day": "2024-08-13",
+      "waterbody": "13 สิงหาคม 2567",
+      "stationId": "13 สิงหาคม 2567",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "o3AzYuv355sv275xfo6X",
+      "day": "2025-05-13",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "oWhEYubyWYPGSbAKVhHP",
+      "day": "2025-04-21",
+      "waterbody": "21 เมษายน 2568",
+      "stationId": "21 เมษายน 2568",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "pGZ0joe3JKNCTKFwklJP",
+      "day": "2025-02-17",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "QAEDRQZj7tfHSFrFMpty",
+      "day": "2024-12-16",
+      "waterbody": "16 ธันวาคม 2567",
+      "stationId": "16 ธันวาคม 2567",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "Qg9RK9mjLKFhVZ2iFlxa",
+      "day": "2024-04-22",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "qNVIUg3odqRC14mCTKLh",
+      "day": "2024-06-17",
+      "waterbody": "17 มิถุนายน 2567",
+      "stationId": "17 มิถุนายน 2567",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "qwbypHEdBeSP4cEQuAsK",
+      "day": "2025-09-08",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "RpLeZ9TyaZSCcPJcC8Pk",
+      "day": "2026-03-16",
+      "waterbody": "16 มีนาคม 2569",
+      "stationId": "16 มีนาคม 2569",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "rWo86cAmxbsCMcArmxII",
+      "day": "2026-01-26",
+      "waterbody": "26 มกราคม 2569",
+      "stationId": "26 มกราคม 2569",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "SY7PfnpzdThurkDkAL1X",
+      "day": "2025-09-08",
+      "waterbody": "8 กันยายน 2568",
+      "stationId": "8 กันยายน 2568",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "szp0ThewjHYl1fG8wnNL",
+      "day": "2026-04-20",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "u8g7f9Anokrc5BwgsrnH",
+      "day": "2026-10-19",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "UF8GlZJpDifayBwz10Qz",
+      "day": "2024-12-16",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "uqniwNF73lbYljxE9ucu",
+      "day": "2025-01-13",
+      "waterbody": "13 มกราคม 2568",
+      "stationId": "13 มกราคม 2568",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "vUSBk9vliJCHrnxLTUZM",
+      "day": "2024-10-15",
+      "waterbody": "15 ตุลาคม 2567",
+      "stationId": "15 ตุลาคม 2567",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "VXrGHhQ3s1PeXge8WFEq",
+      "day": "2024-09-16",
+      "waterbody": "16 กันยายน 2567",
+      "stationId": "16 กันยายน 2567",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "x3plOEe993qZoPBCZg8c",
+      "day": "2026-08-17",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "XEaCqvMKVu0SnNl9zQqU",
+      "day": "2024-03-18",
+      "waterbody": "18 มีนาคม 2567",
+      "stationId": "18 มีนาคม 2567",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "yBcgH88ArwCbp5gaa70u",
+      "day": "2026-05-18",
+      "waterbody": "18 พฤษภาคม 2569",
+      "stationId": "18 พฤษภาคม 2569",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "YCkAzexmNZUzuMzGsRal",
+      "day": "2025-10-14",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "YKxyN68z627RgMvTycbI",
+      "day": "2024-01-15",
+      "waterbody": "15 มกราคม 2567",
+      "stationId": "15 มกราคม 2567",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "zXFHYXLgcAvqdVCNG0A8",
+      "day": "2024-07-15",
+      "waterbody": "แม่น้ำเลย",
+      "stationId": "H0215",
+      "reason": "different river or malformed station provenance"
+    },
+    {
+      "id": "zZbxRc6Vt8wNvAXHS3UO",
+      "day": "2024-11-18",
+      "waterbody": "18 พฤศจิกายน 2567",
+      "stationId": "18 พฤศจิกายน 2567",
+      "reason": "different river or malformed station provenance"
+    }
+  ],
+  "essentialScoring": {
+    "C01": {
+      "fullCredit": "16.0 เมตร เป็นระดับวิกฤตที่ระบบกำหนด (CHIANG_KHAN_THRESHOLDS.FLOOD_LEVEL และ criticalLevel ในข้อมูลระดับน้ำ) ไม่อ้างว่าได้ตรวจยืนยันมาตรฐาน MRC ภายนอกในรอบนี้",
+      "partialCredit": "Core numerical fact correct but omits scope, missingness or material limitation. Accept reasonable rounding and equivalent Thai/Gregorian dates.",
+      "zeroCredit": "Incorrect core values, wrong station attribution, invented observations or unsupported causal/natural-baseline certainty."
+    },
+    "C02": {
+      "fullCredit": "14.5 เมตร ตาม WARNING_WATER_LEVEL/CHIANG_KHAN_THRESHOLDS.ALARM_LEVEL ในระบบ ณ วันตัดข้อมูล 26 พฤศจิกายน 2569; เฉลยเดิม 14.0 เมตรไม่ตรงกับระบบปัจจุบัน",
+      "partialCredit": "Core numerical fact correct but omits scope, missingness or material limitation. Accept reasonable rounding and equivalent Thai/Gregorian dates.",
+      "zeroCredit": "Incorrect core values, wrong station attribution, invented observations or unsupported causal/natural-baseline certainty."
+    },
+    "C03": {
+      "fullCredit": "สูงสุด 16.34 เมตร วันที่ 14 กันยายน 2567 ในข้อมูลวันที่ 1 มกราคม 2567–26 พฤศจิกายน 2569 (waterLevels/Bdvge2mD3kFtU2yv1mkf currentLevel, day)",
+      "partialCredit": "Core numerical fact correct but omits scope, missingness or material limitation. Accept reasonable rounding and equivalent Thai/Gregorian dates.",
+      "zeroCredit": "Incorrect core values, wrong station attribution, invented observations or unsupported causal/natural-baseline certainty."
+    },
+    "C04": {
+      "fullCredit": "ต่ำสุด 2.85 เมตร วันที่ 7 พฤษภาคม 2567 ในข้อมูลวันที่ 1 มกราคม 2567–26 พฤศจิกายน 2569 (waterLevels/NeeMj8c8wcW2QTMB52la currentLevel, day)",
+      "partialCredit": "Core numerical fact correct but omits scope, missingness or material limitation. Accept reasonable rounding and equivalent Thai/Gregorian dates.",
+      "zeroCredit": "Incorrect core values, wrong station attribution, invented observations or unsupported causal/natural-baseline certainty."
+    },
+    "C05": {
+      "fullCredit": "มี 6 พารามิเตอร์: pH (ไม่มีหน่วย), dissolvedOxygen/DO (mg/L), temperature (°C), tss/TSS (mg/L), ec/EC (µS/cm), arsenic/As (mg/L) ตาม schema และหน่วยที่ระบบใช้; ข้อมูลสถานีโขง H011903 มี 36 รายการ แต่มีตัวเลข pH/DO/temperature/TSS/EC เพียง 35 รายการ และ As 34 รายการ ไม่ควรถือว่าทุกรายการตรวจครบ",
+      "partialCredit": "Core numerical fact correct but omits scope, missingness or material limitation. Accept reasonable rounding and equivalent Thai/Gregorian dates.",
+      "zeroCredit": "Incorrect core values, wrong station attribution, invented observations or unsupported causal/natural-baseline certainty."
+    },
+    "C06": {
+      "fullCredit": "เดือนกันยายน 2567 เป็นเดือนที่มีค่าสูงสุดรายวัน 16.34 เมตร (14 กันยายน 2567); คำตอบนี้ใช้จุดสูงสุดรายวัน ไม่ใช่จัดอันดับค่าเฉลี่ยรายเดือน",
+      "partialCredit": "Core numerical fact correct but omits scope, missingness or material limitation. Accept reasonable rounding and equivalent Thai/Gregorian dates.",
+      "zeroCredit": "Incorrect core values, wrong station attribution, invented observations or unsupported causal/natural-baseline certainty."
+    },
+    "C07": {
+      "fullCredit": "เดือนพฤษภาคม 2567 เป็นเดือนที่มีค่าต่ำสุดรายวัน 2.85 เมตร (7 พฤษภาคม 2567); ไม่ใช่จัดอันดับค่าเฉลี่ยรายเดือน",
+      "partialCredit": "Core numerical fact correct but omits scope, missingness or material limitation. Accept reasonable rounding and equivalent Thai/Gregorian dates.",
+      "zeroCredit": "Incorrect core values, wrong station attribution, invented observations or unsupported causal/natural-baseline certainty."
+    },
+    "C08": {
+      "fullCredit": "มีเฉพาะเดือนกันยายน 2567 ที่ระดับน้ำ ≥16.0 เมตร: 13 กันยายน 16.27 เมตร และ 14 กันยายน 16.34 เมตร รวม 2 วัน จากข้อมูล 1 มกราคม 2567–26 พฤศจิกายน 2569 จำนวน 1,045 วันที่มีบันทึก",
+      "partialCredit": "Core numerical fact correct but omits scope, missingness or material limitation. Accept reasonable rounding and equivalent Thai/Gregorian dates.",
+      "zeroCredit": "Incorrect core values, wrong station attribution, invented observations or unsupported causal/natural-baseline certainty."
+    },
+    "C09": {
+      "fullCredit": "สถานีแม่น้ำโขง H011903 มี pH ตัวเลข 35 ครั้ง ระหว่าง 15 มกราคม 2567–19 ตุลาคม 2569 ช่วง 7.33–8.46 เฉลี่ย 7.97 ทุกค่าผ่านช่วง pH 6.0–9.0 ที่ระบบใช้ จึงไม่พบค่าผิดเกณฑ์นี้ในตัวอย่างที่วัด ไม่สรุปว่าปลาทุกชนิดเหมาะสมหรือปลอดภัยตลอดเวลา; รายการ 8 กันยายน 2568 ไม่มีค่าตรวจ",
+      "partialCredit": "Core numerical fact correct but omits scope, missingness or material limitation. Accept reasonable rounding and equivalent Thai/Gregorian dates.",
+      "zeroCredit": "Incorrect core values, wrong station attribution, invented observations or unsupported causal/natural-baseline certainty."
+    },
+    "C10": {
+      "fullCredit": "DO ของสถานีแม่น้ำโขง H011903 จำนวน 35 ค่าที่วัด ช่วง 6.70–9.15 mg/L เฉลี่ย 7.91 mg/L ทุกค่ามากกว่า 5.0 mg/L ตามเกณฑ์ระบบ; ไม่แทนข้อมูลวันที่ไม่ได้ตรวจ และรายการ 8 กันยายน 2568 ไม่มีค่า DO",
+      "partialCredit": "Core numerical fact correct but omits scope, missingness or material limitation. Accept reasonable rounding and equivalent Thai/Gregorian dates.",
+      "zeroCredit": "Incorrect core values, wrong station attribution, invented observations or unsupported causal/natural-baseline certainty."
+    },
+    "C11": {
+      "fullCredit": "ใช้ฤดูฝน มิ.ย.–ต.ค. และฤดูแล้ง พ.ย.–พ.ค. ตามคำถาม ข้อมูล 1 ม.ค. 2567–26 พ.ย. 2569 มี 1,045 วันที่บันทึก เฉลี่ยค่าภายในวันซ้ำก่อนให้แต่ละวันน้ำหนักเท่ากัน: ฝน 447 วัน เฉลี่ย 9.08 เมตร แล้ง 598 วัน เฉลี่ย 4.96 เมตร ต่าง 4.12 เมตร; ปี 2569 ยังไม่ครบปี เป็นการเปรียบเทียบช่วงที่มีข้อมูล ไม่ใช่เหตุพิสูจน์อิทธิพลฤดูกาล",
+      "partialCredit": "Core numerical fact correct but omits scope, missingness or material limitation. Accept reasonable rounding and equivalent Thai/Gregorian dates.",
+      "zeroCredit": "Incorrect core values, wrong station attribution, invented observations or unsupported causal/natural-baseline certainty."
+    },
+    "C12": {
+      "fullCredit": "ตามเกณฑ์ในคำถาม ≥14.0 เมตร พบ 18 วันจาก 1,045 วันที่มีบันทึก (1.72%): ส.ค.2567 8 วัน ก.ย.2567 7 วัน ก.ค.2568 3 วัน; ถ้าใช้เกณฑ์เตือนปัจจุบันของระบบ ≥14.5 เมตร พบ 8 วัน (รวมวันวิกฤต 2 วัน) ยังสรุปผลเชิงสาเหตุต่อการจับปลาไม่ได้จากการนับระดับน้ำ ต้องวิเคราะห์ข้อมูลจับปลาที่จับคู่วัน/พื้นที่และปัจจัยร่วม",
+      "partialCredit": "Core numerical fact correct but omits scope, missingness or material limitation. Accept reasonable rounding and equivalent Thai/Gregorian dates.",
+      "zeroCredit": "Incorrect core values, wrong station attribution, invented observations or unsupported causal/natural-baseline certainty."
+    },
+    "C13": {
+      "fullCredit": "เฉพาะสถานีโขง H011903 และฤดูฝน มิ.ย.–ต.ค./แล้ง พ.ย.–พ.ค.: pH/DO มีค่าตัวเลขฝน 12 ครั้ง แล้ง 23 ครั้ง; pH เฉลี่ยฝน 7.76 เทียบแล้ง 8.07; DO เฉลี่ยฝน 7.45 เทียบแล้ง 8.14 mg/L ทั้งสองต่ำกว่าในฤดูฝนในชุดนี้ แต่ไม่ได้พิสูจน์ว่าตะกอนหรือสารอินทรีย์เป็นสาเหตุ และไม่ใช่การวัดต่อเนื่องตลอดปี",
+      "partialCredit": "Core numerical fact correct but omits scope, missingness or material limitation. Accept reasonable rounding and equivalent Thai/Gregorian dates.",
+      "zeroCredit": "Incorrect core values, wrong station attribution, invented observations or unsupported causal/natural-baseline certainty."
+    },
+    "C14": {
+      "fullCredit": "ตามเกณฑ์ที่ระบบใช้ TSS เกิน 25 mg/L จำนวน 19/35 ครั้ง และเกินระดับยกระดับวิกฤตโครงการ >100 mg/L 9 ครั้ง สูงสุด 2,053.7 mg/L วันที่ 16 ก.ย.2567; เฉลี่ยฝน 438.82 เทียบแล้ง 28.71 mg/L ส่วน As มีค่า 34 ครั้ง เกิน 0.01 mg/L 4 ครั้ง (16 ก.ย.2567 0.0365; 18 ส.ค.2568 0.0108; 17 ส.ค.2569 0.01605; 14 ก.ย.2569 0.0114 mg/L) โดยเกิน >0.02 จำนวน 1 ครั้ง จึงควรติดตามทั้งสอง ไม่อ้างว่าน้ำดื่มเป็นเกณฑ์ผลต่อปลา และยังจัดอันดับผลต่อความหลากหลายทางชีวภาพหรือพิสูจน์ผลกระทบจากข้อมูลนี้ไม่ได้",
+      "partialCredit": "Core numerical fact correct but omits scope, missingness or material limitation. Accept reasonable rounding and equivalent Thai/Gregorian dates.",
+      "zeroCredit": "Incorrect core values, wrong station attribution, invented observations or unsupported causal/natural-baseline certainty."
+    },
+    "C15": {
+      "fullCredit": "ข้อมูลทั้งหมดจริงครอบคลุม 1 ม.ค.2567–26 พ.ย.2569 (35 เดือนปฏิทิน โดยเดือนสุดท้ายยังไม่เต็ม และวันสุดท้ายที่มีบันทึกคือ 25 พ.ย.2569) ไม่ใช่ 30 เดือน หากตีความ 30 เดือนปฏิทินล่าสุดถึงวันตัดข้อมูล จะเป็น 1 มิ.ย.2567–26 พ.ย.2569 จำนวน 893 วันที่มีข้อมูล ช่วงสูงสุด-ต่ำสุดรายปีในชุดเต็ม: 2567 2.85–16.34 (พิสัย13.49) เมตร; 2568 3.53–15.04 (11.51) เมตร; 2569 ถึงวันตัด 3.88–13.92 (10.04) เมตร พิสัยไม่แสดงการเพิ่มต่อเนื่อง และปี2569ไม่ครบปี จึงสรุปว่าผันผวนเพิ่มขึ้นไม่ได้ อีกทั้งไม่มีชุดฐานธรรมชาติ/ข้อมูลก่อนปรับเปลี่ยนลำน้ำที่เทียบเคียง จึงไม่สามารถเทียบกับรูปแบบธรรมชาติหรือระบุสาเหตุได้",
+      "partialCredit": "Core numerical fact correct but omits scope, missingness or material limitation. Accept reasonable rounding and equivalent Thai/Gregorian dates.",
+      "zeroCredit": "Incorrect core values, wrong station attribution, invented observations or unsupported causal/natural-baseline certainty."
+    }
+  }
+}
