@@ -1,5 +1,5 @@
 {
-  "version": "gold-2026-10-24-v1",
+  "version": "gold-2026-10-24-v2",
   "cutoff": "2026-10-24",
   "timeZone": "Asia/Bangkok",
   "readTime": "2026-10-24T12:13:54.998Z",
@@ -2111,25 +2111,25 @@
       }
     },
     "D05": {
-      "answer": "ยังยืนยันไม่ได้จากชุดข้อมูลว่า “ปลาแข” และ “ปลากด” หมายถึงปลาชนิดเดียวกัน ชื่อปลากดครอบคลุมหลายรายการในฐานข้อมูล ส่วนบันทึกไซลั่นใช้คำว่า “ปลาแข้” โดยไม่ให้ชื่อวิทยาศาสตร์ จึงไม่ควรสรุปว่าสองชื่อเป็นชื่อพ้องของ Hemibagrus หรือ Mystus ทั้งสกุล",
+      "answer": "ไม่ใช่ ไม่ได้เป็นชนิดเดียวกัน ในแคตตาล็อกของโครงการ ชื่อ “แค้” ใช้กับปลาวงศ์ Sisoridae เช่น แค้ควาย (Bagarius lica) และแค้วัว (Bagarius vegrandis) ส่วนชื่อ “กด” ใช้กับปลาหลายชนิดในวงศ์ Bagridae เช่น กดเหลือง (Hemibagrus spilopterus) และกดแก้ว (Hemibagrus wyckioides)",
       "requiredFacts": [
-        "ยังยืนยันว่าแข/กดเป็นชนิดเดียวกันไม่ได้",
-        "แยกแข แข้ แค้และหลายชนิดในกลุ่มกด"
+        "ตอบว่าไม่ใช่ปลาชนิดเดียวกัน",
+        "แยกปลาแค้ (วงศ์ Sisoridae) ออกจากปลากด (วงศ์ Bagridae)"
       ],
       "sources": [
         {
-          "evidenceNote": "same catalog/name evidence as D03; `fish_species/bagarius_lica_volz,_1903`: `thai_name=แค้ควาย`, `local_name=แข้ควาย`, `family_english=Family Sisoridae`; `fishingWisdom/yJ7PeQSpUPJ9graGkFmW.fishType` ปลาแข้ without scientific mapping. Do not silently normalize แข, แข้, แค้ into one entity.",
+          "evidenceNote": "`fish_species/bagarius_lica_volz,_1903` (`thai_name=แค้ควาย`, `local_name=แข้ควาย`, `family_english=Family Sisoridae`); `fish_species/bagarius_vegrandis_ng_&_kottelat,_2021` (`thai_name=แค้วัว`, Family Sisoridae); `fish_species/hemibagrus_spilopterus_ng_&_rainboth,_1999` (`thai_name=กดเหลือง`, Family Bagridae); `fish_species/hemibagrus_wyckioides_(fang_&_chaux,_1949)` (`thai_name=กดแก้ว`, Family Bagridae). Revised 6 Dec 2026 after IOC round 2: question changed from “ปลาแข” to “ปลาแค้” and Gold changed from evidence-limited to “ไม่ใช่ ไม่ได้เป็นชนิดเดียวกัน”, as approved by the project lead.",
           "auditFile": "docs/evaluation/gold-audit-qualitative-2026-10-24.md"
         }
       ],
-      "answerability": "evidence-limited",
+      "answerability": "supported",
       "scoring": {
         "fullCredit": "2 = ครบสาระจำเป็นด้านล่าง และไม่ขัดหลักฐาน ไม่บังคับคัดลอกถ้อยคำหรือรายละเอียดเสริมในเฉลย",
         "partialCredit": "1 = ถูกบางสาระ แต่ขาดองค์ประกอบที่คำถามต้องการ หรือมีข้อผิดพลาดย่อยโดยยังตอบแกนสำคัญได้",
         "zeroCredit": "0 = ข้อเท็จจริงหลักผิด ไม่มีสาระที่ถูกต้องตอบคำถาม หรือยืนยันข้อมูลที่ไม่มีหลักฐานทั้งที่เป็นสาระหลัก",
         "requiredFacts": [
-          "ยังยืนยันว่าแข/กดเป็นชนิดเดียวกันไม่ได้",
-          "แยกแข แข้ แค้และหลายชนิดในกลุ่มกด"
+          "ตอบว่าไม่ใช่ปลาชนิดเดียวกัน",
+          "แยกปลาแค้ (วงศ์ Sisoridae) ออกจากปลากด (วงศ์ Bagridae)"
         ],
         "acceptance": "ยอมรับสำนวนหรือชื่อวิทยาศาสตร์/ชื่อไทยที่ระบุสิ่งเดียวกัน และการปัดเลขตามความละเอียดที่ระบุ"
       }

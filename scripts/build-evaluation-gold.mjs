@@ -60,7 +60,7 @@ put('B15',`ตามนิยามร่วมของชุดประเม
 
 for(const match of qualitative.matchAll(/### ((?:A|D)\d{2})\n\n\*\*Gold:\*\* ([\s\S]*?)\n\n\*\*Evidence:\*\* ([\s\S]*?)(?=\n\n### |\n\n## |$)/g)) {
   const [,id,answer,evidence]=match;
-  put(id,answer.trim(),[],[{evidenceNote:evidence.trim(),auditFile:'docs/evaluation/gold-audit-qualitative-2026-10-24.md'}],{answerability:['A15','A16','A18','A19','D02','D03','D05','D06','D08'].includes(id)?'evidence-limited':'supported'});
+  put(id,answer.trim(),[],[{evidenceNote:evidence.trim(),auditFile:'docs/evaluation/gold-audit-qualitative-2026-10-24.md'}],{answerability:['A15','A16','A18','A19','D02','D03','D06','D08'].includes(id)?'evidence-limited':'supported'});
 }
 for(const [id,answer]of Object.entries(environment.proposedGold))put(id,answer,[],[{collection:'waterLevels/waterQuality',auditFile:'docs/evaluation/gold-audit-environment-2026-10-24.md',derivedFile:'docs/evaluation/environment-derived-2026-10-24.json',fields:['day','currentLevel','stationId','waterbody','pH','dissolvedOxygen','tss','arsenic']}],{answerability:['C12','C14','C15'].includes(id)?'partially-supported':'supported'});
 gold.A18.answer = 'ปลากินพืชหมายถึงกินพืชเป็นอาหาร ส่วนปลากินสัตว์หมายถึงกินสัตว์เป็นอาหาร; ' + gold.A18.answer;
@@ -86,7 +86,7 @@ const qualitativeRequirements={
  D02:['มองเป็นอวนดักเลือกตาอวนได้','มีทั้งวางดักและไหลมอง','แหไม่มีคำอธิบายพอเปรียบเทียบในชุดอ้างอิง'],
  D03:['ไม่เหมารวมทั้ง Hemibagrus ว่าปลาแข','ยกชื่อท้องถิ่นที่เชื่อมกับชนิดอย่างถูกต้องตามข้อมูล'],
  D04:['ทุ่นผลน้ำเต้าแห้งลอยติดเบ็ดและเหยื่อ','ระบุปลาเป้าหมายตามบันทึกได้ถูกต้อง','อธิบายการปล่อยทุ่นลอย ไม่ใช่ bottom longline'],
- D05:['ยังยืนยันว่าแข/กดเป็นชนิดเดียวกันไม่ได้','แยกแข แข้ แค้และหลายชนิดในกลุ่มกด'],
+ D05:['ตอบว่าไม่ใช่ปลาชนิดเดียวกัน','แยกปลาแค้ (วงศ์ Sisoridae) ออกจากปลากด (วงศ์ Bagridae)'],
  D06:['ไม่มีหลักฐานความเชื่อเฉพาะชนิดตามที่ถาม','ไม่แต่งว่ากระโห้ศักดิ์สิทธิ์และปล่อยเสมอ'],
  D07:['อธิบายความต่างของฤดูใช้เครื่องมือตามบันทึกจริง','ไม่เหมารวมทุกเครื่องมือใช้เฉพาะแล้ง'],
  D08:['ตัวอย่างเครื่องมือสัมพันธ์กับน้ำตามบันทึก','ชนิดเป้าหมายไม่เท่ากับผลวิเคราะห์ชนิดที่จับ','ไม่สรุปปริมาณหรือเหตุและผลโดยไม่มีข้อมูล'],
@@ -115,7 +115,7 @@ for(const[id,value]of Object.entries(gold)) {
   if(!value.requiredFacts.length)throw new Error(`No scoring criteria for ${id}`);
 }
 if(Object.keys(gold).length!==60)throw new Error(`Expected 60 Gold answers, got ${Object.keys(gold).length}`);
-const reference={ version:'gold-2026-10-24-v1',cutoff:snapshot.cutoff,timeZone:snapshot.timeZone,readTime:snapshot.collections.fish_species.readTime,
+const reference={ version:'gold-2026-10-24-v2',cutoff:snapshot.cutoff,timeZone:snapshot.timeZone,readTime:snapshot.collections.fish_species.readTime,
   snapshotFile:file,snapshotSha256:hash,primaryCatchFrom:snapshot.primaryCatchFrom,environmentalFrom:snapshot.environmentalFrom,
   seasonDefinition:'ฝน มิ.ย.–ต.ค.; แล้ง พ.ย.–พ.ค. ตาม C11 ใช้กับ B15/C11/C13 ทั้งชุด',
   catchDefinition:'สถิติปลา B02–B08/B14/B15 ไม่รวมกุ้งและ placeholder; B01/B09/B12/B13 ใช้ทุกบันทึกหลักเป็นตัวหาร; น้ำหนัก B04/B08 คำนวณจาก fishList ของปลาเท่านั้น',

@@ -38,7 +38,8 @@ test('one seasonal convention across B15/C11/C13',()=>{
  assert.equal(evaluationSeason('2026-05-31'),'แล้ง');assert.equal(evaluationSeason('2026-06-01'),'ฝน');assert.equal(evaluationSeason('2026-11-01'),'แล้ง');
 });
 test('do not invent biology or local-name equivalence when fields are absent',()=>{
- for(const q of QUESTION_SET.filter(q=>['A15','A16','A18','A19','D03','D05','D06'].includes(q.id)))assert.equal(q.answerability,'evidence-limited');
+ for(const q of QUESTION_SET.filter(q=>['A15','A16','A18','A19','D03','D06'].includes(q.id)))assert.equal(q.answerability,'evidence-limited');
+ const d05=QUESTION_SET.find(q=>q.id==='D05');assert.match(d05.question,/ปลาแค้/);assert.match(d05.goldAnswer,/^ไม่ใช่ ไม่ได้เป็นชนิดเดียวกัน/);assert.equal(d05.answerability,'supported');
  assert.match(QUESTION_SET.find(q=>q.id==='A03').goldAnswer,/ซวย/);
  assert.doesNotMatch(QUESTION_SET.find(q=>q.id==='D04').goldAnswer,/longline|สายยาวที่วางดักพื้น/);
  assert.match(QUESTION_SET.find(q=>q.id==='C02').goldAnswer,/14\.5/);

@@ -7,7 +7,7 @@ Primary evidence: [sanitized live Firestore snapshot](snapshots/gold-2026-10-24.
 - All 313 `fish_species` records have no nonempty `habitat` or `description` in this snapshot. Some have empty fields, others omit them. There is no diet field. Do not retain old SQL habitat/diet assertions: `fishs.sql`/`fish271.csv` are not present in this repository or snapshot.
 - Live `fishingWisdom` has 9 records, not the 5/8 in old comments/Gold. The records directly contradict the old D04 bottom-longline definition.
 - `knowledgeArticles` contains a real interview-based water-reading article, useful for D07/D08/D10. However, `src/scripts/build-embeddings.js` does not index this collection. If this article supplies required grading facts, record that retrieval coverage limitation or add/index it before a new capture. Do not silently represent it as existing RAG evidence.
-- D03/D05 local-name equivalence and D06 sacred giant barb claim are not supported. A missing-source acknowledgement is correct; a confident invented cultural claim is incorrect.
+- D03 local-name equivalence and D06 sacred giant barb claim are not supported. (D05 was revised on 6 Dec 2026 to ask about “ปลาแค้”; see its section.) A missing-source acknowledgement is correct; a confident invented cultural claim is incorrect.
 
 ## Exact proposed replacement Gold and provenance
 
@@ -63,9 +63,9 @@ Every answer below is scoped to the snapshot above. References use `collection/d
 
 ### D05
 
-**Gold:** ยังยืนยันไม่ได้จากชุดข้อมูลว่า “ปลาแข” และ “ปลากด” หมายถึงปลาชนิดเดียวกัน ชื่อปลากดครอบคลุมหลายรายการในฐานข้อมูล ส่วนบันทึกไซลั่นใช้คำว่า “ปลาแข้” โดยไม่ให้ชื่อวิทยาศาสตร์ จึงไม่ควรสรุปว่าสองชื่อเป็นชื่อพ้องของ Hemibagrus หรือ Mystus ทั้งสกุล
+**Gold:** ไม่ใช่ ไม่ได้เป็นชนิดเดียวกัน ในแคตตาล็อกของโครงการ ชื่อ “แค้” ใช้กับปลาวงศ์ Sisoridae เช่น แค้ควาย (Bagarius lica) และแค้วัว (Bagarius vegrandis) ส่วนชื่อ “กด” ใช้กับปลาหลายชนิดในวงศ์ Bagridae เช่น กดเหลือง (Hemibagrus spilopterus) และกดแก้ว (Hemibagrus wyckioides)
 
-**Evidence:** same catalog/name evidence as D03; `fish_species/bagarius_lica_volz,_1903`: `thai_name=แค้ควาย`, `local_name=แข้ควาย`, `family_english=Family Sisoridae`; `fishingWisdom/yJ7PeQSpUPJ9graGkFmW.fishType` ปลาแข้ without scientific mapping. Do not silently normalize แข, แข้, แค้ into one entity.
+**Evidence:** `fish_species/bagarius_lica_volz,_1903` (`thai_name=แค้ควาย`, `local_name=แข้ควาย`, `family_english=Family Sisoridae`); `fish_species/bagarius_vegrandis_ng_&_kottelat,_2021` (`thai_name=แค้วัว`, Family Sisoridae); `fish_species/hemibagrus_spilopterus_ng_&_rainboth,_1999` (`thai_name=กดเหลือง`, Family Bagridae); `fish_species/hemibagrus_wyckioides_(fang_&_chaux,_1949)` (`thai_name=กดแก้ว`, Family Bagridae). Revised 6 Dec 2026 after IOC round 2: question changed from “ปลาแข” to “ปลาแค้” and Gold changed from evidence-limited to “ไม่ใช่ ไม่ได้เป็นชนิดเดียวกัน”, as approved by the project lead.
 
 ### D06
 
@@ -99,4 +99,8 @@ Every answer below is scoped to the snapshot above. References use `collection/d
 
 ## Grading implication
 
-For A15/A16/A18/A19 and D02/D03/D05/D06/D08, an answer that correctly acknowledges absent or partial evidence can earn full evidence-bounded accuracy. Do not require unsupported names, habitats, diets, beliefs, or causal conclusions. Preserve the original 60 questions; document answerability limits instead of silently rewriting questions. Keep snapshot-specific references in the administrator key; do not expose X/Y condition labels to experts.
+For A15/A16/A18/A19 and D02/D03/D06/D08, an answer that correctly acknowledges absent or partial evidence can earn full evidence-bounded accuracy. Do not require unsupported names, habitats, diets, beliefs, or causal conclusions. Preserve the original 60 questions; document answerability limits instead of silently rewriting questions. Keep snapshot-specific references in the administrator key; do not expose X/Y condition labels to experts.
+
+## Revision after IOC round 2 (6 Dec 2026)
+
+Two questions were reworded after expert IOC review: A15 now asks “ปลาในวงศ์ Cyprinidae ที่พบในแม่น้ำโขงตอนบนมีลักษณะอย่างไร” (Gold unchanged at the project lead's request) and D05 asks about “ปลาแค้” instead of “ปลาแข” (Gold revised, now supported by the catalog). Answers generated before this revision for A15 and D05 refer to the old wording and must be regenerated. Reference version bumped to gold-2026-10-24-v2.

@@ -106,7 +106,7 @@ const QUESTIONS = [
     "category": "A",
     "categoryLabel": "ข้อมูลชนิดปลา",
     "difficulty": "hard",
-    "question": "ปลาในวงศ์ Cyprinidae ที่พบในแม่น้ำโขงตอนบนมีลักษณะร่วมและต่างกันอย่างไร"
+    "question": "ปลาในวงศ์ Cyprinidae ที่พบในแม่น้ำโขงตอนบนมีลักษณะอย่างไร"
   },
   {
     "id": "A16",
@@ -386,7 +386,7 @@ const QUESTIONS = [
     "category": "D",
     "categoryLabel": "ความรู้ท้องถิ่น",
     "difficulty": "medium",
-    "question": "\"ปลาแข\" กับ \"ปลากด\" หมายถึงปลาชนิดเดียวกันหรือไม่ อธิบาย"
+    "question": "\"ปลาแค้\" กับ \"ปลากด\" หมายถึงปลาชนิดเดียวกันหรือไม่ อธิบาย"
   },
   {
     "id": "D06",
