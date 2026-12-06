@@ -21,6 +21,7 @@ import { fishItemValue } from '../lib/fish-value.js';
 import admin from 'firebase-admin';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { buildRedactor } from '../lib/rag/redact-names.js';
+import { EVAL_DATA_UNTIL, withinEvalDataWindow } from '../lib/evaluation-data-window.js';
 
 // ── Config ────────────────────────────────────────────────────
 const firebaseConfig = {
@@ -90,7 +91,12 @@ const PRIMARY_STUDY_YEAR = 2026;
 function isPrimaryFishingRecord(data) {
   if (data?.studyDataset === 'historical') return false;
   const key = fmtDate(data?.catchDate || data?.date || data?.timestamp);
-  return (key?.startsWith(`${PRIMARY_STUDY_YEAR}-`) && key <= fmtDate(new Date())) || false;
+  return (key?.startsWith(`${PRIMARY_STUDY_YEAR}-`) && key <= fmtDate(new Date()) && withinEvalDataWindow(key)) || false;
+}
+
+// Environmental measurements after the benchmark data window are left out of the index.
+function isWithinWindowMeasurement(data) {
+  return withinEvalDataWindow(fmtDate(data?.measuredDate || data?.date || data?.createdAt));
 }
 
 // ── Embedding ─────────────────────────────────────────────────
@@ -327,14 +333,14 @@ ${status}`.trim();
 async function buildWaterLevelChunks() {
   console.log('  Loading waterLevels + aggregating monthly…');
   const snap = await adminDb.collection('waterLevels').get();
-  const total = snap.size;
+  const total = snap.docs.filter(s => withinEvalDataWindow(fmtDate(s.data().date || s.data().createdAt))).length;
 
   // group by year-month
   const byMonth = new Map(); // "YYYY-MM" → { levels[], rains[], criticals, warnings }
   snap.forEach(docSnap => {
     const d = docSnap.data();
     const dt = fmtDate(d.date || d.createdAt);
-    if (!dt) return;
+    if (!dt || !withinEvalDataWindow(dt)) return;
     const ym = dt.slice(0, 7);
     const bucket = byMonth.get(ym) || { levels: [], rains: [], criticals: 0, warnings: 0, province: d.province || '' };
     const lvl = parseFloat(d.currentLevel);
@@ -617,7 +623,7 @@ ${threatened.VU.map(t => `- ${t.thai} (${t.sci})`).join('\n')}`;
 async function buildWaterQualityOverview() {
   console.log('  Computing water quality overview from waterQuality collection…');
   const snap = await adminDb.collection('waterQuality').get();
-  const total = snap.size;
+  const total = snap.docs.filter(s => isWithinWindowMeasurement(s.data())).length;
   if (total === 0) return null;
 
   const params = { pH: [], DO: [], temp: [], TSS: [], EC: [], As: [] };
@@ -628,6 +634,7 @@ async function buildWaterQualityOverview() {
 
   snap.forEach(d => {
     const data = d.data();
+    if (!isWithinWindowMeasurement(data)) return;
     const n = v => (typeof v === 'number' ? v : parseFloat(v));
     if (Number.isFinite(n(data.pH))) params.pH.push(n(data.pH));
     if (Number.isFinite(n(data.dissolvedOxygen))) params.DO.push(n(data.dissolvedOxygen));
@@ -1128,6 +1135,7 @@ async function main() {
   // แต่ stats + waterLevels จะ force เสมอ (ข้อมูล aggregate เปลี่ยนตลอด)
   const force = process.argv.includes('--force');
   if (force) console.log('⚠️  --force flag: rebuild ทั้งหมด');
+  console.log(EVAL_DATA_UNTIL ? `📅 Evaluation data window: records and measurements up to ${EVAL_DATA_UNTIL} (EVAL_DATA_UNTIL)` : '📅 Evaluation data window: off (live data)');
 
   await loadPeople();
 
@@ -1136,7 +1144,7 @@ async function main() {
   total += await indexCollection('fishingWisdom', chunkWisdom, { force });
   total += await indexCollection('newsArticles', chunkNews, { force });
   total += await indexCollection('fishingRecords', chunkFishingRecord, { force, include: isPrimaryFishingRecord });
-  total += await indexCollection('waterQuality', chunkWaterQuality, { force });
+  total += await indexCollection('waterQuality', chunkWaterQuality, { force, include: isWithinWindowMeasurement });
   total += await indexStats();
   total += await indexWaterLevels();
   const secs = ((Date.now() - started) / 1000).toFixed(1);

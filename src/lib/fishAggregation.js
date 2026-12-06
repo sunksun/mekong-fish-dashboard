@@ -2,6 +2,7 @@ import { db } from '@/lib/firebase';
 import { collection, getDocs, getCountFromServer } from 'firebase/firestore';
 import { recordMatchesAnalyticsRange } from './fishing-analytics.js';
 import { intersectWithPrimaryStudyRange, recordMatchesResearchDataset } from './research-period.js';
+import { capExclusiveMaxDate } from './evaluation-data-window.js';
 
 /**
  * Aggregate every fishingRecords doc that contains an exact-match species
@@ -16,7 +17,8 @@ import { intersectWithPrimaryStudyRange, recordMatchesResearchDataset } from './
  * fields like photos/province that chat doesn't need).
  */
 export async function aggregateFishSpecies({ species, minDate, maxDate }) {
-  const range = intersectWithPrimaryStudyRange(minDate, maxDate);
+  const primary = intersectWithPrimaryStudyRange(minDate, maxDate);
+  const range = { ...primary, maxDate: capExclusiveMaxDate(primary.maxDate) };
   const snapshot = await getDocs(collection(db, 'fishingRecords'));
 
   let recordCount = 0;
