@@ -15,7 +15,7 @@ Every answer below is scoped to the snapshot above. References use `collection/d
 
 ### A15
 
-**Gold:** ฐานข้อมูลระบุปลาในวงศ์ Cyprinidae แต่ไม่มีรายละเอียดถิ่นอาศัยหรือลักษณะชีววิทยาที่เพียงพอสำหรับเปรียบเทียบลักษณะร่วมและความแตกต่างของปลาในวงศ์นี้ จึงยังสรุปตามคำถามจากข้อมูลในระบบไม่ได้ ไม่ควรเติมลักษณะจากความรู้ภายนอกเป็นข้อเท็จจริงของโครงการ
+**Gold:** แคตตาล็อกชนิดปลาของโครงการมีปลาในวงศ์ Cyprinidae (วงศ์ปลาตะเพียน) 82 รายการ ซึ่งเป็นวงศ์ที่มีรายการมากที่สุด แต่แต่ละระเบียนมีเพียงชื่อไทย ชื่อท้องถิ่น ชื่อวิทยาศาสตร์ วงศ์ และสถานะ IUCN ไม่มีฟิลด์ habitat หรือ description ที่บรรยายลักษณะรูปร่าง ถิ่นอาศัย หรือชีววิทยา จึงบรรยายว่าปลาวงศ์นี้ในแม่น้ำโขงตอนบน "มีลักษณะอย่างไร" จากข้อมูลในระบบไม่ได้ ไม่ควรเติมลักษณะจากความรู้ภายนอกเป็นข้อเท็จจริงของโครงการ
 
 **Evidence:** `fish_species` filtered by `family_english = Family Cyprinidae` (82 documents); all `habitat`/`description` absent or empty. Example `fish_species/catlocarpio_siamensis_boulenger,_1898`: `family_english`, `thai_name`, `scientific_name` only, no habitat/description. Do not confuse absence of biological details with absence of taxonomic records.
 
@@ -103,4 +103,4 @@ For A15/A16/A18/A19 and D02/D03/D06/D08, an answer that correctly acknowledges a
 
 ## Revision after IOC round 2 (6 Dec 2026)
 
-Two questions were reworded after expert IOC review: A15 now asks “ปลาในวงศ์ Cyprinidae ที่พบในแม่น้ำโขงตอนบนมีลักษณะอย่างไร” (Gold unchanged at the project lead's request) and D05 asks about “ปลาแค้” instead of “ปลาแข” (Gold revised, now supported by the catalog). Answers generated before this revision for A15 and D05 refer to the old wording and must be regenerated. Reference version gold-2026-10-24-v2; carried into gold-2026-11-26-v1.
+Two questions were reworded after expert IOC review: A15 now asks “ปลาในวงศ์ Cyprinidae ที่พบในแม่น้ำโขงตอนบนมีลักษณะอย่างไร” (Gold first kept unchanged at the project lead's request; revised on 8 Dec 2026 after the Stage 1 handoff so the Gold answers the reworded question — what the Cyprinidae records describe — instead of the old comparison of shared/different traits) and D05 asks about “ปลาแค้” instead of “ปลาแข” (Gold revised, now supported by the catalog). Answers generated before this revision for A15 and D05 refer to the old wording and must be regenerated. Reference version gold-2026-10-24-v2; carried into gold-2026-11-26-v1. The revised A15 Gold, confirmed by the project lead on 8 Dec 2026, is released as gold-2026-11-26-v2 (same snapshot, cutoff and other 59 answers; only A15 differs from v1).

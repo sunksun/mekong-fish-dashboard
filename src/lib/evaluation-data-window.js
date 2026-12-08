@@ -1,4 +1,4 @@
-// Data window for the RAG benchmark (Paper 4, Gold reference gold-2026-11-26-v1).
+// Data window for the RAG benchmark (Paper 4, Gold reference gold-2026-11-26-v2).
 // While active, the chat knowledge base (src/scripts/build-embeddings.js) and the
 // chat's exact count aggregation stop at this Bangkok day, so answers are scored
 // against the same data as the Gold reference.

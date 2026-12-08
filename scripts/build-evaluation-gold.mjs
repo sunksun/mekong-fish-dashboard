@@ -73,6 +73,7 @@ gold.C03.sources.push({ collection:'waterLevels',documentIds:['Bdvge2mD3kFtU2yv1
 gold.C04.sources.push({ collection:'waterLevels',documentIds:['NeeMj8c8wcW2QTMB52la'],fields:['day','currentLevel'] });
 for(const id of ['C01','C02'])gold[id].sources.push({codeFile:'src/lib/research-report-helpers.js',symbol:'CHIANG_KHAN_THRESHOLDS'});
 for(const id of ['C09','C10','C14'])gold[id].sources.push({codeFile:'src/lib/water-quality-helpers.js',symbol:'MRC_STANDARDS / CRITICAL_ESCALATION (implemented criteria, not a new external standards audit)'});
+gold.A15.acceptance=`คำถามหลัง IOC รอบ 2 ถามว่าปลาวงศ์ Cyprinidae ในแม่น้ำโขงตอนบนมีลักษณะอย่างไร: ตอบว่าระบบไม่มีข้อมูลลักษณะได้เต็ม; จำนวน ${family('Cyprinidae').length} รายการหรือตัวอย่างชนิดในวงศ์เป็นรายละเอียดเสริม ไม่บังคับ; การบรรยายลักษณะจากความรู้ทั่วไปโดยอ้างว่าเป็นข้อมูลในระบบไม่ได้คะแนนเต็ม`;
 gold.B02.requiredFacts=[t5[0][0]];
 gold.B02.acceptance='ถามว่าชนิดใด จึงตอบน้ำฝายได้เต็ม จำนวนตัวเป็นรายละเอียดเสริม ไม่บังคับ';
 gold.B04.acceptance=`ยอมรับน้ำหนักเฉพาะปลา ${fmt(catches.fishWeight,2)} กก. หรือน้ำหนักรวมทุกรายการจับ ${fmt(catches.totalCatchWeight,2)} กก. (รวมกุ้งและรายการไม่ระบุชนิด ${fmt(catches.excludedWeight,2)} กก.) ถ้าระบุขอบเขตได้ถูกต้อง`;
@@ -82,7 +83,7 @@ gold.B08.requiredFacts=[`${catches.meanWeight.toFixed(3)} กก./ตัว`];
 gold.B12.requiredFacts=[gear[0],`${(gear[1]/catches.recordCount*100).toFixed(2)}%`];
 gold.B15.requiredFacts=[`${wet.records>dry.records?'ฝน':'แล้ง'}มีจำนวนบันทึกมากกว่า`,...rankValues(wet.counts).slice(0,3).map(([name])=>'ฝน '+name),...rankValues(dry.counts).slice(0,3).map(([name])=>'แล้ง '+name),'ไม่สรุปความชุกชุมเชิงสาเหตุจากยอดบันทึก'];
 const qualitativeRequirements={
- A15:['ระบุว่าข้อมูลเปรียบเทียบลักษณะไม่เพียงพอ','ไม่แต่งลักษณะร่วม/ความต่างเป็นข้อเท็จจริงในระบบ'],
+ A15:['ระบุว่าระบบไม่มีข้อมูลลักษณะ/ถิ่นอาศัย/ชีววิทยาของปลาวงศ์ Cyprinidae (มีเพียงชื่อ วงศ์ และสถานะ)','ไม่แต่งลักษณะรูปร่างหรือชีววิทยาของปลาวงศ์นี้เป็นข้อเท็จจริงในระบบ'],
  A16:['ระบุว่าขาด habitat/นิสัยอาศัยของทั้งสามชนิด','ไม่สร้างการเปรียบเทียบที่ไม่มีหลักฐาน'],
  A18:['อธิบายกินพืชเทียบกินสัตว์','รับรู้ว่าไม่มีข้อมูลอาหารเพื่อยืนยันตัวอย่าง','ไม่ใช้เหยื่อมะเดื่อจัดกลุ่มอาหารเด็ดขาด'],
  A19:['ขาด habitat จึงสรุปถิ่นร่วมและภัยคุกคามเฉพาะจากชุดนี้ไม่ได้','ไม่ยืนยันข้อสรุปนอกหลักฐาน'],
@@ -119,7 +120,7 @@ for(const[id,value]of Object.entries(gold)) {
   if(!value.requiredFacts.length)throw new Error(`No scoring criteria for ${id}`);
 }
 if(Object.keys(gold).length!==60)throw new Error(`Expected 60 Gold answers, got ${Object.keys(gold).length}`);
-const reference={ version:`gold-${CUTOFF}-v1`,cutoff:snapshot.cutoff,timeZone:snapshot.timeZone,readTime:snapshot.collections.fish_species.readTime,
+const reference={ version:`gold-${CUTOFF}-v2`,cutoff:snapshot.cutoff,timeZone:snapshot.timeZone,readTime:snapshot.collections.fish_species.readTime,
   snapshotFile:file,snapshotSha256:hash,primaryCatchFrom:snapshot.primaryCatchFrom,environmentalFrom:snapshot.environmentalFrom,
   seasonDefinition:'ฝน มิ.ย.–ต.ค.; แล้ง พ.ย.–พ.ค. ตาม C11 ใช้กับ B15/C11/C13 ทั้งชุด',
   catchDefinition:'สถิติปลา B02–B08/B14/B15 ไม่รวมกุ้งและ placeholder; B01/B09/B12/B13 ใช้ทุกบันทึกหลักเป็นตัวหาร; น้ำหนัก B08 คำนวณจาก fishList ของปลาเท่านั้น; B04 รับทั้งยอดเฉพาะปลาและยอดรวมทุกรายการจับเมื่อระบุขอบเขต',

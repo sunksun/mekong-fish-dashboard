@@ -20,12 +20,17 @@ import { collection, addDoc, getDocs, query, where } from 'firebase/firestore';
 import { QUESTION_SET, CATEGORY_LABELS, SCORE_LABELS, EVALUATION_REFERENCE } from '@/lib/evaluationQuestions';
 
 import { createEvaluationRunner, isCompletePair, isScoredPair } from '@/lib/evaluation-runner';
+import { buildFaithfulnessBody, readyForFaithfulness, withRetry } from '@/lib/rag/faithfulness-request';
+
+const GOLD_BY_ID = Object.fromEntries(QUESTION_SET.map(q => [q.id, q.goldAnswer]));
 
 const CATEGORY_COLORS = { A: 'primary', B: 'success', C: 'info', D: 'warning' };
 
 function FaithfulnessBadge({ value, error }) {
   if (error) return <Typography variant="caption" color="text.secondary">คะแนนอัตโนมัติไม่พร้อม</Typography>;
   if (!value) return <Typography variant="caption" color="text.disabled">Faithfulness: — (กำลังคำนวณ)</Typography>;
+  if (value.abstained) return <Typography variant="caption" component="div" color="text.secondary">Faithfulness: ไม่คิดคะแนน (คำตอบปฏิเสธ/ไม่พบข้อมูล)</Typography>;
+  if (typeof value.groundedness !== 'number') return <Typography variant="caption" component="div" color="text.secondary">Faithfulness: ไม่คิดคะแนน (ไม่มี claim ให้ประเมิน)</Typography>;
   const g = value.groundedness;
   const color = g >= 0.8 ? 'success.main' : g >= 0.5 ? 'warning.main' : 'error.main';
   return (
@@ -144,18 +149,23 @@ export default function EvaluationPage() {
   const scoredCount = Object.values(answers).filter(isScoredPair).length;
   const failedCount = Object.values(answers).filter(a => a.error && !isCompletePair(a)).length;
 
+  // Paper 4 §3.4: B is judged against the full text of its retrieved chunks; A against
+  // the same chunks plus the Gold answer. Retried so a transient failure is not saved as null.
   const scoreFaithfulnessFor = async (id, condition, entry, signal) => {
-    const answer = entry[`cond${condition}`];
+    const body = buildFaithfulnessBody(condition, entry, GOLD_BY_ID[id]);
+    const { answer } = body;
     try {
-      const response = await authFetch('/api/research/faithfulness', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal,
-        body: JSON.stringify({ answer, chunks: condition === 'B'
-          ? (entry.retrievedB || []).map(c => ({ text: c.preview || c.text || '' })) : [] }),
-      });
-      const data = await response.json();
-      if (!response.ok || !data.success) throw new Error('Auto score unavailable');
+      const data = await withRetry(async () => {
+        const response = await authFetch('/api/research/faithfulness', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, signal,
+          body: JSON.stringify(body),
+        });
+        const json = await response.json();
+        if (!response.ok || !json.success) throw new Error('Auto score unavailable');
+        return json;
+      }, { retries: 2, delayMs: 2000, signal });
       if (answersRef.current[id]?.[`cond${condition}`] === answer && !signal.aborted) {
-        updateAnswer(id, { ...answersRef.current[id], [`faith${condition}`]: data });
+        updateAnswer(id, { ...answersRef.current[id], [`faith${condition}`]: data, [`faithError${condition}`]: false });
       }
     } catch {
       if (!signal.aborted && answersRef.current[id]?.[`cond${condition}`] === answer) {
@@ -170,6 +180,7 @@ export default function EvaluationPage() {
     runRef.current = controller;
     setLoadingAll(true);
     setRunMessage('กำลังเริ่มส่งคำถาม');
+    const pendingScores = [];
     try {
       const result = await runnerRef.current.run(questions, {
         initial: answersRef.current, signal: controller.signal,
@@ -183,9 +194,13 @@ export default function EvaluationPage() {
             }
           }
           updateAnswer(id, merged);
-          for (const condition of ['A', 'B']) {
-            if (entry[`response${condition}`]?.receivedAt !== previous?.[`response${condition}`]?.receivedAt && entry[`cond${condition}`]) {
-              scoreFaithfulnessFor(id, condition, merged, controller.signal);
+          const changed = c => Boolean(entry[`cond${c}`]) && entry[`response${c}`]?.receivedAt !== previous?.[`response${c}`]?.receivedAt;
+          // A's reference context comes from B's retrieval, so wait for the pair and
+          // rescore A whenever B changes.
+          if (readyForFaithfulness(merged)) {
+            for (const condition of ['A', 'B']) {
+              const needed = changed(condition) || (condition === 'A' && changed('B')) || !merged[`faith${condition}`];
+              if (needed) pendingScores.push(scoreFaithfulnessFor(id, condition, merged, controller.signal));
             }
           }
         },
@@ -194,6 +209,10 @@ export default function EvaluationPage() {
           : progress.state === 'complete' ? `${progress.id}: ได้คำตอบครบคู่แล้ว`
             : `${progress.id} ${progress.condition}: กำลังรับคำตอบ`),
       });
+      if (pendingScores.length) {
+        setRunMessage('กำลังคำนวณคะแนน Faithfulness อัตโนมัติ');
+        await Promise.allSettled(pendingScores);
+      }
       setRunMessage(questions.every(q => isCompletePair(result[q.id]))
         ? 'ได้คำตอบครบทุกคู่ที่เลือกแล้ว ดาวน์โหลดคำตอบเก็บไว้ได้'
         : 'หยุดที่ข้อผิดพลาด กดส่งต่อเพื่อลองใหม่เฉพาะคำตอบที่ยังขาด');
@@ -232,6 +251,8 @@ export default function EvaluationPage() {
         condB_score: ans.scoreB,
         condA_faithfulness: ans.faithA?.groundedness ?? null,
         condB_faithfulness: ans.faithB?.groundedness ?? null,
+        condA_abstained: ans.faithA?.abstained ?? null,
+        condB_abstained: ans.faithB?.abstained ?? null,
         condA_n_claims: ans.faithA?.n_claims ?? null,
         condB_n_claims: ans.faithB?.n_claims ?? null,
         condA_response_ms: ans.timingA?.total_ms ?? null,

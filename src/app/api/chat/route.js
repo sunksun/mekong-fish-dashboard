@@ -11,6 +11,7 @@ import { aggregateFishSpecies, getTotalSpeciesCount } from '@/lib/fishAggregatio
 import { getSpeciesAliasMap, extractSpeciesFromText } from '@/lib/fishNameMatch';
 import { COUNT_INTENT_RE, SPECIES_COUNT_INTENT_RE, resolveAggregateScope } from '@/lib/chat-query-intent';
 import { buildChatCacheKey, getCachedChatAnswer, setCachedChatAnswer } from '@/lib/chat-answer-cache';
+import { buildRagContextBlock, toRetrievedPayload } from '@/lib/rag/chat-prompt';
 
 export const dynamic = 'force-dynamic';
 
@@ -191,15 +192,8 @@ export async function POST(request) {
       context: {
         mode: ragMode,
         topK: ragMode === 'rag' ? k : null,
-        retrieved: retrievedChunks.map(c => ({
-          id: c.id,
-          source: c.source,
-          sourceDocId: c.sourceDocId,
-          // Guard against NaN score (edge case: zero-vector chunk) — cosine of any vector with zero-vector is NaN
-          score: Number.isFinite(c.score) ? Number(c.score.toFixed(4)) : 0,
-          metadata: c.metadata,
-          preview: c.text.substring(0, 140),
-        })),
+        // full chunk text (for the faithfulness judge) + 140-char preview (for the UI)
+        retrieved: toRetrievedPayload(retrievedChunks),
         timing: { retrieval_ms: retrievalMs, generation_ms: generationMs, total_ms: responseTimeMs },
         structuredAggregate: structuredAggregate || null,
         outOfScopePeriod: outOfScopePeriod || null,
@@ -287,16 +281,8 @@ function buildRagPrompt(userMessage, chunks, structuredAggregate, outOfScopePeri
 จำนวนชนิดปลาทั้งหมดในฐานข้อมูล: ${totalSpeciesCount} ชนิด\n`;
   }
 
-  let contextBlock = '';
-  if (chunks.length === 0) {
-    contextBlock = '\n(ไม่พบเอกสารที่เกี่ยวข้องในฐานข้อมูล)\n';
-  } else {
-    contextBlock = '\nเอกสารอ้างอิงที่ค้นเจอ (top-' + chunks.length + '):\n';
-    chunks.forEach((c, i) => {
-      const src = sourceLabel(c.source);
-      contextBlock += `\n[${i + 1}] (${src}, score=${c.score.toFixed(3)})\n${c.text}\n`;
-    });
-  }
+  // No similarity score in the prompt — see buildRagContextBlock (prompt confounding)
+  const contextBlock = buildRagContextBlock(chunks);
 
   const instructions = `\nคำถามจากผู้ใช้: ${userMessage}
 
@@ -315,15 +301,4 @@ function buildRagPrompt(userMessage, chunks, structuredAggregate, outOfScopePeri
 กรุณาตอบคำถาม:`;
 
   return header + scopeBlock + aggregateBlock + speciesCountBlock + contextBlock + instructions;
-}
-
-function sourceLabel(source) {
-  if (source === 'fish_species') return 'ฐานข้อมูลชนิดปลา';
-  if (source === 'fishingWisdom') return 'ภูมิปัญญาท้องถิ่น';
-  if (source === 'newsArticles') return 'ข่าว';
-  if (source === 'fishingRecords') return 'บันทึกการจับปลา';
-  if (source === 'stats') return 'สรุปสถิติ';
-  if (source === 'waterQuality') return 'คุณภาพน้ำ';
-  if (source === 'waterLevels') return 'ระดับน้ำ';
-  return source;
 }

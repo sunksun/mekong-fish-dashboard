@@ -22,6 +22,11 @@ import admin from 'firebase-admin';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { buildRedactor } from '../lib/rag/redact-names.js';
 import { EVAL_DATA_UNTIL, withinEvalDataWindow } from '../lib/evaluation-data-window.js';
+import {
+  parseFishCount, parseFishWeight, CORPUS_EXCLUDED_SPECIES, sumFishListWeights,
+  dedupeWaterLevelsByDay, summarizeWaterLevelMonths,
+  WATER_QUALITY_PARAM_FORMATS, formatParamStatLine,
+} from '../lib/rag/corpus-stats.js';
 
 // ── Config ────────────────────────────────────────────────────
 const firebaseConfig = {
@@ -335,28 +340,19 @@ async function buildWaterLevelChunks() {
   const snap = await adminDb.collection('waterLevels').get();
   const total = snap.docs.filter(s => withinEvalDataWindow(fmtDate(s.data().date || s.data().createdAt))).length;
 
-  // group by year-month
-  const byMonth = new Map(); // "YYYY-MM" → { levels[], rains[], criticals, warnings }
+  // 1) collect raw rows in the eval window, 2) collapse duplicate documents of the
+  //    same day (byDay: mean level, mean rain — a day's rain is never counted twice),
+  //    3) then summarise by month (byMonth).
+  const rows = [];
   snap.forEach(docSnap => {
     const d = docSnap.data();
     const dt = fmtDate(d.date || d.createdAt);
     if (!dt || !withinEvalDataWindow(dt)) return;
-    const ym = dt.slice(0, 7);
-    const bucket = byMonth.get(ym) || { levels: [], rains: [], criticals: 0, warnings: 0, province: d.province || '' };
-    const lvl = parseFloat(d.currentLevel);
-    const rain = parseFloat(d.rainfall);
-    // Sanity guards: reject NaN, negatives, and physically impossible values (>25m for Mekong at Chiang Khan)
-    if (Number.isFinite(lvl) && lvl >= 0 && lvl <= 25) {
-      bucket.levels.push(lvl);
-      if (lvl >= 16.0) bucket.criticals++;
-      else if (lvl >= 14.0) bucket.warnings++;
-    }
-    // Rainfall: reject NaN and negatives (values >500mm/day are extreme but not impossible for tropical storms)
-    if (Number.isFinite(rain) && rain >= 0 && rain <= 500) {
-      bucket.rains.push(rain);
-    }
-    byMonth.set(ym, bucket);
+    rows.push({ day: dt, level: d.currentLevel, rain: d.rainfall, province: d.province || '' });
   });
+  const daily = dedupeWaterLevelsByDay(rows);
+  const uniqueDays = daily.length;
+  const byMonth = summarizeWaterLevelMonths(daily);
 
   const chunks = [];
 
@@ -387,7 +383,7 @@ async function buildWaterLevelChunks() {
 
   chunks.push({
     id: 'water-level-overall',
-    text: `สรุปข้อมูลระดับน้ำแม่น้ำโขงโดยรวม (จาก ${total} บันทึกรายวัน)
+    text: `สรุปข้อมูลระดับน้ำแม่น้ำโขงโดยรวม (จาก ${uniqueDays} วันที่ไม่ซ้ำ; ${total} เอกสารก่อนรวมวันซ้ำ)
 ช่วงข้อมูลปี ค.ศ. (พ.ศ.): ${yearsBE}
 - ระดับน้ำเฉลี่ย: ${avg(allLevels).toFixed(2)} เมตร
 - ระดับน้ำสูงสุดตลอดช่วงข้อมูล: ${peakLevel.toFixed(2)} เมตร เกิดขึ้นในเดือน ${fmtThaiMonth(peakYm)} (${peakYm})
@@ -397,7 +393,7 @@ async function buildWaterLevelChunks() {
 - ปริมาณฝนเฉลี่ยรายวัน: ${avg(allRains).toFixed(1)} มม.
 - ปริมาณฝนสูงสุดรายวัน: ${max(allRains).toFixed(1)} มม.
 เกณฑ์: Warning ≥ 14.0 ม., Critical ≥ 16.0 ม.`,
-    metadata: { type: 'overall', n_records: total, peak_ym: peakYm, peak_level: peakLevel },
+    metadata: { type: 'overall', n_records: total, n_days: uniqueDays, peak_ym: peakYm, peak_level: peakLevel },
   });
 
   // Chunk per month — sorted
@@ -413,7 +409,7 @@ async function buildWaterLevelChunks() {
 - ระดับน้ำต่ำสุด: ${min(b.levels).toFixed(2)} เมตร
 - จำนวนวันวิกฤต (≥16.0 ม.): ${b.criticals} วัน
 - จำนวนวันเตือน (14.0-16.0 ม.): ${b.warnings} วัน
-- ฝนสะสม: ${b.rains.reduce((s, v) => s + v, 0).toFixed(1)} มม. (${b.rains.length} วัน)
+- ฝนสะสม: ${b.rains.reduce((s, v) => s + v, 0).toFixed(1)} มม. (${b.rains.length} วัน, ตัดวันซ้ำแล้ว)
 - สถานี: ${b.province || 'เชียงคาน'}`,
       metadata: { type: 'monthly', ym, thai_month: thaiMonth, n_days: b.levels.length, criticals: b.criticals },
     });
@@ -473,7 +469,7 @@ function chunkFishingRecord(d) {
 
   const fishListLines = Array.isArray(d.fishList) ? d.fishList.map(f => {
     if (!f?.name) return null;
-    const cnt = typeof f.count === 'number' ? f.count : (parseInt(f.count) || 1);
+    const cnt = parseFishCount(f.count);
     const w = parseFloat(f.weight);
     const wStr = Number.isFinite(w) && w > 0 ? `${w.toFixed(2)} กก.` : '';
     const local = f.localName ? ` (${f.localName})` : '';
@@ -513,11 +509,9 @@ function chunkFishingRecord(d) {
  * ครอบคลุมคำถามเชิงสถิติ (หมวด B ใน benchmark) ที่ semantic search ปลา
  * รายตัวหรือ species metadata ตอบไม่ได้
  */
-// exclude กุ้งทุกชนิดออกจาก "top species" (โครงการโฟกัสความหลากหลายของ "ปลา")
-// สอดคล้องกับ overall stats ที่ระบุ "(ไม่นับกุ้ง)"
-const EXCLUDED_SPECIES = new Set([
-  'กุ้งฝอย', 'กุ้งก้ามกราม', 'กุ้งขาว', 'กุ้งจ่ม',
-]);
+// exclude กุ้งทุกชนิด + placeholder (ไม่ทราบชื่อปลา, ไม่ทราบ, ไม่ระบุ) ออกจาก "สถิติปลา"
+// ชุดเดียวกับ isExcludedOrPlaceholder() ที่ Gold ใช้ (evaluation-reference.js)
+const EXCLUDED_SPECIES = CORPUS_EXCLUDED_SPECIES;
 
 /**
  * buildFishSpeciesOverviewChunk — สร้าง 1 chunk สรุปภาพรวมฐานข้อมูลปลาทั้งหมด
@@ -653,12 +647,6 @@ async function buildWaterQualityOverview() {
     if (dt) dates.push(dt);
   });
 
-  const stat = arr => arr.length ? {
-    n: arr.length,
-    mean: arr.reduce((s, v) => s + v, 0) / arr.length,
-    min: Math.min(...arr),
-    max: Math.max(...arr),
-  } : null;
 
   dates.sort();
   const dateRange = dates.length
@@ -675,18 +663,8 @@ async function buildWaterQualityOverview() {
     .map(([s, n]) => `${s} ${n} ครั้ง (${(n / total * 100).toFixed(1)}%)`)
     .join(', ');
 
-  const paramLines = [];
-  const fmt = (p, unit, decimals = 2) => {
-    const s = stat(params[p]);
-    if (!s) return '';
-    return `- ${p} (${unit}): ${s.mean.toFixed(decimals)} เฉลี่ย (ต่ำสุด ${s.min.toFixed(decimals)}, สูงสุด ${s.max.toFixed(decimals)}, จำนวน ${s.n} ครั้ง)`;
-  };
-  paramLines.push(fmt('pH', '-', 2));
-  paramLines.push(fmt('DO', 'mg/L (ออกซิเจนละลาย)', 2));
-  paramLines.push(fmt('temp', '°C (อุณหภูมิน้ำ)', 1));
-  paramLines.push(fmt('TSS', 'mg/L (ตะกอนแขวนลอย)', 1));
-  paramLines.push(fmt('EC', 'µS/cm (การนำไฟฟ้า)', 0));
-  paramLines.push(fmt('As', 'µg/L (สารหนู)', 3));
+  // As is stored in mg/L (e.g. 0.0114 mg/L at H011903) — same unit as chunkWaterQuality
+  const paramLines = WATER_QUALITY_PARAM_FORMATS.map(([p, unit, decimals]) => formatParamStatLine(p, unit, params[p], decimals));
 
   const text = `ภาพรวมข้อมูลคุณภาพน้ำในระบบ (waterQuality collection)
 - จำนวนการตรวจวัดคุณภาพน้ำทั้งหมด: ${total} ครั้ง
@@ -789,7 +767,7 @@ async function buildStatsChunks() {
   const snap = await adminDb.collection('fishingRecords').get();
   let totalRecords = 0;
 
-  let totalWeight = 0;
+  const primaryRecords = [];
   let verifiedCount = 0;
   const speciesCounter = new Map(); // name → { count, weight, records }
   const gearCounter = new Map();
@@ -801,8 +779,7 @@ async function buildStatsChunks() {
     const d = docSnap.data();
     if (!isPrimaryFishingRecord(d)) return;
     totalRecords++;
-    const rw = parseFloat(d.totalWeight) || 0;
-    totalWeight += rw;
+    primaryRecords.push(d);
     if (d.verified === true || d.verifiedBy) verifiedCount++;
 
     const dt = fmtDate(d.date || d.catchDate);
@@ -827,8 +804,8 @@ async function buildStatsChunks() {
         if (!f?.name) return;
         const name = String(f.name).trim();
         if (EXCLUDED_SPECIES.has(name)) return;
-        const cnt = typeof f.count === 'number' ? f.count : (parseInt(f.count) || 1);
-        const w = parseFloat(f.weight) || 0;
+        const cnt = parseFishCount(f.count);
+        const w = parseFishWeight(f.weight);
         const cur = speciesCounter.get(name) || { count: 0, weight: 0, records: 0, value: 0 };
         cur.count += cnt;
         cur.weight += w;
@@ -844,15 +821,24 @@ async function buildStatsChunks() {
 
   const chunks = [];
 
+  // Weights come from fishList per species (same rule as Gold B04), not from the
+  // record-level d.totalWeight field, which does not always equal its fishList sum.
+  const w = sumFishListWeights(primaryRecords);
+
   // A. Overall summary
   chunks.push({
     id: 'overall',
     text: `สรุปสถิติการจับปลาโดยรวม (คำนวณจากบันทึกการจับปลาทั้งหมด)
 - จำนวนบันทึกการจับปลาทั้งหมด: ${totalRecords} ครั้ง
-- จำนวนชนิดปลาที่พบในบันทึก (ไม่นับกุ้ง): ${speciesCounter.size} ชนิด
-- น้ำหนักรวมทั้งหมด: ${totalWeight.toFixed(2)} กิโลกรัม
+- จำนวนชนิดปลาที่พบในบันทึก (ไม่นับกุ้งและรายการไม่ระบุชนิด): ${speciesCounter.size} ชนิด
+- น้ำหนักรวมทุกรายการจับ (รวมกุ้งและรายการไม่ระบุชนิด): ${w.totalCatchWeight.toFixed(2)} กิโลกรัม
+- น้ำหนักเฉพาะปลา (ไม่รวมกุ้งและรายการไม่ระบุชนิด): ${w.fishWeight.toFixed(2)} กิโลกรัม
+- จำนวนปลาทั้งหมด (เฉพาะปลา): ${w.individuals} ตัว
 - บันทึกที่ยืนยันแล้ว: ${verifiedCount} รายการ`,
-    metadata: { type: 'overall', totalRecords, totalSpecies: speciesCounter.size },
+    metadata: {
+      type: 'overall', totalRecords, totalSpecies: speciesCounter.size,
+      totalCatchWeight: w.totalCatchWeight, fishWeight: w.fishWeight, individuals: w.individuals,
+    },
   });
 
   // B. Top species — 3 rankings (by count, by weight, by record frequency)
