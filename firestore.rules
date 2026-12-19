@@ -57,9 +57,19 @@ service cloud.firestore {
     // Users collection — Mobile App ค้นหาด้วย phoneNumber + Web Dashboard (email auth)
     match /users/{userId} {
       allow read: if true;
-      // Mobile App: ต้องมี phoneNumber, Web Dashboard: ต้องมี email
-      allow create: if (request.resource.data.phoneNumber != null && request.resource.data.role != null) ||
-                       (request.resource.data.email != null && request.resource.data.role != null);
+      // Security audit 2026-12-19: เดิมใครก็สร้าง users/{id} พร้อม role อะไรก็ได้
+      // (รวมถึง 'admin') โดยไม่ต้องล็อกอิน → จำกัดเหลือ 3 กรณี:
+      allow create: if
+        // 1) สมัครเองผ่านหน้า /register: สร้างได้เฉพาะ doc ของตัวเอง และได้แค่ role member
+        (isSignedIn() && request.auth.uid == userId &&
+         request.resource.data.role == 'member') ||
+        // 2) แอปมือถือรุ่นเก่า (ยังไม่ล็อกอิน Firebase Auth): สร้างได้เฉพาะชาวประมง
+        (request.resource.data.role == 'fisher' &&
+         request.resource.data.phoneNumber != null) ||
+        // 3) หน้า /users ของ dashboard: admin สร้างได้ทุก role,
+        //    researcher สร้างได้ทุก role ยกเว้น admin
+        isAdmin() ||
+        (isAdminOrResearcher() && request.resource.data.role != 'admin');
       // Interim privilege-escalation fix (2026-08-14): role cannot change via any
       // client update. Full auth/ownership hardening deferred to next mobile version.
       allow update: if request.resource.data.role == resource.data.role;

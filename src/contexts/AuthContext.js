@@ -88,16 +88,15 @@ export const AuthProvider = ({ children }) => {
             const now = new Date();
             // ผู้ใช้ใหม่ทุกคนเริ่มที่ MEMBER (ยังไม่มีสิทธิ์เข้าถึงระบบ)
             // จนกว่า admin จะอนุมัติและกำหนด role ให้ในภายหลัง
-            let defaultRole = USER_ROLES.MEMBER;
-            if (user.email === 'admin@mekong.com') {
-              defaultRole = USER_ROLES.ADMIN;
-            }
+            // (เดิมให้ role ADMIN อัตโนมัติถ้าอีเมลเป็น admin@mekong.com — ถอดออกแล้ว
+            // เพราะใครสมัครด้วยอีเมลนี้ก่อนก็ได้สิทธิ์ admin; กฎ Firestore ก็ไม่ยอมแล้ว)
+            const defaultRole = USER_ROLES.MEMBER;
 
             const defaultProfile = {
               uid: user.uid,
               email: user.email,
               role: defaultRole,
-              name: user.email === 'admin@mekong.com' ? 'Admin System' : 'User',
+              name: 'User',
               phone: '',
               village: '',
               district: '',
