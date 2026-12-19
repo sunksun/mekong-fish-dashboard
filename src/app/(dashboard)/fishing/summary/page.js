@@ -154,7 +154,7 @@ const FishingSummaryPage = () => {
         ...(searchTerm && { search: searchTerm })
       });
 
-      const response = await fetch(`/api/fishing-records?${params}`);
+      const response = await authFetch(`/api/fishing-records?${params}`);
       const result = await response.json();
 
       if (result.success) {

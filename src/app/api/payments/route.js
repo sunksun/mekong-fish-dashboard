@@ -1,7 +1,7 @@
 import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { adminDb, admin } from '@/lib/firebase-admin';
-import { requireAuth, requireAdminOrResearcher } from '@/lib/api-auth';
+import { requireAuth, requireAdminOrResearcher, canReadAllRecords, forbidden } from '@/lib/api-auth';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 import { logger } from '@/lib/logger';
 
@@ -23,6 +23,10 @@ export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
     const userId = searchParams.get('userId');
+    // Staff see all payments; anyone else only their own (?userId=<own uid>).
+    if (!canReadAllRecords(auth.role) && userId !== auth.uid) {
+      return forbidden();
+    }
     const period = searchParams.get('period');
     const status = searchParams.get('status');
 

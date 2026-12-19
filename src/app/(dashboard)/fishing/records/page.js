@@ -300,7 +300,7 @@ const FishingRecordsPage = () => {
         dataset: datasetFilter,
       });
 
-      const response = await fetch(`/api/fishing-records?${params}&_t=${Date.now()}`, {
+      const response = await authFetch(`/api/fishing-records?${params}&_t=${Date.now()}`, {
         signal: controller.signal
       });
       const result = await response.json();
@@ -376,7 +376,7 @@ const FishingRecordsPage = () => {
 
     (async () => {
       try {
-        const res = await fetch(`/api/fishing-records?recordId=${encodeURIComponent(editId)}&dataset=all&limit=1&_t=${Date.now()}`);
+        const res = await authFetch(`/api/fishing-records?recordId=${encodeURIComponent(editId)}&dataset=all&limit=1&_t=${Date.now()}`);
         const result = await res.json();
         const record = result.success ? (result.data || [])[0] : null;
         if (record) {

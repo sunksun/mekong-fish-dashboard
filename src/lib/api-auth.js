@@ -108,6 +108,18 @@ export async function requireRole(request, allowedRoles) {
 
 export const requireAdmin = (req) => requireRole(req, [ROLES.ADMIN]);
 
+// Roles that may read every fishing record / payment, including fisher PII.
+// Same set as the PDF export (which returns the same data).
+export const STAFF_READ_ROLES = [ROLES.ADMIN, ROLES.RESEARCHER, ROLES.GOVERNMENT];
+export const canReadAllRecords = (role) => STAFF_READ_ROLES.includes(role);
+
+export function forbidden() {
+  return NextResponse.json(
+    { success: false, error: 'Insufficient permissions' },
+    { status: 403 }
+  );
+}
+
 // Pure authorization decision lives in ./auth-policy (no Next/Firebase imports)
 // so it can be unit-tested directly. requireAdminOrResearcher uses it below, so
 // the test exercises the SAME decision production runs.

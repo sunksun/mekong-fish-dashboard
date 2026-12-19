@@ -1,7 +1,7 @@
 import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
-import { requireAuth } from '@/lib/api-auth';
+import { requireAdminOrResearcher } from '@/lib/api-auth';
 import {
   collection,
   getDocs,
@@ -11,12 +11,12 @@ import {
 } from 'firebase/firestore';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 
-// GET - Fetch users (require signed-in user — protects PII)
+// GET - Fetch users (admin/researcher only — list holds every user's PII)
 export async function GET(request) {
   await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.AUTHENTICATED, key: 'users-list' });
   if (rl.limited) return tooManyRequests(rl);
-  const auth = await requireAuth(request);
+  const auth = await requireAdminOrResearcher(request);
   if (auth instanceof NextResponse) return auth;
   try {
     const { searchParams } = new URL(request.url);

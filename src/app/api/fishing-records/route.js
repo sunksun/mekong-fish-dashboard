@@ -2,7 +2,7 @@ import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { admin, adminDb } from '@/lib/firebase-admin';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
-import { requireAdminOrResearcher } from '@/lib/api-auth';
+import { requireAdminOrResearcher, requireAuth, canReadAllRecords, forbidden } from '@/lib/api-auth';
 import { queryFishingRecords } from '@/lib/fishing-records-query';
 import {
   FISHING_RECORD_WATER_SOURCES,
@@ -232,10 +232,17 @@ export async function POST(request) {
 // GET - Fetch fishing records with filters and pagination
 export async function GET(request) {
   await ensureFirebaseReady();
-  const rl = rateLimit(request, { ...RATE_LIMITS.PUBLIC, key: 'fishing-records' });
+  const rl = rateLimit(request, { ...RATE_LIMITS.AUTHENTICATED, key: 'fishing-records' });
   if (rl.limited) return tooManyRequests(rl);
+  // Records carry fisher name, phone, village and GPS: staff see all,
+  // anyone else only their own (?userId=<own uid>).
+  const auth = await requireAuth(request);
+  if (auth instanceof NextResponse) return auth;
   try {
     const { searchParams } = new URL(request.url);
+    if (!canReadAllRecords(auth.role) && searchParams.get('userId') !== auth.uid) {
+      return forbidden();
+    }
 
     // Extract query parameters
     const searchTerm = searchParams.get('search') || '';

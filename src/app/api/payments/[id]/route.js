@@ -1,7 +1,7 @@
 import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { adminDb, admin } from '@/lib/firebase-admin';
-import { requireAuth, requireAdminOrResearcher } from '@/lib/api-auth';
+import { requireAuth, requireAdminOrResearcher, canReadAllRecords, forbidden } from '@/lib/api-auth';
 import { rateLimit, tooManyRequests, RATE_LIMITS } from '@/lib/rate-limit';
 
 const Timestamp = admin.firestore.Timestamp;
@@ -31,6 +31,10 @@ export async function GET(request, { params }) {
         },
         { status: 404 }
       );
+    }
+
+    if (!canReadAllRecords(auth.role) && paymentDoc.data().userId !== auth.uid) {
+      return forbidden();
     }
 
     const payment = {

@@ -55,10 +55,11 @@ service firebase.storage {
     }
 
     // Fishing records photos (hyphen version)
-    // Mobile App ใช้ phone-based auth (ไม่มี Firebase Auth) → allow write: if true
+    // เดิม allow write: if true เพราะแอปมือถือรุ่นเก่าไม่ได้ล็อกอิน Firebase Auth
+    // ปิดแล้ว (audit 2026-12-19): ต้องใช้แอปรุ่น PIN login (signInWithCustomToken) ก่อน deploy
     match /fishing-records/{recordId}/{allPaths=**} {
       allow read: if true;
-      allow write: if true;
+      allow write: if isSignedIn() && isImage() && isValidSize();
     }
 
     // Web dashboard uploads use a separate protected path. The form uploads
@@ -72,19 +73,19 @@ service firebase.storage {
     // Fishing records photos (underscore version)
     match /fishing_records/{recordId}/{allPaths=**} {
       allow read: if true;
-      allow write: if true;
+      allow write: if isSignedIn() && isImage() && isValidSize();
     }
 
     // Fishing records photos (camelCase version)
     match /fishingRecords/{recordId}/{allPaths=**} {
       allow read: if true;
-      allow write: if true;
+      allow write: if isSignedIn() && isImage() && isValidSize();
     }
 
     // Catches photos (if stored separately)
     match /catches/{catchId}/{allPaths=**} {
       allow read: if true;
-      allow write: if true;
+      allow write: if isSignedIn() && isImage() && isValidSize();
     }
 
     // Water quality images

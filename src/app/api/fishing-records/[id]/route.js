@@ -2,7 +2,7 @@ import { ensureFirebaseReady } from '@/lib/firebase-ready';
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
 import { adminDb, admin } from '@/lib/firebase-admin';
-import { requireAdminOrResearcher } from '@/lib/api-auth';
+import { requireAdminOrResearcher, requireAuth, canReadAllRecords, forbidden } from '@/lib/api-auth';
 // GET ยังใช้ Client SDK ได้ เพราะกฎ Firestore เปิดให้ read
 // แต่ PUT/PATCH/DELETE ต้องใช้ Admin SDK — API route รันบนเซิร์ฟเวอร์ที่ไม่มีผู้ใช้
 // ล็อกอิน (request.auth == null) เมื่อกฎ stage 1 เปลี่ยน update/delete เป็น
@@ -76,6 +76,8 @@ export async function GET(request, { params }) {
   await ensureFirebaseReady();
   const rl = rateLimit(request, { ...RATE_LIMITS.AUTHENTICATED, key: 'fishing-record-get' });
   if (rl.limited) return tooManyRequests(rl);
+  const auth = await requireAuth(request);
+  if (auth instanceof NextResponse) return auth;
   try {
     const { id } = await params;
 
@@ -93,6 +95,9 @@ export async function GET(request, { params }) {
     }
 
     const data = docSnap.data();
+    if (!canReadAllRecords(auth.role) && data.userId !== auth.uid) {
+      return forbidden();
+    }
     const record = {
       id: docSnap.id,
       ...data,

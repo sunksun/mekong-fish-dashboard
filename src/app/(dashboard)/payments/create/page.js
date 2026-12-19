@@ -170,7 +170,7 @@ const CreatePaymentPage = () => {
         }
 
         // Fetch all records for the selected fisher
-        const response = await fetch(`/api/fishing-records?userId=${selectedFisher.id}&limit=1000&dataset=all`);
+        const response = await authFetch(`/api/fishing-records?userId=${selectedFisher.id}&limit=1000&dataset=all`);
         const result = await response.json();
 
         if (result.success) {
@@ -383,7 +383,7 @@ const CreatePaymentPage = () => {
       if (payment.recordIds && payment.recordIds.length > 0) {
         const recordPromises = payment.recordIds.map(async (recordId) => {
           try {
-            const response = await fetch(`/api/fishing-records/${recordId}`);
+            const response = await authFetch(`/api/fishing-records/${recordId}`);
             if (response.ok) {
               const result = await response.json();
               if (result.success && result.data) {

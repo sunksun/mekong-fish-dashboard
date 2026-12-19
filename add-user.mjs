@@ -20,8 +20,12 @@ const db = getFirestore(app);
 
 async function addUserToFirestore() {
   try {
-    const email = 'w_channarong@hotmail.com';
-    const password = 'channarong004';
+    const email = process.env.ADD_USER_EMAIL;
+    const password = process.env.ADD_USER_PASSWORD;
+    if (!email || !password) {
+      console.error('ตั้งค่า ADD_USER_EMAIL และ ADD_USER_PASSWORD ใน env ก่อนรัน');
+      process.exit(1);
+    }
     
     console.log(`🔍 กำลัง login ด้วย: ${email}`);
     
