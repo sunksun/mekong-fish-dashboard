@@ -58,6 +58,16 @@ export default function RegisterPage() {
     e.preventDefault();
     setError('');
 
+    // ตัดช่องว่างหน้า/หลังออกก่อนตรวจและส่ง (กันอีเมล/ชื่อที่ติดช่องว่างมา)
+    const email = formData.email.trim();
+    const name = formData.name.trim();
+
+    // ตรวจรูปแบบอีเมลให้เข้มกว่า browser type="email" (ซึ่งยอมรับ a@b ที่ไม่มีจุด)
+    // ต้องมีโดเมนที่มีจุดและนามสกุลอย่างน้อย 2 ตัวอักษร
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      setError('รูปแบบอีเมลไม่ถูกต้อง');
+      return;
+    }
     if (formData.password !== formData.confirmPassword) {
       setError('รหัสผ่านและยืนยันรหัสผ่านไม่ตรงกัน');
       return;
@@ -69,8 +79,8 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
-      await createUser(formData.email, formData.password, {
-        name: formData.name,
+      await createUser(email, formData.password, {
+        name,
         role: USER_ROLES.MEMBER,
       });
       router.push('/landing');

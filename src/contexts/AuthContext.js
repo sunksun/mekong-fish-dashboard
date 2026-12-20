@@ -2,10 +2,11 @@
 
 import { createContext, useContext, useEffect, useState } from 'react';
 import { 
-  onAuthStateChanged, 
+  onAuthStateChanged,
   signInWithEmailAndPassword,
   signOut,
-  createUserWithEmailAndPassword
+  createUserWithEmailAndPassword,
+  sendEmailVerification
 } from 'firebase/auth';
 import { doc, getDoc, getDocFromServer, setDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
@@ -130,10 +131,13 @@ export const AuthProvider = ({ children }) => {
       setLoading(true);
       const result = await signInWithEmailAndPassword(auth, email, password);
 
-      // อัพเดท lastLogin
+      // อัพเดท lastLogin + sync สถานะยืนยันอีเมลจาก Auth → Firestore
+      // (ผู้ใช้อาจกดลิงก์ยืนยันหลังสมัคร แล้วค่อย login — ตรงนี้ทำให้ admin
+      // เห็นสถานะล่าสุดในหน้า /users)
       if (result.user) {
         await setDoc(doc(db, 'users', result.user.uid), {
-          lastLogin: new Date()
+          lastLogin: new Date(),
+          emailVerified: result.user.emailVerified || false
         }, { merge: true });
       }
 
@@ -205,6 +209,10 @@ export const AuthProvider = ({ children }) => {
         uid: result.user.uid,
         email: result.user.email,
         ...profileData,
+        // สถานะยืนยันอีเมลจาก Firebase Auth (เพิ่งสมัครจึงยังเป็น false เสมอ)
+        // ให้ admin เห็นในหน้า /users ว่าใครยืนยันอีเมลแล้ว — จะอัปเดตเป็น true
+        // ตอน login ครั้งถัดไปหลังผู้ใช้กดลิงก์ยืนยัน (ดู login())
+        emailVerified: result.user.emailVerified || false,
         createdAt: now,
         lastLogin: now
       };
@@ -246,6 +254,19 @@ export const AuthProvider = ({ children }) => {
           );
         }
         throw new Error('สมัครสมาชิกไม่สำเร็จ (บันทึกข้อมูลผู้ใช้ไม่สำเร็จ) กรุณาลองใหม่');
+      }
+
+      // ส่งอีเมลยืนยันหลังสร้างบัญชี + เขียน doc สำเร็จแล้ว
+      // ถ้าส่งล้ม (เช่น เกิน rate limit) อย่าทำให้ทั้ง flow ล้ม — บัญชีสมัครสำเร็จแล้ว
+      // ผู้ใช้ยังขอส่งอีเมลยืนยันใหม่ได้ภายหลัง
+      try {
+        await sendEmailVerification(result.user);
+      } catch (verifyErr) {
+        console.warn(
+          `[email-verify] ส่งอีเมลยืนยันไม่สำเร็จ uid=${result.user.uid} ` +
+          `email=${result.user.email} — บัญชีสมัครสำเร็จแล้ว ผู้ใช้ขอส่งใหม่ได้`,
+          verifyErr
+        );
       }
 
       // Set user/userProfile state ตรงนี้เลย — ไม่รอ onAuthStateChanged

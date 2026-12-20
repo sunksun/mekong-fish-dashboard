@@ -44,7 +44,9 @@ import {
   Delete,
   Visibility,
   CloudUpload,
-  PhotoCamera
+  PhotoCamera,
+  MarkEmailRead,
+  MailOutline
 } from '@mui/icons-material';
 import DashboardLayout from '@/components/Layout/DashboardLayout';
 import { USER_ROLES } from '@/types';
@@ -118,6 +120,7 @@ const transformFirestoreUser = (doc) => {
     district: data.district || '',
     province: data.province || '',
     isActive: data.isActive !== undefined ? data.isActive : true,
+    emailVerified: data.emailVerified === true,
     lastLogin: data.lastLogin ? data.lastLogin.toDate?.()?.toISOString()?.split('T')[0] || data.lastLogin : 'ไม่เคยเข้าสู่ระบบ',
     totalCatch: data.totalCatch || 0,
     registeredDate: data.createdAt ? data.createdAt.toDate?.()?.toISOString()?.split('T')[0] || data.createdAt : new Date().toISOString().split('T')[0],
@@ -1041,6 +1044,7 @@ export default function UsersPage() {
                     <TableCell>ผู้ใช้งาน</TableCell>
                     <TableCell>เบอร์โทร</TableCell>
                     <TableCell>บทบาท</TableCell>
+                    <TableCell align="center">อีเมล</TableCell>
                     <TableCell align="center">รูปภาพ</TableCell>
                     <TableCell>บันทึกข้อมูลล่าสุด</TableCell>
                     <TableCell align="center">จัดการ</TableCell>
@@ -1077,6 +1081,27 @@ export default function UsersPage() {
                           color={getRoleColor(user.role)}
                           size="small"
                         />
+                      </TableCell>
+                      <TableCell align="center">
+                        <Tooltip title={user.emailVerified ? 'ยืนยันอีเมลแล้ว' : 'ยังไม่ยืนยันอีเมล'}>
+                          {user.emailVerified ? (
+                            <Chip
+                              icon={<MarkEmailRead />}
+                              label="ยืนยันแล้ว"
+                              color="success"
+                              size="small"
+                              variant="outlined"
+                            />
+                          ) : (
+                            <Chip
+                              icon={<MailOutline />}
+                              label="ยังไม่ยืนยัน"
+                              color="default"
+                              size="small"
+                              variant="outlined"
+                            />
+                          )}
+                        </Tooltip>
                       </TableCell>
                       <TableCell align="center">
                         <Box display="flex" justifyContent="center">
